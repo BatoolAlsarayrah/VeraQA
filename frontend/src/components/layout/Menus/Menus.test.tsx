@@ -13,7 +13,13 @@ import { AccountMenu } from './AccountMenu';
 import { type Notice, NotificationList } from './NotificationList';
 import { NotificationsMenu } from './NotificationsMenu';
 
-const user = { id: 'batool-hani', name: 'Batool Hani', email: 'batool.hani@shop-team.com' };
+const user = {
+  id: 'batool-hani',
+  firstName: 'Batool',
+  lastName: 'Hani',
+  name: 'Batool Hani',
+  email: 'batool.hani@shop-team.com',
+};
 
 const notices: Notice[] = [
   {

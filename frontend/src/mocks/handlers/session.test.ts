@@ -18,6 +18,8 @@ describe('session', () => {
 
     expect(session.user).toEqual({
       id: 'batool-hani',
+      firstName: 'Batool',
+      lastName: 'Hani',
       name: 'Batool Hani',
       email: 'batool.hani@shop-team.com',
     });

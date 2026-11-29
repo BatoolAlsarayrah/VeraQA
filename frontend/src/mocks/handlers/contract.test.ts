@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Member, WorkItem } from '@/types';
+import { Member, User, WorkItem } from '@/types';
 
 import contract from '../../../../API.md?raw';
 import { handlers } from '.';
@@ -48,6 +48,7 @@ describe('API.md', () => {
 
   it.each([
     ['Member', Member],
+    ['User', User],
     ['WorkItem', WorkItem],
   ])('documents every %s field', (_, schema) => {
     for (const field of Object.keys(schema.shape)) expect(contract, field).toContain(`"${field}"`);

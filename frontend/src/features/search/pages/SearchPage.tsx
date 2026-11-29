@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
@@ -42,21 +42,15 @@ export function SearchPage() {
   }
 
   const typed = text.trim();
+  const commit = useEffectEvent((value: string) => {
+    setSeen(value);
+    update({ q: value });
+  });
   useEffect(() => {
     if (typed === filters.q) return;
-    const timer = setTimeout(() => {
-      setSeen(typed);
-      setParams(
-        (current) => {
-          if (typed) current.set('q', typed);
-          else current.delete('q');
-          return current;
-        },
-        { replace: true },
-      );
-    }, 250);
+    const timer = setTimeout(() => commit(typed), 250);
     return () => clearTimeout(timer);
-  }, [typed, filters.q, setParams]);
+  }, [typed, filters.q]);
 
   const items = results.data ?? [];
   const query = filters.q;
