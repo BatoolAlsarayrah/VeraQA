@@ -28,7 +28,13 @@ const emailDefaults: NotificationSettings['email'] = {
 };
 
 function user(person: PersonRecord): User {
-  return { id: person.id, name: fullName(person), email: person.email };
+  return {
+    id: person.id,
+    firstName: person.firstName,
+    lastName: person.lastName,
+    name: fullName(person),
+    email: person.email,
+  };
 }
 
 export function sessionOf(db: Db, person: PersonRecord): Session {

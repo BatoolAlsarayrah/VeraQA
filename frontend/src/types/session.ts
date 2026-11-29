@@ -20,6 +20,8 @@ export type Capability = z.infer<typeof Capability>;
 
 export const User = z.object({
   id: PersonId,
+  firstName: z.string().min(1),
+  lastName: z.string(),
   name: z.string().min(1),
   email: z.email(),
 });

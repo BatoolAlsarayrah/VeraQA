@@ -19,10 +19,10 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Session          | `GET /auth/reset-password/{token}`                          | Core  |
 | Session          | `POST /auth/reset-password`                                 | Core  |
 | Session          | `POST /auth/sign-out`                                       | Core  |
-| Account          | `PATCH /account/profile`                                    | Later |
-| Account          | `POST /account/password`                                    | Later |
-| Account          | `GET /account/notification-settings`                        | Later |
-| Account          | `PUT /account/notification-settings`                        | Later |
+| Account          | `PATCH /account/profile`                                    | Core  |
+| Account          | `POST /account/password`                                    | Core  |
+| Account          | `GET /account/notification-settings`                        | Core  |
+| Account          | `PUT /account/notification-settings`                        | Core  |
 | Projects         | `GET /projects`                                             | Core  |
 | Projects         | `POST /projects`                                            | Core  |
 | Projects         | `GET /projects/{p}/counts`                                  | Core  |
@@ -191,7 +191,13 @@ Response `200`:
 
 ```json
 {
-  "user": { "id": "batool-hani", "name": "Batool Hani", "email": "batool.hani@shop-team.com" },
+  "user": {
+    "id": "batool-hani",
+    "firstName": "Batool",
+    "lastName": "Hani",
+    "name": "Batool Hani",
+    "email": "batool.hani@shop-team.com"
+  },
   "memberships": [
     {
       "projectId": "e-commerce-portal-v2",
@@ -204,6 +210,7 @@ Response `200`:
 ```
 
 - `role` is one of `project-manager`, `qa-lead`, `qa-engineer`, `developer`, and is shown as a label only. The frontend decides what to show from `capabilities`.
+- `firstName` and `lastName` fill the Profile form in Account settings; `name` is how the person is shown everywhere else.
 - The project someone last opened is kept by the frontend, not the API.
 
 #### `POST /auth/sign-in` · Core
@@ -254,15 +261,15 @@ Signed in. The account menu. Response `204`, and the session cookie is cleared.
 
 ### Account
 
-#### `PATCH /account/profile` · Later
+#### `PATCH /account/profile` · Core
 
 Signed in. Account settings, Profile.
 
-Request: `{ "firstName", "lastName", "email" }`. Response `200`: the user (`{ "id", "name", "email" }`).
+Request: `{ "firstName", "lastName", "email" }`. Response `200`: the user (`{ "id", "firstName", "lastName", "name", "email" }`), as in `GET /session`.
 
 Errors: `422 validation` with `fields.email` when another account uses the email.
 
-#### `POST /account/password` · Later
+#### `POST /account/password` · Core
 
 Signed in. Account settings, Password.
 
@@ -270,7 +277,7 @@ Request: `{ "current": "…", "next": "…" }`. Response `204`.
 
 Errors: `422 validation` with `fields.current` ("That isn't your current password.") or `fields.next` (at least 8 characters, with a number).
 
-#### `GET /account/notification-settings` and `PUT /account/notification-settings` · Later
+#### `GET /account/notification-settings` and `PUT /account/notification-settings` · Core
 
 Signed in. Account settings, Email me when.
 
@@ -1410,6 +1417,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-11-29 · `GET /session` and `PATCH /account/profile`:** the user carries `firstName` and `lastName` next to `name`, so Account settings can edit each without guessing where a name splits.
 - **2026-11-27 · `GET /projects/{p}/my-work`:** Ready to run again items carry `blockedStep`, the number of the step that was blocked, so the screen can say "BUG-003 is closed, so step 2 isn't blocked any more". It is `null` in every other group.
 - **2026-11-27 · `GET /projects/{p}/members`:** each member has `capabilities`, for everyone with `workspace`. Assign work offers only people who can do the picked work: `approve` for items in Pending review, `fix` for defects, `test` for test cases. Invited people have none.
 - **2026-11-26 · Password reset:** `GET /auth/reset-password/{token}` and `POST /auth/reset-password` were added (Core).

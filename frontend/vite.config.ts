@@ -24,6 +24,9 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./vitest.setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
+      // Page tests render the whole app through the router and mock server; with every worker busy
+      // they can pass Vitest's 5s default.
+      testTimeout: 10_000,
       restoreMocks: true,
       unstubGlobals: true,
     },

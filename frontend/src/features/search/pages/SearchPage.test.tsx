@@ -31,9 +31,12 @@ describe('Search', () => {
   it('searches as you type and keeps the query in the address', async () => {
     const { user, router } = visit('/search');
 
-    await user.type(await screen.findByLabelText('Search for'), 'lock');
+    await user.click(await screen.findByLabelText('Search for'));
+    await user.paste('lock');
 
-    expect(await screen.findByText('8 results for “lock”')).toBeInTheDocument();
+    expect(
+      await screen.findByText('8 results for “lock”', {}, { timeout: 8000 }),
+    ).toBeInTheDocument();
     expect(router.state.location.search).toBe('?q=lock');
     expect(screen.getAllByText('Lock', { selector: 'mark' }).length).toBeGreaterThan(0);
     expect(

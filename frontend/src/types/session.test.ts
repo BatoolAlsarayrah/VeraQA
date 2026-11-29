@@ -7,7 +7,13 @@ import { PasswordInput, RegisterInput, Session } from './session';
 describe('Session', () => {
   it('carries the user and the capabilities per project, without a current project', () => {
     const session = Session.parse({
-      user: { id: 'batool-hani', name: 'Batool Hani', email: 'batool.hani@shop-team.com' },
+      user: {
+        id: 'batool-hani',
+        firstName: 'Batool',
+        lastName: 'Hani',
+        name: 'Batool Hani',
+        email: 'batool.hani@shop-team.com',
+      },
       memberships: [
         {
           projectId: 'payments-api',
