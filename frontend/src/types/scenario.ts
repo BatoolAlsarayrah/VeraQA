@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
 import {
+  DefectRef,
   ItemEvent,
   Origin,
   Priority,
   RequirementRef,
   ReviewStatus,
+  RunNumber,
   ScenarioId,
   TestCaseRef,
   TestDataItem,
@@ -27,7 +29,16 @@ export const ScenarioSummary = z.object({
 });
 export type ScenarioSummary = z.infer<typeof ScenarioSummary>;
 
+export const ScenarioTestCase = TestCaseRef.extend({
+  status: ReviewStatus,
+  lastResult: TestResult,
+  lastRun: z.object({ number: RunNumber, step: z.number().int().positive().nullable() }).nullable(),
+  defects: z.array(DefectRef),
+});
+export type ScenarioTestCase = z.infer<typeof ScenarioTestCase>;
+
 export const Scenario = ScenarioSummary.extend({
+  testCases: z.array(ScenarioTestCase),
   description: z.string(),
   precondition: z.string().nullable(),
   testData: z.array(TestDataItem),

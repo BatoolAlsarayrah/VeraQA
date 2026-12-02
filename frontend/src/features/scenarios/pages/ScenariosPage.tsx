@@ -31,6 +31,7 @@ function matches(item: ScenarioSummary, { q, status, requirement }: Filters) {
 export function ScenariosPage() {
   const { projectId = '' } = useParams();
   const canDecide = useCan('approve');
+  const canEdit = useCan('edit');
   const [params, setParams] = useSearchParams();
   const list = useQuery(scenariosQuery(projectId));
   const filters: Filters = {
@@ -130,6 +131,7 @@ export function ScenariosPage() {
               projectId={projectId}
               groups={groups}
               canDecide={canDecide}
+              canEdit={canEdit}
               recent={review.recent}
               focusId={review.focusId}
               onFocused={review.focused}

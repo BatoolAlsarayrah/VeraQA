@@ -136,5 +136,10 @@ describe('ScenariosPage', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Reject/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit SC-006' })).toHaveAttribute(
+      'href',
+      '/projects/clinic-booking-app/scenarios/SC-006?edit',
+    );
+    expect(screen.queryByRole('link', { name: 'Edit SC-001' })).not.toBeInTheDocument();
   });
 });

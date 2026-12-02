@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Icon, PriorityBadge, RowMarker, StatusBadge } from '@/components/domain';
+import { LinkButton } from '@/components/ui';
 import { cn, counted, paths } from '@/lib';
 import type { Scenario, ScenarioSummary } from '@/types';
 
@@ -12,6 +13,7 @@ type Props = {
   projectId: string;
   scenario: ScenarioSummary;
   canDecide: boolean;
+  canEdit: boolean;
   recent: boolean;
   focus: boolean;
   onFocused: () => void;
@@ -24,6 +26,7 @@ export function ScenarioRow({
   projectId,
   scenario,
   canDecide,
+  canEdit,
   recent,
   focus,
   onFocused,
@@ -75,6 +78,15 @@ export function ScenarioRow({
             ai={scenario.origin === 'ai'}
             className="max-tablet:mr-auto"
           />
+          {pending && !canDecide && canEdit && (
+            <LinkButton
+              size="sm"
+              to={`${paths.scenario(projectId, id)}?edit`}
+              aria-label={`Edit ${id}`}
+            >
+              Edit
+            </LinkButton>
+          )}
           {pending && canDecide && (
             <RowDecision
               projectId={projectId}

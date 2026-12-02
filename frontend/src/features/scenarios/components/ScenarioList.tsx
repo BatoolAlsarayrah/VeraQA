@@ -9,6 +9,7 @@ type Props = {
   projectId: string;
   groups: Group[];
   canDecide: boolean;
+  canEdit: boolean;
   recent: string[];
   focusId: string | null;
   onFocused: () => void;

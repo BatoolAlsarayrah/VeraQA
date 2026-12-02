@@ -2,7 +2,15 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { keys, queryClient, request, startedJob } from '@/lib';
-import { type Job, JobStart, list, Scenario, ScenarioSummary } from '@/types';
+import {
+  type Job,
+  JobStart,
+  list,
+  type Priority,
+  Scenario,
+  type ScenarioInput,
+  ScenarioSummary,
+} from '@/types';
 
 export type ScenarioGeneration = Extract<Job, { kind: 'scenario-generation' }>;
 
@@ -17,6 +25,12 @@ export const scenariosQuery = (projectId: string) =>
     queryFn: () => request(path(projectId), list(ScenarioSummary)),
   });
 
+export const scenarioQuery = (projectId: string, id: string) =>
+  queryOptions({
+    queryKey: [...keys.project(projectId), 'scenarios', id],
+    queryFn: () => request(item(projectId, id), Scenario),
+  });
+
 function update(
   projectId: string,
   id: string,
@@ -29,17 +43,38 @@ function update(
   );
 }
 
-async function change(projectId: string, id: string, action: string, body?: unknown) {
-  const scenario = await request(`${item(projectId, id)}/${action}`, Scenario, {
-    method: 'POST',
-    body,
-  });
-  update(projectId, id, () => ScenarioSummary.parse(scenario));
+function saved(projectId: string, scenario: Scenario) {
+  queryClient.setQueryData(scenarioQuery(projectId, scenario.id).queryKey, scenario);
+  update(projectId, scenario.id, () => ScenarioSummary.parse(scenario));
   void queryClient.invalidateQueries({
     queryKey: keys.project(projectId),
     predicate: (query) => query.queryKey[2] !== 'scenarios',
   });
   return scenario;
+}
+
+async function change(projectId: string, id: string, action: string, body?: unknown) {
+  const scenario = await request(`${item(projectId, id)}/${action}`, Scenario, {
+    method: 'POST',
+    body,
+  });
+  return saved(projectId, scenario);
+}
+
+export async function editScenario(
+  projectId: string,
+  id: string,
+  input: ScenarioInput,
+  priority?: Priority,
+) {
+  let scenario = await request(item(projectId, id), Scenario, { method: 'PATCH', body: input });
+  if (priority && priority !== scenario.priority) {
+    scenario = await request(`${item(projectId, id)}/priority`, Scenario, {
+      method: 'PATCH',
+      body: { priority },
+    });
+  }
+  return saved(projectId, scenario);
 }
 
 export const approve = (projectId: string, id: string) => change(projectId, id, 'approve');

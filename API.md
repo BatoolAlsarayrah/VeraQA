@@ -63,7 +63,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Scenarios        | `POST /projects/{p}/scenarios/{id}/return-to-review`        | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/generate`                     | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/approve-all`                  | Core  |
-| Scenarios        | `PATCH /projects/{p}/scenarios/{id}/priority`               | Later |
+| Scenarios        | `PATCH /projects/{p}/scenarios/{id}/priority`               | Core  |
 | Test cases       | `GET /projects/{p}/test-cases`                              | Core  |
 | Test cases       | `GET /projects/{p}/test-cases/{id}`                         | Core  |
 | Test cases       | `PATCH /projects/{p}/test-cases/{id}`                       | Core  |
@@ -649,6 +649,21 @@ Query, all optional: `status`, `requirement` (a requirement ID) and `search` (ID
 
 `workspace`. Scenario detail. Response `200`: the summary fields plus `description`, `precondition` (or `null`), `testData` (`[{ "label": "Email", "value": "test.user@shop.com" }]`), `rejectionReason` and `history` (as for requirements). Errors: `404`.
 
+Each of its `testCases` also carries where it last ran and the defects raised from it, for the Test cases panel and Along the line ("Failed at step 3 in Run 12", then `BUG-007`):
+
+```json
+{
+  "id": "TC-031",
+  "title": "Lock the account after 5 consecutive failed logins",
+  "status": "approved",
+  "lastResult": "failed",
+  "lastRun": { "number": 12, "step": 3 },
+  "defects": [{ "id": "BUG-007", "title": "Account locks after 6 failed attempts instead of 5", "status": "open" }]
+}
+```
+
+`lastRun` is the run of the last recorded result, or `null` if it has never run. `step` is the step that failed or was blocked, and `null` when it passed.
+
 #### `PATCH /projects/{p}/scenarios/{id}` · Core
 
 `edit`. Scenario detail, Edit.
@@ -672,9 +687,9 @@ Errors: `409` when it's already in that state, or (for reject) when approved tes
 
 Errors: `409` when it's already pending review, or when approved test cases are built on it.
 
-#### `PATCH /projects/{p}/scenarios/{id}/priority` · Later
+#### `PATCH /projects/{p}/scenarios/{id}/priority` · Core
 
-`approve`. Request: `{ "priority": "high" }`. Response `200`: the full scenario.
+`approve`. Scenario detail, the Priority field in Edit, sent after the `PATCH` when the priority changed. Request: `{ "priority": "high" }`. Response `200`: the full scenario.
 
 #### `POST /projects/{p}/scenarios/approve-all` · Core
 
@@ -1440,6 +1455,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-02 · Scenario detail:** each test case in `GET /projects/{p}/scenarios/{id}` carries `lastRun` (`{ "number", "step" }` or `null`) and `defects`, for "Failed at step 3 in Run 12" and the defects on Along the line. `PATCH /projects/{p}/scenarios/{id}/priority` moved to Core for the Priority field in Edit.
 - **2026-12-02 · Scenario review:** `POST /projects/{p}/scenarios/{id}/return-to-review` was added (Core) for Undo on the Test scenarios list, and `POST /projects/{p}/scenarios/approve-all` moved to Core for Approve all pending.
 - **2026-12-02 · Scenario generation:** `GET /projects/{p}/jobs?active=true` also feeds the banner for scenario and test-case generation, shown to people with `approve`: "Drafting test scenarios, 9 of 21 requirements read", then "9 scenario drafts are ready for review" with a Review link. `GET /projects/{p}/scenarios` is also read on Requirements to count the approved requirements without scenarios. `POST /jobs/{id}/cancel` stays Later; the generation pages' Cancel uses it in the mock.
 - **2026-12-02 · `POST /projects/{p}/requirements/approve-all`:** moved to Core. Requirements uses it for Approve all without findings.

@@ -44,6 +44,16 @@ describe('scenario lists', () => {
     expect(scenario.origin).toBe('ai');
   });
 
+  it('says where each test case last ran and which defects it raised', async () => {
+    const scenario = await request(`${BASE}/SC-007`, Scenario);
+    const [failed, passed] = scenario.testCases;
+
+    expect(failed).toMatchObject({ id: 'TC-031', lastResult: 'failed' });
+    expect(failed?.lastRun).toMatchObject({ number: 12, step: 3 });
+    expect(failed?.defects.map((defect) => defect.id)).toContain('BUG-007');
+    expect(passed?.lastRun?.step ?? null).toBeNull();
+  });
+
   it('refuses scenarios to a developer', async () => {
     await expect(
       request('/projects/payments-api/scenarios', list(ScenarioSummary)),
