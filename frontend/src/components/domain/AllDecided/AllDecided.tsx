@@ -6,20 +6,35 @@ type Props = {
   title: string;
   children: ReactNode;
   action?: ReactNode;
+  slim?: boolean;
   className?: string;
 };
 
-export function AllDecided({ title, children, action, className }: Props) {
+export function AllDecided({ title, children, action, slim = false, className }: Props) {
   return (
     <section
       aria-labelledby="all-decided"
       className={cn(
-        'grid place-items-center rounded-panel border border-border bg-surface px-6 py-12 text-center transition-theme',
+        'rounded-panel border border-border bg-surface transition-theme',
+        slim
+          ? 'flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 tablet:px-6'
+          : 'grid place-items-center px-6 py-12 text-center',
         className,
       )}
     >
-      <div className="flex max-w-md flex-col items-center">
-        <svg width="72" height="72" viewBox="0 0 32 32" aria-hidden="true" className="mb-3.5">
+      <div
+        className={cn(
+          'flex',
+          slim ? 'min-w-0 flex-1 basis-64 items-center gap-4' : 'max-w-md flex-col items-center',
+        )}
+      >
+        <svg
+          width={slim ? 40 : 72}
+          height={slim ? 40 : 72}
+          viewBox="0 0 32 32"
+          aria-hidden="true"
+          className={cn('shrink-0', !slim && 'mb-3.5')}
+        >
           <path
             d="M5 16L12.5 23.5L27 8"
             className="animate-draw-long fill-none stroke-primary [stroke-width:2.2] [stroke-dasharray:60] [stroke-linecap:round] [stroke-linejoin:round]"
@@ -43,12 +58,18 @@ export function AllDecided({ title, children, action, className }: Props) {
             className="origin-center animate-pop fill-primary [animation-delay:0.55s] [transform-box:fill-box]"
           />
         </svg>
-        <h2 id="all-decided" className="text-dialog-title text-text">
-          {title}
-        </h2>
-        <p className="mt-1 mb-4 text-body text-text-2">{children}</p>
-        {action}
+        <div>
+          <h2
+            id="all-decided"
+            className={slim ? 'text-title text-text' : 'text-dialog-title text-text'}
+          >
+            {title}
+          </h2>
+          <p className={cn('mt-1 text-body text-text-2', !slim && 'mb-4')}>{children}</p>
+        </div>
+        {!slim && action}
       </div>
+      {slim && action}
     </section>
   );
 }

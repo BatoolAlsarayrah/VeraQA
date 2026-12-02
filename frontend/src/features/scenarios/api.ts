@@ -1,17 +1,63 @@
 import { queryOptions } from '@tanstack/react-query';
+import { z } from 'zod';
 
-import { keys, request, startedJob } from '@/lib';
-import { type Job, JobStart, list, ScenarioSummary } from '@/types';
+import { keys, queryClient, request, startedJob } from '@/lib';
+import { type Job, JobStart, list, Scenario, ScenarioSummary } from '@/types';
 
 export type ScenarioGeneration = Extract<Job, { kind: 'scenario-generation' }>;
 
+const Approved = z.object({ approved: z.array(z.string()) });
+
 const path = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/scenarios`;
+const item = (projectId: string, id: string) => `${path(projectId)}/${encodeURIComponent(id)}`;
 
 export const scenariosQuery = (projectId: string) =>
   queryOptions({
     queryKey: [...keys.project(projectId), 'scenarios'],
     queryFn: () => request(path(projectId), list(ScenarioSummary)),
   });
+
+function update(
+  projectId: string,
+  id: string,
+  change: (entry: ScenarioSummary) => ScenarioSummary,
+) {
+  queryClient.setQueryData(
+    scenariosQuery(projectId).queryKey,
+    (current) =>
+      current && { items: current.items.map((entry) => (entry.id === id ? change(entry) : entry)) },
+  );
+}
+
+async function change(projectId: string, id: string, action: string, body?: unknown) {
+  const scenario = await request(`${item(projectId, id)}/${action}`, Scenario, {
+    method: 'POST',
+    body,
+  });
+  update(projectId, id, () => ScenarioSummary.parse(scenario));
+  void queryClient.invalidateQueries({
+    queryKey: keys.project(projectId),
+    predicate: (query) => query.queryKey[2] !== 'scenarios',
+  });
+  return scenario;
+}
+
+export const approve = (projectId: string, id: string) => change(projectId, id, 'approve');
+
+export const reject = (projectId: string, id: string, reason: string) =>
+  change(projectId, id, 'reject', { reason });
+
+export const returnToReview = (projectId: string, id: string) =>
+  change(projectId, id, 'return-to-review');
+
+export const approveAll = (projectId: string) =>
+  request(`${path(projectId)}/approve-all`, Approved, { method: 'POST' });
+
+export const markApproved = (projectId: string, id: string) =>
+  update(projectId, id, (entry) => ({ ...entry, status: 'approved' }));
+
+export const refresh = (projectId: string) =>
+  queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
 
 export async function generateScenarios(projectId: string) {
   const { jobId } = await request(`${path(projectId)}/generate`, JobStart, { method: 'POST' });

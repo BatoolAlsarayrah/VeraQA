@@ -60,9 +60,10 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Scenarios        | `PATCH /projects/{p}/scenarios/{id}`                        | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/{id}/approve`                 | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/{id}/reject`                  | Core  |
+| Scenarios        | `POST /projects/{p}/scenarios/{id}/return-to-review`        | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/generate`                     | Core  |
+| Scenarios        | `POST /projects/{p}/scenarios/approve-all`                  | Core  |
 | Scenarios        | `PATCH /projects/{p}/scenarios/{id}/priority`               | Later |
-| Scenarios        | `POST /projects/{p}/scenarios/approve-all`                  | Later |
 | Test cases       | `GET /projects/{p}/test-cases`                              | Core  |
 | Test cases       | `GET /projects/{p}/test-cases/{id}`                         | Core  |
 | Test cases       | `PATCH /projects/{p}/test-cases/{id}`                       | Core  |
@@ -665,13 +666,19 @@ Errors: `409` when someone without `approve` edits an approved scenario.
 
 Errors: `409` when it's already in that state, or (for reject) when approved test cases are built on it.
 
+#### `POST /projects/{p}/scenarios/{id}/return-to-review` · Core
+
+`approve`. Test scenarios, Undo after an approve or reject. Response `200`: the full scenario, back in `pending-review` with no rejection reason.
+
+Errors: `409` when it's already pending review, or when approved test cases are built on it.
+
 #### `PATCH /projects/{p}/scenarios/{id}/priority` · Later
 
 `approve`. Request: `{ "priority": "high" }`. Response `200`: the full scenario.
 
-#### `POST /projects/{p}/scenarios/approve-all` · Later
+#### `POST /projects/{p}/scenarios/approve-all` · Core
 
-`approve`. Test scenarios, Approve all pending. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`.
+`approve`. Test scenarios, Approve all pending, which shows only while something is pending. Approves every scenario in Pending review. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`. Undo on its toast sends `return-to-review` for each ID.
 
 #### `POST /projects/{p}/scenarios/generate` · Core
 
@@ -1433,6 +1440,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-02 · Scenario review:** `POST /projects/{p}/scenarios/{id}/return-to-review` was added (Core) for Undo on the Test scenarios list, and `POST /projects/{p}/scenarios/approve-all` moved to Core for Approve all pending.
 - **2026-12-02 · Scenario generation:** `GET /projects/{p}/jobs?active=true` also feeds the banner for scenario and test-case generation, shown to people with `approve`: "Drafting test scenarios, 9 of 21 requirements read", then "9 scenario drafts are ready for review" with a Review link. `GET /projects/{p}/scenarios` is also read on Requirements to count the approved requirements without scenarios. `POST /jobs/{id}/cancel` stays Later; the generation pages' Cancel uses it in the mock.
 - **2026-12-02 · `POST /projects/{p}/requirements/approve-all`:** moved to Core. Requirements uses it for Approve all without findings.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/reanalyze`:** added (Later). Re-analyze on the review panel starts a one-requirement analysis job that refreshes the findings and the suggested rewrite.

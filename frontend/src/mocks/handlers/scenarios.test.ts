@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { request } from '@/lib';
 import { Job, JobStart, list, Scenario, ScenarioSummary } from '@/types';
@@ -63,6 +64,29 @@ describe('reviewing scenarios', () => {
     await expect(post('SC-007/reject', { reason: 'Covered elsewhere.' })).rejects.toMatchObject({
       status: 409,
     });
+  });
+
+  it('returns a decided scenario to review, unless approved test cases are built on it', async () => {
+    await post('SC-004/reject', { reason: 'The sign-in page already offers this.' });
+
+    await expect(post('SC-004/return-to-review')).resolves.toMatchObject({
+      status: 'pending-review',
+      rejectionReason: null,
+    });
+    await expect(post('SC-004/return-to-review')).rejects.toMatchObject({ status: 409 });
+    await expect(post('SC-007/return-to-review')).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('approves every pending scenario at once', async () => {
+    const result = await request(
+      `${BASE}/approve-all`,
+      z.object({ approved: z.array(z.string()) }),
+      {
+        method: 'POST',
+      },
+    );
+
+    expect(result.approved).toEqual(['SC-004', 'SC-009']);
   });
 
   it('lets a QA engineer edit a draft, but not an approved scenario', async () => {

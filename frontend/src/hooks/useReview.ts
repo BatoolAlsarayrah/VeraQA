@@ -11,7 +11,7 @@ type Options = {
   items: Item[];
   openId: string | null;
   noun: string;
-  path: (id: string | null) => string;
+  path?: (id: string | null) => string;
   returnToReview: (id: string) => Promise<unknown>;
   approveAll?: () => Promise<{ approved: string[] }>;
   markApproved?: (id: string) => void;
@@ -47,8 +47,10 @@ export function useReview({
 
   function open(id: string | null) {
     if (id) setFocusId(id);
-    void navigate(path(id));
+    if (path) void navigate(path(id));
   }
+
+  const showing = (id: string) => (path ? `Now showing ${id}.` : `${id} is next.`);
 
   function remember(ids: string[]) {
     setRecent((list) => [...ids, ...list.filter((entry) => !ids.includes(entry))]);
@@ -83,7 +85,7 @@ export function useReview({
   function decided({ id, status }: Item) {
     const next = nextAfter(id);
     remember([id]);
-    setNotice(next ? `Now showing ${next}.` : finished);
+    setNotice(next ? showing(next) : finished);
     toast(`${id} ${status === 'approved' ? 'approved' : 'rejected'}`, {
       undo: () => void undo(id),
     });
@@ -101,7 +103,7 @@ export function useReview({
     void refresh?.();
     const moved = openId !== null && approved.includes(openId);
     const next = moved ? nextAfter(openId, approved) : null;
-    setNotice(moved && !next ? finished : next ? `Now showing ${next}.` : '');
+    setNotice(moved && !next ? finished : next ? showing(next) : '');
     toast(`${counted(approved.length, noun)} approved`, {
       undo: () => void undoAll(approved),
     });

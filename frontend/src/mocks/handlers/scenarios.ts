@@ -306,6 +306,30 @@ export const scenarioHandlers = [
     return view(context.db, record);
   }),
 
+  api.post(`${BASE}/:scenarioId/return-to-review`, (context) => {
+    const { me, record } = load(context, 'approve');
+    if (record.status === 'pending-review') {
+      throw fail(409, 'conflict', `${record.id} is already pending review.`);
+    }
+    const builtOn = context.db.testCases.some(
+      (entry) =>
+        entry.projectId === record.projectId &&
+        entry.scenarioId === record.id &&
+        entry.status === 'approved',
+    );
+    if (builtOn) {
+      throw fail(
+        409,
+        'conflict',
+        `Approved test cases are built on ${record.id}, so it can’t go back to review.`,
+      );
+    }
+    record.status = 'pending-review';
+    record.rejectionReason = null;
+    record.history.push(event(by(me.id), 'returned-to-review'));
+    return view(context.db, record);
+  }),
+
   api.patch(`${BASE}/:scenarioId/priority`, async (context) => {
     const { me, record } = load(context, 'approve');
     const { priority } = await body(context.request, PriorityInput);
