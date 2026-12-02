@@ -1,13 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { EmptyState, Skeleton } from '@/components/ui';
+import { DecisionBar } from '@/components/domain';
+import { EmptyState, Skeleton, useToast } from '@/components/ui';
 import { HttpError } from '@/lib';
 import type { Requirement } from '@/types';
 
-import { acceptRewrite, requirementQuery, resolveFinding } from '../api';
+import {
+  acceptRewrite,
+  approve,
+  reanalyze,
+  reject,
+  requirementQuery,
+  resolveFinding,
+  returnToReview,
+} from '../api';
 import { BuiltOn } from './BuiltOn';
-import { DecisionBar } from './DecisionBar';
 import { Findings } from './Findings';
 import { PanelMeta } from './PanelMeta';
 import { Rewrite } from './Rewrite';
@@ -39,6 +47,7 @@ export function RequirementPanel({
   onFocused,
   ...decide
 }: Props) {
+  const toast = useToast();
   const query = useQuery(requirementQuery(projectId, id));
   const [active, setActive] = useState<number | null>(null);
   const [taken, setTaken] = useState<Taken | null>(null);
@@ -133,9 +142,25 @@ export function RequirementPanel({
       </div>
       <DecisionBar
         key={requirement.id}
-        projectId={projectId}
-        requirement={requirement}
+        id={requirement.id}
+        noun="requirement"
+        status={requirement.status}
+        decidedBy={requirement.decidedBy}
+        rejectionReason={requirement.rejectionReason}
         canDecide={canDecide}
+        canReturn={!requirement.scenarios.some((scenario) => scenario.status === 'approved')}
+        actions={[
+          {
+            label: 'Re-analyze',
+            run: async () => {
+              await reanalyze(projectId, requirement.id);
+              toast(`${requirement.id} sent for re-analysis. The original text isn’t changed.`);
+            },
+          },
+        ]}
+        approve={() => approve(projectId, requirement.id)}
+        reject={(reason) => reject(projectId, requirement.id, reason)}
+        returnToReview={() => returnToReview(projectId, requirement.id)}
         {...decide}
       />
     </section>

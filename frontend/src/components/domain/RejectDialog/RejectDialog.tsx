@@ -1,25 +1,28 @@
-import { Button, Dialog, Field, FormError, Textarea } from '@/components/ui';
-import { useApiForm } from '@/hooks';
-import { ReasonInput, type Requirement } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
+import { Field } from '@/components/ui/Field';
+import { FormError } from '@/components/ui/FormError';
+import { Textarea } from '@/components/ui/Textarea';
+import { useApiForm } from '@/hooks/useApiForm';
+import { ReasonInput } from '@/types';
 
-import { reject } from '../api';
-
-type Props = {
-  projectId: string;
+type Props<T> = {
   id: string;
+  noun: string;
   open: boolean;
   onClose: () => void;
-  onRejected: (requirement: Requirement) => void;
+  reject: (reason: string) => Promise<T>;
+  onRejected: (item: T) => void;
 };
 
-export function RejectDialog({ projectId, id, open, onClose, onRejected }: Props) {
+export function RejectDialog<T>({ id, noun, open, onClose, reject, onRejected }: Props<T>) {
   const { form, onSubmit, error, busy } = useApiForm({
     schema: ReasonInput,
     defaultValues: { reason: '' },
-    submit: ({ reason }) => reject(projectId, id, reason),
-    onSuccess: (requirement) => {
+    submit: ({ reason }) => reject(reason),
+    onSuccess: (item) => {
       form.reset();
-      onRejected(requirement);
+      onRejected(item);
     },
   });
 
@@ -29,7 +32,7 @@ export function RejectDialog({ projectId, id, open, onClose, onRejected }: Props
         <FormError message={error} />
         <Field
           label="Reason"
-          help="Say why, so it can be fixed or dropped. The reason is kept with the requirement."
+          help={`Say why, so it can be fixed or dropped. The reason is kept with the ${noun}.`}
           error={form.formState.errors.reason?.message}
         >
           <Textarea rows={3} {...form.register('reason')} />
@@ -37,7 +40,7 @@ export function RejectDialog({ projectId, id, open, onClose, onRejected }: Props
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="danger-fill" loading={busy}>
-            Reject requirement
+            {`Reject ${noun}`}
           </Button>
         </div>
       </form>

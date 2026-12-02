@@ -1,37 +1,58 @@
 import { useState } from 'react';
 
-import { Button, FormError, useToast } from '@/components/ui';
-import { errorMessage } from '@/lib';
-import type { Requirement } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { FormError } from '@/components/ui/FormError';
+import { useToast } from '@/components/ui/Toast';
+import { errorMessage, pause } from '@/lib';
+import type { ReviewStatus } from '@/types';
 
-import { approve, reanalyze, returnToReview } from '../api';
-import { pause } from '../pause';
-import { RejectDialog } from './RejectDialog';
+import { RejectDialog } from '../RejectDialog';
 
-type Props = {
-  projectId: string;
-  requirement: Requirement;
+type Action = { label: string; run: () => Promise<void> };
+
+type Props<T> = {
+  id: string;
+  noun: string;
+  status: ReviewStatus;
+  decidedBy?: { name: string } | null;
+  rejectionReason?: string | null;
   canDecide: boolean;
+  canReturn: boolean;
   next: string | null;
-  onDecided: (requirement: Requirement) => void;
+  actions?: Action[];
+  approve: () => Promise<T>;
+  reject: (reason: string) => Promise<T>;
+  returnToReview: () => Promise<unknown>;
+  onDecided: (item: T) => void;
   onSkip: () => void;
 };
 
-type Busy = 'approve' | 'reanalyze' | 'return' | null;
-
 const CHECK_DRAW = 480;
 
-export function DecisionBar({ projectId, requirement, canDecide, next, onDecided, onSkip }: Props) {
+export function DecisionBar<T>({
+  id,
+  noun,
+  status,
+  decidedBy,
+  rejectionReason,
+  canDecide,
+  canReturn,
+  next,
+  actions = [],
+  approve,
+  reject,
+  returnToReview,
+  onDecided,
+  onSkip,
+}: Props<T>) {
   const toast = useToast();
-  const [busy, setBusy] = useState<Busy>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [approvedNow, setApprovedNow] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { id, status, decidedBy, rejectionReason, scenarios } = requirement;
   const deciding = canDecide && (status === 'pending-review' || approvedNow);
-  const builtOn = scenarios.some((scenario) => scenario.status === 'approved');
 
-  async function run(kind: Busy, action: () => Promise<void>) {
+  async function run(kind: string, action: () => Promise<void>) {
     setBusy(kind);
     setError(null);
     try {
@@ -45,22 +66,16 @@ export function DecisionBar({ projectId, requirement, canDecide, next, onDecided
 
   const onApprove = () =>
     run('approve', async () => {
-      const saved = await approve(projectId, id);
+      const saved = await approve();
       setApprovedNow(true);
       await pause(CHECK_DRAW);
       onDecided(saved);
       setApprovedNow(false);
     });
 
-  const onReanalyze = () =>
-    run('reanalyze', async () => {
-      await reanalyze(projectId, id);
-      toast(`${id} sent for re-analysis. The original text isn’t changed.`);
-    });
-
   const onReturn = () =>
     run('return', async () => {
-      await returnToReview(projectId, id);
+      await returnToReview();
       toast(`${id} is back in Pending review.`);
     });
 
@@ -74,9 +89,16 @@ export function DecisionBar({ projectId, requirement, canDecide, next, onDecided
               Skip to <span className="text-id">{next}</span>
             </Button>
           )}
-          <Button size="sm" loading={busy === 'reanalyze'} onClick={() => void onReanalyze()}>
-            Re-analyze
-          </Button>
+          {actions.map((action) => (
+            <Button
+              key={action.label}
+              size="sm"
+              loading={busy === action.label}
+              onClick={() => void run(action.label, action.run)}
+            >
+              {action.label}
+            </Button>
+          ))}
           <span className="ml-auto flex gap-2 max-tablet:w-full max-tablet:[&>*]:flex-1">
             <Button variant="danger" onClick={() => setRejecting(true)}>
               Reject
@@ -87,14 +109,15 @@ export function DecisionBar({ projectId, requirement, canDecide, next, onDecided
               loading={busy === 'approve'}
               onClick={() => void onApprove()}
             >
-              Approve requirement
+              {`Approve ${noun}`}
             </Button>
           </span>
           <RejectDialog
-            projectId={projectId}
             id={id}
+            noun={noun}
             open={rejecting}
             onClose={() => setRejecting(false)}
+            reject={reject}
             onRejected={(saved) => {
               setRejecting(false);
               onDecided(saved);
@@ -116,7 +139,7 @@ export function DecisionBar({ projectId, requirement, canDecide, next, onDecided
               </p>
             )}
           </div>
-          {canDecide && !builtOn && (
+          {canDecide && canReturn && (
             <Button size="sm" loading={busy === 'return'} onClick={() => void onReturn()}>
               Return to review
             </Button>

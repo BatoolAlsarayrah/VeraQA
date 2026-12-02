@@ -1,12 +1,16 @@
 export { AiDraftMark } from './AiDraftMark';
 export { AiSuggestion, FlaggedText } from './AiSuggestion';
+export { AllDecided } from './AllDecided';
+export { ApproveAll } from './ApproveAll';
 export { Avatar } from './Avatar';
 export { type ChainLink, ChainStrip } from './ChainStrip';
 export { type Results, ResultsChart, SeverityChart } from './Charts';
+export { DecisionBar } from './DecisionBar';
 export { Icon, type IconName, icons } from './Icon';
 export { IdTag } from './IdTag';
 export { Logo } from './Logo';
 export { type Priority, PriorityBadge } from './PriorityBadge';
+export { RejectDialog } from './RejectDialog';
 export { type MarkerState, RowMarker } from './RowMarker';
 export { stageLabels, StageLine } from './StageLine';
 export { type Status, StatusBadge, statuses } from './StatusBadge';

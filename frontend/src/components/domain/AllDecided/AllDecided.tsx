@@ -1,21 +1,22 @@
-import { LinkButton } from '@/components/ui';
-import { paths } from '@/lib';
+import type { ReactNode } from 'react';
+
+import { cn } from '@/lib';
 
 type Props = {
-  projectId: string;
-  total: number;
-  approved: number;
-  rejected: number;
-  canGenerate: boolean;
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+  className?: string;
 };
 
-export function AllDecided({ projectId, total, approved, rejected, canGenerate }: Props) {
-  const split = `${String(approved)} approved, ${rejected ? `${String(rejected)} rejected` : 'none rejected'}.`;
-
+export function AllDecided({ title, children, action, className }: Props) {
   return (
     <section
       aria-labelledby="all-decided"
-      className="grid min-h-80 place-items-center rounded-panel border border-border bg-surface px-6 py-12 text-center transition-theme max-tablet:-order-1 tablet:min-h-160"
+      className={cn(
+        'grid place-items-center rounded-panel border border-border bg-surface px-6 py-12 text-center transition-theme',
+        className,
+      )}
     >
       <div className="flex max-w-md flex-col items-center">
         <svg width="72" height="72" viewBox="0 0 32 32" aria-hidden="true" className="mb-3.5">
@@ -43,18 +44,10 @@ export function AllDecided({ projectId, total, approved, rejected, canGenerate }
           />
         </svg>
         <h2 id="all-decided" className="text-dialog-title text-text">
-          {`All ${String(total)} requirements are decided`}
+          {title}
         </h2>
-        <p className="mt-1 mb-4 text-body text-text-2">
-          {canGenerate && approved > 0
-            ? `${split} The approved ones are ready for test scenarios.`
-            : split}
-        </p>
-        {canGenerate && approved > 0 && (
-          <LinkButton variant="primary" to={paths.generateScenarios(projectId)}>
-            {`Generate scenarios from ${String(approved)} approved`}
-          </LinkButton>
-        )}
+        <p className="mt-1 mb-4 text-body text-text-2">{children}</p>
+        {action}
       </div>
     </section>
   );
