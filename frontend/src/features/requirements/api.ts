@@ -92,13 +92,13 @@ export async function cancelJob(jobId: string) {
   return job;
 }
 
-export function useAnalysis(projectId: string | undefined, enabled: boolean): Analysis | null {
+export function useAnalysisJob(projectId: string | undefined, enabled: boolean, pinned?: string) {
   const remembered = useSyncExternalStore(subscribe, () =>
     projectId ? seen[projectId] : undefined,
   );
   const active = useQuery({ ...activeJobsQuery(projectId ?? ''), enabled: enabled && !!projectId });
   const running = active.data?.items.find((job) => job.kind === 'analysis');
-  const jobId = running?.id ?? remembered;
+  const jobId = pinned ?? running?.id ?? remembered;
   const job = useQuery({ ...jobQuery(jobId ?? ''), enabled: enabled && !!jobId });
   const status = job.data?.status;
 
@@ -112,7 +112,13 @@ export function useAnalysis(projectId: string | undefined, enabled: boolean): An
     void queryClient.invalidateQueries({ queryKey: keys.notifications(projectId) });
   }, [status, projectId]);
 
-  if (job.data?.kind !== 'analysis') return null;
-  if (job.data.status === 'cancelled' || job.data.status === 'failed') return null;
-  return job.data;
+  const analysis = job.data?.kind === 'analysis' ? job.data : null;
+  const pending = active.isPending || (!!jobId && job.isPending);
+  return { analysis, pending: enabled && !!projectId && pending, missing: job.isError };
+}
+
+export function useAnalysis(projectId: string | undefined, enabled: boolean): Analysis | null {
+  const { analysis } = useAnalysisJob(projectId, enabled);
+  if (!analysis || analysis.status === 'cancelled' || analysis.status === 'failed') return null;
+  return analysis;
 }

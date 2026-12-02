@@ -8,7 +8,7 @@ import {
 } from '@/types';
 
 import { draftScenarios, vagueReason } from '../ai';
-import { accepted, api, type Context, fail, getFlags } from '../api';
+import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api';
 import { type Db, nextId, type ScenarioRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify } from '../log';
@@ -223,6 +223,7 @@ export const scenarioHandlers = [
       pending,
       result,
       instant: getFlags().instantJobs,
+      fails: takeFailJob(),
       steps: [
         {
           label: 'Reading the approved requirements',

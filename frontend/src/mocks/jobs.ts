@@ -20,6 +20,7 @@ type Start = {
   result?: JobRecord['result'];
   pending?: JobRecord['pending'];
   instant: boolean;
+  fails?: boolean;
 };
 
 export function startJob(db: Db, start: Start): JobRecord {
@@ -35,6 +36,7 @@ export function startJob(db: Db, start: Start): JobRecord {
     items: start.items ?? [],
     cancelled: false,
     finished: false,
+    fails: start.fails ?? false,
     result: start.result ?? null,
     pending: start.pending ?? [],
   };
@@ -47,9 +49,22 @@ export function progressOf(job: JobRecord, now: number) {
   return Math.min(1, Math.max(0, (now - Date.parse(job.startedAt)) / job.duration));
 }
 
+const FAIL_AT = 0.5;
+
+function failed(job: JobRecord, now: number) {
+  return Boolean(job.fails) && !job.cancelled && progressOf(job, now) >= FAIL_AT;
+}
+
 export function jobState(job: JobRecord, now: number) {
-  const progress = progressOf(job, now);
-  const status: JobStatus = job.cancelled ? 'cancelled' : progress >= 1 ? 'done' : 'running';
+  const stopped = failed(job, now);
+  const progress = stopped ? FAIL_AT : progressOf(job, now);
+  const status: JobStatus = job.cancelled
+    ? 'cancelled'
+    : stopped
+      ? 'failed'
+      : progress >= 1
+        ? 'done'
+        : 'running';
   const count = job.steps.length;
   const step = status === 'done' ? count - 1 : Math.min(count - 1, Math.floor(progress * count));
   const steps: JobStep[] = job.steps.map((entry, index) => {
@@ -61,13 +76,20 @@ export function jobState(job: JobRecord, now: number) {
     };
   });
   const finishedAt =
-    status === 'done' ? new Date(Date.parse(job.startedAt) + job.duration).toISOString() : null;
+    status === 'done' || status === 'failed'
+      ? new Date(Date.parse(job.startedAt) + job.duration * progress).toISOString()
+      : null;
   return { status, step, steps, progress: status === 'done' ? 1 : progress, finishedAt };
 }
 
 export function settleJobs(db: Db, now: number) {
   for (const job of db.jobs) {
-    if (job.finished || job.cancelled || progressOf(job, now) < 1) continue;
+    if (job.finished || job.cancelled) continue;
+    if (failed(job, now)) {
+      job.finished = true;
+      continue;
+    }
+    if (progressOf(job, now) < 1) continue;
     job.finished = true;
     finishers.get(job.kind)?.(db, job);
   }

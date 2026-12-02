@@ -43,6 +43,14 @@ export function MockControls() {
           {flags.failNext ? 'The next request will fail with a server error.' : ''}
         </span>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={() => change({ failJob: true })} disabled={flags.failJob}>
+          Fail the next AI job
+        </Button>
+        <span role="status" className="text-body-sm text-text-2">
+          {flags.failJob ? 'The next analysis or generation will stop halfway.' : ''}
+        </span>
+      </div>
       <div>
         <Button variant="danger" onClick={() => setConfirming(true)}>
           Reset demo data

@@ -204,6 +204,7 @@ export type JobRecord = {
   items: string[];
   cancelled: boolean;
   finished: boolean;
+  fails?: boolean;
   result: AnalysisResult | ScenarioGenerationResult | TestCaseGenerationResult | null;
   pending: (RequirementRecord | ScenarioRecord | TestCaseRecord)[];
 };

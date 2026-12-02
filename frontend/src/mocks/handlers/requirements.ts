@@ -1,3 +1,4 @@
+import { counted } from '@/lib';
 import {
   PriorityInput,
   ReasonInput,
@@ -9,8 +10,7 @@ import {
 } from '@/types';
 
 import { analyze, lines } from '../ai';
-import { accepted, api, type Context, fail } from '../api';
-import { getFlags } from '../api';
+import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api';
 import { type Db, nextId, type RequirementRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify, now } from '../log';
@@ -123,7 +123,7 @@ function startAnalysis(
   const issues = [
     result.ambiguous && `${result.ambiguous} ambiguous`,
     result.missingInformation && `${result.missingInformation} missing information`,
-    result.contradictions && `${result.contradictions} possible contradictions`,
+    result.contradictions && counted(result.contradictions, 'possible contradiction'),
   ].filter(Boolean);
   const job = startJob(db, {
     projectId,
@@ -133,20 +133,22 @@ function startAnalysis(
     pending,
     result,
     instant: getFlags().instantJobs,
+    fails: takeFailJob(),
     steps: [
       {
         label: `Reading ${label}`,
-        detail: 'text' in input ? `${lines(input.text).length} lines` : `${pages} pages`,
+        detail:
+          'text' in input ? counted(lines(input.text).length, 'line') : counted(pages, 'page'),
       },
       {
         label: 'Splitting it into requirements',
-        detail: `${result.requirements} requirements found in ${result.sections} sections`,
+        detail: `${counted(result.requirements, 'requirement')} found in ${counted(result.sections, 'section')}`,
       },
       { label: 'Checking each one', detail: issues.length ? issues.join(', ') : 'No issues found' },
       {
         label: 'Drafting suggested rewrites',
         detail: result.rewrites
-          ? `${result.rewrites} suggestions, all saved as drafts`
+          ? `${counted(result.rewrites, 'suggestion')}, all saved as drafts`
           : 'No rewrites needed',
       },
     ],

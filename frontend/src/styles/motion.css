@@ -9,6 +9,7 @@
   --animate-halo: halo 1.6s var(--ease) infinite;
   --animate-skeleton: skeleton 1.4s ease-in-out infinite;
   --animate-draw: draw 0.34s var(--ease) both;
+  --animate-fade-in: fade 0.2s var(--ease) both;
   --animate-spin: spin 0.8s linear infinite;
   --animate-toast: fade 0.22s ease-out both, toast-rise 0.32s var(--ease) both;
 
