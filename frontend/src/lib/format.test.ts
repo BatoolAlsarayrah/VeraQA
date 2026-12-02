@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { counted, dayGroup, dayLabel, dueLabel, fileSize, when } from './format';
+import { counted, dayGroup, dayLabel, dueLabel, fileSize, timeLeft, when } from './format';
 
 const now = new Date(2026, 10, 26, 15, 0).getTime();
 const at = (days: number, hours: number, minutes = 0) =>
@@ -57,5 +57,22 @@ describe('fileSize', () => {
     expect(fileSize(900)).toBe('900 bytes');
     expect(fileSize(245_760)).toBe('240 KB');
     expect(fileSize(1_258_291)).toBe('1.2 MB');
+  });
+});
+
+describe('timeLeft', () => {
+  const start = '2026-12-02T10:00:00.000Z';
+  const at = (seconds: number) => Date.parse(start) + seconds * 1000;
+
+  it('estimates from how far the job got in the time so far', () => {
+    expect(timeLeft(start, 0.3, at(30))).toBe('About 1 minute left');
+    expect(timeLeft(start, 0.1, at(30))).toBe('About 5 minutes left');
+    expect(timeLeft(start, 0.5, at(30))).toBe('About 30 seconds left');
+    expect(timeLeft(start, 0.9, at(30))).toBe('Almost done');
+  });
+
+  it('says nothing before it starts or once it ends', () => {
+    expect(timeLeft(start, 0, at(5))).toBeNull();
+    expect(timeLeft(start, 1, at(5))).toBeNull();
   });
 });

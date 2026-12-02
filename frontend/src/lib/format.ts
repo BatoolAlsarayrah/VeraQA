@@ -63,3 +63,13 @@ export function fileSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${String(Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export function timeLeft(startedAt: string, progress: number, now: number) {
+  if (progress <= 0 || progress >= 1) return null;
+  const elapsed = Math.max(0, now - Date.parse(startedAt)) / 1000;
+  const seconds = (elapsed / progress) * (1 - progress);
+  if (seconds <= 10) return 'Almost done';
+  if (seconds < 55) return `About ${String(Math.round(seconds / 10) * 10)} seconds left`;
+  if (seconds < 90) return 'About 1 minute left';
+  return `About ${String(Math.round(seconds / 60))} minutes left`;
+}

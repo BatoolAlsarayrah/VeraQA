@@ -1,7 +1,7 @@
 import type { Params, UIMatch } from 'react-router';
 
 import type { Stage } from '@/components/layout';
-import type { Capability } from '@/types';
+import type { Capability, JobKind } from '@/types';
 
 type Can = (capability: Capability) => boolean;
 export type Text = string | ((params: Params, can: Can) => string);
@@ -14,6 +14,7 @@ export type Handle = {
   stage?: Stage;
   back?: { label: Text; to: (params: Params) => string };
   inPage?: boolean;
+  job?: JobKind;
 };
 
 function isHandle(value: unknown): value is Handle {

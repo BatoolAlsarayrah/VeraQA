@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+
+import { GenerateProgress, WhatAiDoes } from '@/components/domain';
+import { PageHeader } from '@/components/layout';
+import { Button, useToast } from '@/components/ui';
+import { cancelJob, counted, errorMessage, paths } from '@/lib';
+
+import type { ScenarioGeneration } from '../api';
+
+const steps = [
+  'Reads each approved requirement and the AI flags you resolved.',
+  'Drafts scenarios that cover the normal case, edge cases and failures.',
+  'Links every scenario to the requirement it came from.',
+  'Saves them as AI drafts. Nothing is approved until a person reviews it.',
+];
+
+type Props = {
+  projectId: string;
+  job: ScenarioGeneration;
+};
+
+export function Generating({ projectId, job }: Props) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  async function cancel() {
+    setBusy(true);
+    try {
+      await cancelJob(job.id);
+      void navigate(paths.requirements(projectId));
+    } catch (error) {
+      toast(errorMessage(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Generating test scenarios"
+        lede={`Reading ${counted(job.items.length, 'approved requirement')}. You can leave this page; we’ll notify you when the drafts are ready.`}
+        actions={
+          <Button loading={busy} onClick={() => void cancel()}>
+            Cancel
+          </Button>
+        }
+      />
+      <div className="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]">
+        <GenerateProgress
+          items={job.items}
+          noun="requirement"
+          finished="read"
+          drafting="Drafting scenarios…"
+          unit="scenario"
+          empty="No scenarios"
+          progress={job.progress}
+          startedAt={job.startedAt}
+        />
+        <WhatAiDoes steps={steps} />
+      </div>
+    </>
+  );
+}

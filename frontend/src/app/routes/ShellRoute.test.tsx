@@ -3,8 +3,7 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { rememberAnalysis } from '@/features/requirements';
-import { request } from '@/lib';
+import { rememberJob, request } from '@/lib';
 import { setFlags } from '@/mocks/api';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
@@ -85,13 +84,96 @@ describe('analysis banner', () => {
 
   it('goes away once a finished analysis is seen on Requirements', async () => {
     const { jobId } = await analyze();
-    rememberAnalysis('e-commerce-portal-v2', jobId);
+    rememberJob('e-commerce-portal-v2', 'analysis', jobId);
     visit(`${lead}/requirements`);
 
     expect(await screen.findByRole('heading', { name: 'Requirements' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(sessionStorage.getItem('veraqa-analysis')).toBe('{}');
+      expect(sessionStorage.getItem('veraqa-jobs')).toBe('{"e-commerce-portal-v2":{}}');
     });
     expect(banner()).toBeNull();
+  });
+});
+
+describe('scenario drafting banner', () => {
+  function draft() {
+    const db = getDb();
+    for (const entry of db.requirements) {
+      if (entry.projectId === 'e-commerce-portal-v2' && entry.status === 'pending-review') {
+        entry.status = 'approved';
+      }
+    }
+    return request(`${lead}/scenarios/generate`, JobStart, { method: 'POST' });
+  }
+
+  const drafting = () =>
+    screen
+      .queryAllByRole('status')
+      .find((element) =>
+        /^(Drafting test scenarios|\d+ scenario drafts? (is|are) ready)/.test(
+          element.textContent ?? '',
+        ),
+      ) ?? null;
+
+  it('follows the drafting on other pages, then links to the drafts', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setFlags({ instantJobs: false });
+    const { jobId } = await draft();
+    visit(`${lead}/dashboard`);
+
+    await waitFor(() =>
+      expect(drafting()).toHaveTextContent(
+        /^Drafting test scenarios, \d+ of \d+ requirements read/,
+      ),
+    );
+    expect(
+      within(drafting() as HTMLElement).getByRole('link', { name: 'Open progress' }),
+    ).toHaveAttribute('href', `${lead}/scenarios/generate?job=${jobId}`);
+
+    await act(() => vi.advanceTimersByTimeAsync(11_000));
+
+    await waitFor(() =>
+      expect(drafting()).toHaveTextContent(/^\d+ scenario drafts? (is|are) ready for review/),
+    );
+    expect(within(drafting() as HTMLElement).getByRole('link', { name: 'Review' })).toHaveAttribute(
+      'href',
+      `${lead}/scenarios`,
+    );
+  });
+
+  it('stays off its own progress page', async () => {
+    setFlags({ instantJobs: false });
+    const { jobId } = await draft();
+    visit(`${lead}/scenarios/generate?job=${jobId}`);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Generating test scenarios' }),
+    ).toBeInTheDocument();
+    expect(drafting()).toBeNull();
+  });
+
+  it('goes away once the drafts are seen on Test scenarios', async () => {
+    setFlags({ instantJobs: true });
+    const { jobId } = await draft();
+    rememberJob('e-commerce-portal-v2', 'scenario-generation', jobId);
+    visit(`${lead}/scenarios`);
+
+    expect(await screen.findByRole('heading', { name: 'Test scenarios' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(sessionStorage.getItem('veraqa-jobs')).toBe('{"e-commerce-portal-v2":{}}');
+    });
+    expect(drafting()).toBeNull();
+  });
+
+  it('stays off for someone who can’t start drafting', async () => {
+    setFlags({ instantJobs: false });
+    await draft();
+    getDb().signedIn = 'batool-mahmoud';
+    visit(`${lead}/dashboard`);
+
+    expect(
+      await screen.findByRole('heading', { name: 'E-Commerce Portal v2' }),
+    ).toBeInTheDocument();
+    expect(drafting()).toBeNull();
   });
 });

@@ -6,14 +6,21 @@ import {
   useReadNotification,
 } from '@/features/notifications';
 import { countsQuery } from '@/features/projects';
-import { useAnalysis } from '@/features/requirements';
+import { useJob } from '@/hooks';
 import { when } from '@/lib';
+import type { Job } from '@/types';
 
-export function useShell(projectId: string, canUpload: boolean) {
+function shown(job: Job | null) {
+  return job && job.status !== 'failed' && job.status !== 'cancelled' ? job : null;
+}
+
+export function useShell(projectId: string, canUpload: boolean, canApprove: boolean) {
   const counts = useQuery(countsQuery(projectId));
   const notifications = useQuery(notificationsQuery(projectId));
   const read = useReadNotification(projectId);
-  const analysis = useAnalysis(projectId, canUpload);
+  const analysis = useJob(projectId, 'analysis', canUpload).job;
+  const scenarios = useJob(projectId, 'scenario-generation', canApprove).job;
+  const testCases = useJob(projectId, 'test-case-generation', canApprove).job;
   const now = notifications.dataUpdatedAt;
 
   return {
@@ -27,6 +34,6 @@ export function useShell(projectId: string, canUpload: boolean) {
       unread: entry.unread,
     })),
     onOpen: (id: string) => read.mutate(id),
-    analysis,
+    jobs: [analysis, scenarios, testCases].map(shown).filter((job) => job !== null),
   };
 }

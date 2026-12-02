@@ -56,7 +56,7 @@ describe('Requirements review', () => {
     );
     expect(screen.getByRole('link', { name: 'Add requirements' })).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /^Generate scenarios from \d+ approved$/ }),
+      screen.getByRole('button', { name: /^Generate scenarios from \d+ approved$/ }),
     ).toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('Requirements review', () => {
       await within(panel).findByText('Waiting for a QA lead or the project manager to decide.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Add requirements' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Generate scenarios/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Generate scenarios/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Approve all/ })).not.toBeInTheDocument();
   });
 

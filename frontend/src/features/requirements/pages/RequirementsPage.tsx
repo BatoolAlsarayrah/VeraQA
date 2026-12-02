@@ -4,7 +4,8 @@ import { useParams } from 'react-router';
 
 import { ApproveAll } from '@/components/domain';
 import { PageHeader, usePhoneDetail } from '@/components/layout';
-import { EmptyState, LinkButton, Panel, Skeleton, Tick } from '@/components/ui';
+import { EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
+import { GenerateScenarios } from '@/features/scenarios';
 import { useCan, useMediaQuery, useReview, useSession } from '@/hooks';
 import { counted, paths } from '@/lib';
 import type { RequirementSummary } from '@/types';
@@ -43,7 +44,8 @@ export function RequirementsPage() {
   const items = list.data?.items ?? [];
   const pending = items.filter((item) => item.status === 'pending-review');
   const ready = pending.filter((item) => item.openFindings === 0).length;
-  const approved = items.filter((item) => item.status === 'approved').length;
+  const approvedIds = items.filter((item) => item.status === 'approved').map((item) => item.id);
+  const approved = approvedIds.length;
   const done = list.isSuccess && items.length > 0 && pending.length === 0;
   const openId = requirementId ?? (wide ? (pending[0]?.id ?? null) : null);
   const review = useReview({
@@ -69,13 +71,7 @@ export function RequirementsPage() {
         />
       )}
       {canUpload && <LinkButton to={paths.addRequirements(projectId)}>Add requirements</LinkButton>}
-      {canDecide && approved > 0 && (
-        <LinkButton variant="ai" to={paths.generateScenarios(projectId)}>
-          <span>
-            Generate scenarios from <Tick value={approved} /> approved
-          </span>
-        </LinkButton>
-      )}
+      {canDecide && <GenerateScenarios projectId={projectId} approved={approvedIds} />}
     </>
   );
 
@@ -160,7 +156,7 @@ export function RequirementsPage() {
             <ReviewDone
               projectId={projectId}
               total={items.length}
-              approved={approved}
+              approved={approvedIds}
               rejected={items.length - approved}
               canGenerate={canDecide}
             />

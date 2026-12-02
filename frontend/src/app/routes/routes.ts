@@ -166,6 +166,7 @@ export const routes: RouteObject[] = [
                 Component: AddRequirementsPage,
                 handle: title('Add requirements', {
                   can: 'upload',
+                  job: 'analysis',
                   narrow: true,
                   stage: 'srs',
                   back: back('Requirements', paths.requirements),
@@ -176,6 +177,7 @@ export const routes: RouteObject[] = [
                 Component: AnalysisPage,
                 handle: title('AI analysis', {
                   can: 'upload',
+                  job: 'analysis',
                   narrow: true,
                   stage: 'srs',
                   back: back('Requirements', paths.requirements),
@@ -191,6 +193,7 @@ export const routes: RouteObject[] = [
                 Component: GenerateScenariosPage,
                 handle: title('Generating test scenarios', {
                   can: 'approve',
+                  job: 'scenario-generation',
                   stage: 'scenarios',
                   back: back('Requirements', paths.requirements),
                 }),
@@ -215,6 +218,7 @@ export const routes: RouteObject[] = [
                 Component: GenerateTestCasesPage,
                 handle: title('Generating test cases', {
                   can: 'approve',
+                  job: 'test-case-generation',
                   stage: 'test-cases',
                   back: back('Test scenarios', paths.scenarios),
                 }),

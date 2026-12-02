@@ -15,6 +15,10 @@
   --animate-fade-in: fade 0.2s var(--ease) both;
   --animate-spin: spin 0.8s linear infinite;
   --animate-toast: fade 0.22s ease-out both, toast-rise 0.32s var(--ease) both;
+  --animate-mark-pop: mark-pop 0.42s var(--ease);
+  --animate-breathe: breathe 1.4s var(--ease) infinite;
+  --animate-ring-in: ring-in 0.5s var(--ease) both;
+  --animate-arrive: fade 0.24s var(--ease) both;
 
   @keyframes settle {
     from {
@@ -89,6 +93,31 @@
     from {
       opacity: 0;
       transform: translateY(-7px);
+    }
+  }
+
+  @keyframes mark-pop {
+    0% {
+      transform: scale(0.55);
+    }
+    60% {
+      transform: scale(1.18);
+    }
+  }
+
+  @keyframes breathe {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 32%, transparent);
+    }
+    100% {
+      box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 0%, transparent);
+    }
+  }
+
+  @keyframes ring-in {
+    from {
+      opacity: 0;
+      transform: scale(0.2);
     }
   }
 

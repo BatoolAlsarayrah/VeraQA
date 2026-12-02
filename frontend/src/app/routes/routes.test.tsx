@@ -73,7 +73,7 @@ describe('routes', () => {
     [`${lead}/runs/12/TC-031`, 'Run a test · TC-031'],
     [`${lead}/defects/BUG-007`, 'BUG-007'],
     [`${lead}/requirements/new`, 'Add requirements'],
-    [`${lead}/scenarios/generate`, 'Generating test scenarios'],
+    [`${lead}/scenarios/generate`, 'Generate test scenarios'],
   ])('opens %s', async (path, heading) => {
     visit(path);
 

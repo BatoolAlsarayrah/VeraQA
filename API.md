@@ -615,7 +615,7 @@ A scenario belongs to one approved requirement. Like requirements, it has a revi
 
 #### `GET /projects/{p}/scenarios` · Core
 
-`workspace`. Test scenarios (grouped by requirement in the UI).
+`workspace`. Test scenarios (grouped by requirement in the UI), and Requirements, which counts the approved requirements that have no scenarios yet for "Generate scenarios from 19 approved" and hides the button when there are none.
 
 Query, all optional: `status`, `requirement` (a requirement ID) and `search` (ID or title). Response `200`: `{ "items": [ScenarioSummary] }`.
 
@@ -675,7 +675,7 @@ Errors: `409` when it's already in that state, or (for reject) when approved tes
 
 #### `POST /projects/{p}/scenarios/generate` · Core
 
-`approve`. Requirements, "Generate scenarios from 21 approved". Starts a `scenario-generation` [job](#jobs) for the approved requirements that have no scenarios yet. Response `202`: `{ "jobId": "…" }`.
+`approve`. Requirements, "Generate scenarios from 21 approved", and Try again on the generation page when a run stopped. Starts a `scenario-generation` [job](#jobs) for the approved requirements that have no scenarios yet. Response `202`: `{ "jobId": "…" }`. The frontend then opens the progress page at `/projects/{p}/scenarios/generate?job={jobId}`.
 
 While it runs, the job also has `items`, one per requirement it reads, for the progress page ("9 of 21 requirements read"):
 
@@ -717,7 +717,7 @@ While it runs, the job also has `items`, one per requirement it reads, for the p
 
 The drafts are saved as AI drafts in Pending review, and the person who started the job is notified ("9 scenario drafts are ready for review").
 
-Errors: `409` when every approved requirement already has scenarios, or while another scenario generation is running in the project.
+Errors: `409` when every approved requirement already has scenarios, or while another scenario generation is running in the project. The `message` is shown as it is, in a toast.
 
 ### Test cases
 
@@ -1421,11 +1421,11 @@ AI work (SRS analysis, scenario generation and test-case generation) runs as a b
 
 #### `GET /projects/{p}/jobs` · Core with `active=true`
 
-`workspace`. The analysis banner on every project page. Query: `active=true` lists only queued and running jobs. Response `200`: `{ "items": [Job] }`, newest first.
+`workspace`. The banner under the top bar on every project page, for an analysis (people with `upload`) and for scenario or test-case generation (people with `approve`), and the generation pages when they're opened without a `job` in the URL. Query: `active=true` lists only queued and running jobs. Response `200`: `{ "items": [Job] }`, newest first.
 
 #### `POST /jobs/{jobId}/cancel` · Later
 
-The person who started it, or anyone who could start one (`upload` for an analysis, `approve` for generation). The generation pages, Cancel. Response `200`: the job, now `cancelled`; nothing it drafted is kept.
+The person who started it, or anyone who could start one (`upload` for an analysis, `approve` for generation). The generation pages, Cancel. The frontend already calls it against the mock; until the backend has it, Cancel shows the error in a toast and the job keeps running. Response `200`: the job, now `cancelled`; nothing it drafted is kept.
 
 Errors: `409` when the job already finished.
 
@@ -1433,6 +1433,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-02 · Scenario generation:** `GET /projects/{p}/jobs?active=true` also feeds the banner for scenario and test-case generation, shown to people with `approve`: "Drafting test scenarios, 9 of 21 requirements read", then "9 scenario drafts are ready for review" with a Review link. `GET /projects/{p}/scenarios` is also read on Requirements to count the approved requirements without scenarios. `POST /jobs/{id}/cancel` stays Later; the generation pages' Cancel uses it in the mock.
 - **2026-12-02 · `POST /projects/{p}/requirements/approve-all`:** moved to Core. Requirements uses it for Approve all without findings.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/reanalyze`:** added (Later). Re-analyze on the review panel starts a one-requirement analysis job that refreshes the findings and the suggested rewrite.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/accept-rewrite`:** takes an optional `{ "text" }`, the rewrite as edited before accepting it. It moved to Core with `return-to-review` and `findings/{n}/resolve`, which the review panel uses for Undo, Return to review and Resolve.
