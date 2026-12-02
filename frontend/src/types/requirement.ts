@@ -18,6 +18,7 @@ export const Finding = z.object({
   n: z.number().int().positive(),
   kind: FindingKind,
   text: z.string().min(1),
+  phrase: z.string().min(1).nullable(),
   related: RequirementId.nullable(),
   resolved: z.boolean(),
 });
@@ -50,6 +51,9 @@ export const Requirement = RequirementSummary.extend({
   origin: Origin,
   confidence: z.number().min(0).max(1).nullable(),
   source: Source,
+  original: z.string().min(1).nullable(),
+  addedBy: Person.nullable(),
+  addedAt: Timestamp,
   findings: z.array(Finding),
   rewrite: Rewrite.nullable(),
   rejectionReason: z.string().nullable(),

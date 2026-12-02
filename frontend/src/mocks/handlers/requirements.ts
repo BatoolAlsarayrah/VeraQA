@@ -39,6 +39,9 @@ function view(db: Db, record: RequirementRecord): Requirement {
     confidence: record.confidence,
     source: record.source,
     findings: record.findings,
+    original: record.original,
+    addedBy: record.addedBy ? person(db, record.addedBy) : null,
+    addedAt: record.addedAt,
     rewrite: record.rewrite ? { text: record.rewrite } : null,
     rejectionReason: record.rejectionReason,
     decidedBy: record.decidedBy ? person(db, record.decidedBy) : null,
@@ -116,7 +119,7 @@ function startAnalysis(
   const known = db.requirements
     .filter((entry) => entry.projectId === projectId)
     .map((entry) => entry.text);
-  const { pending, result } = analyze(projectId, input, known);
+  const { pending, result } = analyze(projectId, personId, input, known);
   const files = 'files' in input ? input.files.map((file) => file.name) : [];
   const label = files.length > 1 ? `${files.length} files` : (files[0] ?? 'your requirements');
   const pages = 'files' in input ? input.files.reduce((sum, file) => sum + file.pages, 0) : 0;
@@ -290,6 +293,7 @@ export const requirementHandlers = [
         `${record.id} is approved. Return it to review before you edit it.`,
       );
     }
+    if (input.text !== record.text) record.original ??= record.text;
     Object.assign(record, input);
     if (record.status === 'rejected') {
       record.status = 'pending-review';
@@ -365,6 +369,7 @@ export const requirementHandlers = [
         `${record.id} is approved, so the AI can’t change it. Return it to review first.`,
       );
     }
+    record.original ??= record.text;
     record.text = record.rewrite;
     record.rewrite = null;
     record.findings = record.findings.map((finding) => ({ ...finding, resolved: true }));

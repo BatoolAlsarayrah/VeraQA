@@ -90,6 +90,9 @@ export type RequirementRecord = Review & {
   type: 'functional' | 'non-functional';
   confidence: number | null;
   source: { file: string | null; section: string | null; page: number | null };
+  original: string | null;
+  addedBy: string | null;
+  addedAt: string;
   findings: Finding[];
   rewrite: string | null;
   decidedBy: string | null;
@@ -232,7 +235,7 @@ export type Db = {
   emailSettings: Record<string, Partial<Record<NotificationKey, boolean>>>;
 };
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 const KEY = 'veraqa-mock-db';
 
 let db: Db | null = null;

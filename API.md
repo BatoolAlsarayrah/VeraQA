@@ -514,11 +514,15 @@ Response `200`: the summary fields plus:
   "origin": "ai",
   "confidence": 0.86,
   "source": { "file": "SRS_v2.pdf", "section": "Authentication", "page": 7 },
+  "original": null,
+  "addedBy": { "id": "batool-hani", "name": "Batool Hani" },
+  "addedAt": "2026-11-26T09:12:00Z",
   "findings": [
     {
       "n": 3,
       "kind": "contradiction",
       "text": "REQ-014 locks the account for 15 minutes, but a reset at any time would defeat the lockout.",
+      "phrase": "at any time",
       "related": "REQ-014",
       "resolved": false
     }
@@ -538,6 +542,9 @@ Response `200`: the summary fields plus:
 
 - `type` is `functional` or `non-functional`. `origin` is `ai` (split out by the analysis) or `person` (typed in). `confidence` is the AI's confidence from 0 to 1, or `null` for a person's.
 - `source.file` is `null` for requirements typed in by hand.
+- `original` is the text as it was first written (in the SRS, or typed in), once `text` differs from it after an accepted rewrite or an edit. It's `null` while the text is unchanged.
+- `addedBy` is the person who uploaded the SRS or typed the requirement in, and `addedAt` is when the requirement was added. `addedBy` is `null` if that person's account no longer exists.
+- `findings[].phrase` is the exact words in `text` the finding is about, which the panel highlights and numbers. It's `null` when the finding is about the whole requirement, or the words are no longer in the text.
 - `findings[].kind` is `ambiguous`, `missing-information` or `contradiction`. `related` points at the other requirement in a contradiction.
 - `history[].action` is `created`, `drafted`, `edited`, `approved`, `rejected`, `returned-to-review`, `priority-set`, `rewrite-accepted` or `finding-resolved`.
 
@@ -1417,6 +1424,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-02 · `GET /projects/{p}/requirements/{id}`:** the requirement carries `original` (the first text, once it has changed), `addedBy` and `addedAt` (who added it and when), and each finding carries `phrase` (the words in the text it's about). The review panel uses them for the "Original text" line, the "Uploaded by" line and the numbered highlights.
 - **2026-12-02 · `PATCH /projects/{p}/requirements/{id}`:** needs `approve` instead of `edit`. Only QA leads and project managers edit requirements; a QA engineer is read-only on them and gets `403`.
 - **2026-11-29 · `GET /session` and `PATCH /account/profile`:** the user carries `firstName` and `lastName` next to `name`, so Account settings can edit each without guessing where a name splits.
 - **2026-11-27 · `GET /projects/{p}/my-work`:** Ready to run again items carry `blockedStep`, the number of the step that was blocked, so the screen can say "BUG-003 is closed, so step 2 isn't blocked any more". It is `null` in every other group.

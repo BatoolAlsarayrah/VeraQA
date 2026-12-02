@@ -16,6 +16,7 @@ type Spec = {
   confidence?: number;
   findings?: Finding[];
   rewrite?: string;
+  original?: string;
   reason?: string;
   assignee?: string;
   due?: number;
@@ -64,6 +65,9 @@ function build(t: Clock, context: Context, spec: Spec): RequirementRecord {
       section: context.file ? spec.section : null,
       page: spec.page ?? null,
     },
+    original: spec.original ?? null,
+    addedBy: context.decider,
+    addedAt: context.draftedAt,
     findings: spec.findings ?? [],
     rewrite: spec.rewrite ?? null,
     rejectionReason: spec.reason ?? null,
@@ -160,6 +164,7 @@ function ecommerce(t: Clock) {
           n: 1,
           kind: 'missing-information',
           text: 'It doesn’t say what happens to the session after a password change.',
+          phrase: null,
           related: null,
           resolved: true,
         },
@@ -198,6 +203,7 @@ function ecommerce(t: Clock) {
       section: 'Accounts',
       title: 'Send a confirmation email within 2 minutes',
       text: 'The system shall send a confirmation email within 2 minutes of registration.',
+      original: 'The system shall send a confirmation email quickly after registration.',
       page: 2,
       priority: 'high',
       findings: [
@@ -205,6 +211,7 @@ function ecommerce(t: Clock) {
           n: 1,
           kind: 'ambiguous',
           text: '“Quickly” has no measure. Say how fast the email must arrive.',
+          phrase: null,
           related: null,
           resolved: true,
         },
@@ -235,6 +242,7 @@ function ecommerce(t: Clock) {
           n: 1,
           kind: 'missing-information',
           text: 'How the reset link is delivered, and how long it stays valid, isn’t defined.',
+          phrase: 'reset their password',
           related: null,
           resolved: false,
         },
@@ -242,6 +250,7 @@ function ecommerce(t: Clock) {
           n: 2,
           kind: 'ambiguous',
           text: '“At any time” has no limits. Say when a reset isn’t allowed.',
+          phrase: 'at any time',
           related: null,
           resolved: false,
         },
@@ -249,6 +258,7 @@ function ecommerce(t: Clock) {
           n: 3,
           kind: 'contradiction',
           text: 'REQ-014 locks the account for 15 minutes, but a reset at any time would defeat the lockout.',
+          phrase: 'at any time',
           related: 'REQ-014',
           resolved: false,
         },
@@ -261,6 +271,7 @@ function ecommerce(t: Clock) {
       section: 'Admin',
       title: 'Load the admin dashboard within 2 seconds',
       text: 'The admin dashboard shall load within 2 seconds.',
+      original: 'The admin dashboard shall load fast.',
       nonFunctional: true,
       page: 12,
       priority: 'medium',
@@ -269,6 +280,7 @@ function ecommerce(t: Clock) {
           n: 1,
           kind: 'ambiguous',
           text: '“Fast” has no measure. Say how long loading may take.',
+          phrase: null,
           related: null,
           resolved: true,
         },
@@ -299,6 +311,7 @@ function ecommerce(t: Clock) {
           n: 1,
           kind: 'ambiguous',
           text: '“Quickly” has no measure. Say how fast it must update.',
+          phrase: 'quickly',
           related: null,
           resolved: false,
         },
@@ -365,6 +378,7 @@ function ecommerce(t: Clock) {
           n: 1,
           kind: 'contradiction',
           text: 'REQ-026 adds a delivery fee to every order, which conflicts with free shipping.',
+          phrase: 'free shipping',
           related: 'REQ-026',
           resolved: true,
         },

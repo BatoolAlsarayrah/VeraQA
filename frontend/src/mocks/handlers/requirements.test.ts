@@ -52,6 +52,13 @@ describe('requirement detail', () => {
     expect(requirement.rewrite?.text).toMatch(/valid for 1 hour/);
     expect(requirement.source).toMatchObject({ file: 'SRS_v2.pdf', page: 7 });
     expect(requirement.origin).toBe('ai');
+    expect(requirement.findings.map((finding) => finding.phrase)).toEqual([
+      'reset their password',
+      'at any time',
+      'at any time',
+    ]);
+    expect(requirement.addedBy).toEqual({ id: 'batool-hani', name: 'Batool Hani' });
+    expect(requirement.original).toBeNull();
   });
 
   it('lists the scenarios built on it', async () => {
@@ -135,6 +142,7 @@ describe('editing and AI suggestions', () => {
       rewrite: null,
       openFindings: 0,
     });
+    expect(requirement.original).toBe('The cart shall update quickly when an item is added.');
     await expect(post('REQ-012/accept-rewrite')).rejects.toMatchObject({ status: 409 });
   });
 

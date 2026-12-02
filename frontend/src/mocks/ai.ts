@@ -21,6 +21,7 @@ const fromFiles: Draft[] = [
       {
         kind: 'missing-information',
         text: 'It doesn’t say whether the address can change after an order is placed.',
+        phrase: 'update their delivery address',
       },
     ],
   },
@@ -33,7 +34,13 @@ const fromFiles: Draft[] = [
     section: 'Checkout',
     title: 'Load the checkout page quickly',
     text: 'The checkout page shall load quickly.',
-    findings: [{ kind: 'ambiguous', text: '“Quickly” has no measure. Say how fast it must load.' }],
+    findings: [
+      {
+        kind: 'ambiguous',
+        text: '“Quickly” has no measure. Say how fast it must load.',
+        phrase: 'quickly',
+      },
+    ],
     rewrite: 'The checkout page shall load within 2 seconds.',
   },
   {
@@ -51,7 +58,11 @@ const fromFiles: Draft[] = [
     title: 'Sign out inactive sessions',
     text: 'The system shall sign out inactive sessions after a while.',
     findings: [
-      { kind: 'ambiguous', text: '“After a while” has no measure. Say how many minutes.' },
+      {
+        kind: 'ambiguous',
+        text: '“After a while” has no measure. Say how many minutes.',
+        phrase: 'after a while',
+      },
     ],
     rewrite: 'The system shall sign out sessions after 30 minutes without activity.',
   },
@@ -64,7 +75,13 @@ const fromFiles: Draft[] = [
     section: 'Checkout',
     title: 'Save several delivery addresses',
     text: 'Users shall be able to save several delivery addresses.',
-    findings: [{ kind: 'ambiguous', text: '“Several” has no number. Say how many addresses.' }],
+    findings: [
+      {
+        kind: 'ambiguous',
+        text: '“Several” has no number. Say how many addresses.',
+        phrase: 'several',
+      },
+    ],
   },
   {
     section: 'Notifications',
@@ -101,7 +118,13 @@ function typedDraft(line: string): Draft {
     section: 'Typed requirements',
     title: titleOf(text),
     text,
-    findings: [{ kind: 'ambiguous', text: `“${label}” has no measure. Say exactly how much.` }],
+    findings: [
+      {
+        kind: 'ambiguous',
+        text: `“${label}” has no measure. Say exactly how much.`,
+        phrase: text.match(word)?.[0] ?? null,
+      },
+    ],
     ...(replacement && { rewrite: text.replace(word, replacement) }),
   };
 }
@@ -113,7 +136,7 @@ export function lines(text: string) {
     .filter(Boolean);
 }
 
-type Source = { file: string | null; page: number | null };
+type Source = { file: string | null; page: number | null; addedBy: string };
 
 function record(projectId: string, draft: Draft, source: Source): RequirementRecord {
   return {
@@ -130,6 +153,9 @@ function record(projectId: string, draft: Draft, source: Source): RequirementRec
     origin: 'ai',
     confidence: draft.findings?.length ? 0.78 : 0.91,
     source: { file: source.file, section: source.file ? draft.section : null, page: source.page },
+    original: null,
+    addedBy: source.addedBy,
+    addedAt: new Date().toISOString(),
     findings: (draft.findings ?? []).map((finding, index) => ({
       ...finding,
       n: index + 1,
@@ -148,19 +174,20 @@ function record(projectId: string, draft: Draft, source: Source): RequirementRec
 
 export function analyze(
   projectId: string,
+  addedBy: string,
   input: { files: { name: string; pages: number }[] } | { text: string },
   known: string[],
 ) {
   const drafts: { draft: Draft; source: Source }[] = [];
   if ('text' in input) {
     for (const line of lines(input.text)) {
-      drafts.push({ draft: typedDraft(line), source: { file: null, page: null } });
+      drafts.push({ draft: typedDraft(line), source: { file: null, page: null, addedBy } });
     }
   } else {
     const unused = fromFiles.filter((entry) => !known.includes(entry.text));
     for (const file of input.files) {
       unused.splice(0, 3).forEach((draft, index) => {
-        drafts.push({ draft, source: { file: file.name, page: 2 + index * 3 } });
+        drafts.push({ draft, source: { file: file.name, page: 2 + index * 3, addedBy } });
       });
     }
   }
