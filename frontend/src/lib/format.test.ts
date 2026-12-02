@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { counted, dayGroup, dayLabel, dueLabel, when } from './format';
+import { counted, dayGroup, dayLabel, dueLabel, fileSize, when } from './format';
 
 const now = new Date(2026, 10, 26, 15, 0).getTime();
 const at = (days: number, hours: number, minutes = 0) =>
@@ -49,5 +49,13 @@ describe('dayGroup', () => {
     expect(dayGroup(at(1, 9), now)).toBe('Yesterday');
     expect(dayGroup(at(3, 9), now)).toBe('Earlier this week');
     expect(dayGroup(at(23, 9), now)).toBe('3 November');
+  });
+});
+
+describe('fileSize', () => {
+  it('rounds to KB below a megabyte and to one decimal above', () => {
+    expect(fileSize(900)).toBe('900 bytes');
+    expect(fileSize(245_760)).toBe('240 KB');
+    expect(fileSize(1_258_291)).toBe('1.2 MB');
   });
 });

@@ -77,6 +77,15 @@ export async function uploadSrs(projectId: string, files: File[]) {
   return jobId;
 }
 
+export async function analyzeTyped(projectId: string, text: string) {
+  const { jobId } = await request(`${path(projectId)}/requirements/typed`, JobStart, {
+    method: 'POST',
+    body: { text },
+  });
+  rememberAnalysis(projectId, jobId);
+  return jobId;
+}
+
 export async function cancelJob(jobId: string) {
   const job = await request(`/jobs/${encodeURIComponent(jobId)}/cancel`, Job, { method: 'POST' });
   queryClient.setQueryData(keys.job(jobId), job);
