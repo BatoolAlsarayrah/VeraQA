@@ -2,11 +2,24 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { keys, onForgetSession, queryClient, request } from '@/lib';
-import { Job, JobStart, list } from '@/types';
+import { Job, JobStart, list, Requirement, RequirementSummary } from '@/types';
 
 export type Analysis = Extract<Job, { kind: 'analysis' }>;
 
 const path = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
+
+export const requirementsQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: [...keys.project(projectId), 'requirements'],
+    queryFn: () => request(`${path(projectId)}/requirements`, list(RequirementSummary)),
+  });
+
+export const requirementQuery = (projectId: string, id: string) =>
+  queryOptions({
+    queryKey: [...keys.project(projectId), 'requirements', id],
+    queryFn: () =>
+      request(`${path(projectId)}/requirements/${encodeURIComponent(id)}`, Requirement),
+  });
 
 export const jobQuery = (jobId: string) =>
   queryOptions({

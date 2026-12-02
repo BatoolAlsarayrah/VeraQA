@@ -1,5 +1,119 @@
-import { PageHeader } from '@/components/layout';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useParams } from 'react-router';
+
+import { PageHeader, usePhoneDetail } from '@/components/layout';
+import { EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
+import { useCan, useMediaQuery, useSession } from '@/hooks';
+import { counted, paths } from '@/lib';
+import type { RequirementSummary } from '@/types';
+
+import { requirementsQuery } from '../api';
+import { RequirementPanel } from '../components/RequirementPanel';
+import { type RailTab, RequirementRail } from '../components/RequirementRail';
+
+function lede(items: RequirementSummary[]) {
+  const open = items.reduce((sum, item) => sum + item.openFindings, 0);
+  const findings = open
+    ? `${counted(open, 'AI finding')} still open.`
+    : 'No AI findings left open.';
+  return `${counted(items.length, 'requirement')}. ${findings}`;
+}
 
 export function RequirementsPage() {
-  return <PageHeader title="Requirements" />;
+  const { projectId = '', requirementId } = useParams();
+  const canUpload = useCan('upload');
+  const canDecide = useCan('approve');
+  const { user } = useSession();
+  const wide = useMediaQuery('(min-width: 901px)');
+  const list = useQuery(requirementsQuery(projectId));
+  const [tab, setTab] = useState<RailTab>('pending');
+  usePhoneDetail(!wide && Boolean(requirementId));
+
+  const items = list.data?.items ?? [];
+  const firstPending = items.find((item) => item.status === 'pending-review') ?? items[0];
+  const openId = requirementId ?? (wide ? (firstPending?.id ?? null) : null);
+  const approved = items.filter((item) => item.status === 'approved').length;
+
+  const actions = (
+    <>
+      {canUpload && <LinkButton to={paths.addRequirements(projectId)}>Add requirements</LinkButton>}
+      {canDecide && approved > 0 && (
+        <LinkButton variant="ai" to={paths.generateScenarios(projectId)}>
+          {`Generate scenarios from ${String(approved)} approved`}
+        </LinkButton>
+      )}
+    </>
+  );
+
+  if (requirementId && !wide) {
+    return (
+      <RequirementPanel
+        projectId={projectId}
+        id={requirementId}
+        meId={user.id}
+        canDecide={canDecide}
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Requirements"
+        lede={list.isSuccess && items.length > 0 ? lede(items) : undefined}
+        actions={actions}
+      />
+      {list.isPending && (
+        <Panel>
+          <Skeleton lines={6} />
+        </Panel>
+      )}
+      {list.isError && (
+        <Panel>
+          <p className="text-text-2">
+            Requirements couldn’t load. Check your connection, then try again.
+          </p>
+        </Panel>
+      )}
+      {list.isSuccess && items.length === 0 && (
+        <Panel>
+          <EmptyState
+            title="No requirements yet"
+            action={
+              canUpload && (
+                <LinkButton variant="primary" to={paths.addRequirements(projectId)}>
+                  Add requirements
+                </LinkButton>
+              )
+            }
+          >
+            {canUpload
+              ? 'Upload the SRS or type the requirements in. The AI splits them up for your review.'
+              : 'Requirements show up here once the SRS is uploaded and analyzed.'}
+          </EmptyState>
+        </Panel>
+      )}
+      {items.length > 0 && (
+        <div className="grid items-start gap-5 tablet:grid-cols-[minmax(15rem,18.75rem)_minmax(0,1fr)]">
+          <RequirementRail
+            projectId={projectId}
+            items={items}
+            openId={openId}
+            tab={tab}
+            onTab={setTab}
+            recent={[]}
+          />
+          {openId && wide && (
+            <RequirementPanel
+              projectId={projectId}
+              id={openId}
+              meId={user.id}
+              canDecide={canDecide}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
 }

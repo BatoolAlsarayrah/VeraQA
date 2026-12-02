@@ -13,6 +13,7 @@ export type Handle = {
   narrow?: boolean;
   stage?: Stage;
   back?: { label: Text; to: (params: Params) => string };
+  inPage?: boolean;
 };
 
 function isHandle(value: unknown): value is Handle {
@@ -22,6 +23,12 @@ function isHandle(value: unknown): value is Handle {
 export function deepestHandle(matches: UIMatch[]) {
   const match = matches.findLast((entry) => isHandle(entry.handle));
   return match ? { handle: match.handle as Handle, params: match.params } : null;
+}
+
+// A detail route shown inside its parent's page keeps the parent's key, so the page stays mounted.
+export function pageKey(matches: UIMatch[]) {
+  const page = matches.findLast((entry) => !(isHandle(entry.handle) && entry.handle.inPage));
+  return page?.pathname ?? '';
 }
 
 export function resolve(text: Text, params: Params, can: Can) {

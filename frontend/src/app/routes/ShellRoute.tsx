@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet, useLocation, useMatches } from 'react-router';
+import { Outlet, useMatches } from 'react-router';
 
 import {
   AnalysisBanner,
@@ -13,13 +13,13 @@ import { forgetAnalysis } from '@/features/requirements';
 import { useCollapsedRail, useProject } from '@/hooks';
 import type { Capability } from '@/types';
 
-import { deepestHandle, resolve } from './handle';
+import { deepestHandle, pageKey, resolve } from './handle';
 import { useShell } from './useShell';
 
 export function ShellRoute() {
-  const { pathname } = useLocation();
   const project = useProject();
-  const found = deepestHandle(useMatches());
+  const matches = useMatches();
+  const found = deepestHandle(matches);
   const { collapsed, toggle } = useCollapsedRail();
   const can = (capability: Capability) => project?.capabilities.includes(capability) ?? false;
   const projectId = project?.projectId ?? '';
@@ -42,7 +42,7 @@ export function ShellRoute() {
   return (
     <AppShell
       narrow={handle?.narrow ?? false}
-      pageKey={pathname}
+      pageKey={pageKey(matches)}
       sidebar={<Sidebar collapsed={collapsed} onToggle={toggle} counts={counts} />}
       top={
         <>
