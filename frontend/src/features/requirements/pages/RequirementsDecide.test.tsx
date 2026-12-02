@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { setCurrentProject } from '@/lib';
+import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
 
 mockServer();
@@ -20,7 +21,7 @@ function visit(id: string) {
   }));
   setCurrentProject('e-commerce-portal-v2');
   const router = createMemoryRouter(routes, {
-    initialEntries: [`/projects/e-commerce-portal-v2/requirements/${id}`],
+    initialEntries: [`/projects/e-commerce-portal-v2/requirements${id && `/${id}`}`],
   });
   render(
     <Providers>
@@ -148,5 +149,52 @@ describe('Deciding on requirements', () => {
     expect(await within(region).findByText(/^Decided by /)).toBeInTheDocument();
     expect(within(region).queryByRole('button', { name: 'Return to review' })).toBeNull();
     expect(within(region).queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('approves every requirement without findings at once, and undoes them together', async () => {
+    const { user } = visit('');
+
+    await user.click(await screen.findByRole('button', { name: 'Approve all without findings' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Approve 3 requirements?' });
+    expect(dialog).toHaveTextContent(
+      'These have no open AI findings. The other 2 stay pending review.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Approve 3' }));
+
+    expect(await screen.findByText('3 requirements approved')).toBeInTheDocument();
+    await waitFor(() => expect(rows('Pending review')).toEqual(['REQ-015', 'REQ-018']));
+    expect(rows('Approved')).toEqual(expect.arrayContaining(['REQ-012', 'REQ-020', 'REQ-023']));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'REQ-015' })).toHaveFocus());
+    expect(screen.queryByRole('button', { name: 'Approve all without findings' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(rows('Pending review')).toHaveLength(5));
+    expect(screen.getByText('3 requirements back in Pending review.')).toBeInTheDocument();
+  });
+
+  it('says when every requirement is decided', async () => {
+    for (const record of getDb().requirements) {
+      if (record.projectId !== 'e-commerce-portal-v2' || record.status !== 'pending-review')
+        continue;
+      if (record.id === 'REQ-020') record.status = 'rejected';
+      else if (record.id !== 'REQ-023') record.status = 'approved';
+    }
+    const { user, router } = visit('REQ-023');
+
+    await user.click(
+      await within(await panel('REQ-023')).findByRole('button', { name: 'Approve requirement' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'All 26 requirements are decided' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/projects/e-commerce-portal-v2/requirements');
+    expect(
+      screen.getByText('25 approved, 1 rejected. The approved ones are ready for test scenarios.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: 'Generate scenarios from 25 approved' }),
+    ).toHaveLength(2);
   });
 });

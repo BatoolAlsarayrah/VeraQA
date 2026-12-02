@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import { keys, onForgetSession, queryClient, request } from '@/lib';
 import {
+  Approved,
   Job,
   JobStart,
   list,
@@ -60,6 +61,24 @@ async function change(projectId: string, id: string, action: string, body?: unkn
 }
 
 export const approve = (projectId: string, id: string) => change(projectId, id, 'approve');
+
+export const approveAll = (projectId: string) =>
+  request(`${path(projectId)}/requirements/approve-all`, Approved, { method: 'POST' });
+
+export function markApproved(projectId: string, id: string) {
+  queryClient.setQueryData(
+    requirementsQuery(projectId).queryKey,
+    (current) =>
+      current && {
+        items: current.items.map((entry) =>
+          entry.id === id ? { ...entry, status: 'approved' as const } : entry,
+        ),
+      },
+  );
+}
+
+export const refresh = (projectId: string) =>
+  queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
 
 export const reject = (projectId: string, id: string, reason: string) =>
   change(projectId, id, 'reject', { reason });

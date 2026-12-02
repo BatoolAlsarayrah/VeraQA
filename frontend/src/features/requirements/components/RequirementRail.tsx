@@ -1,6 +1,6 @@
 import { LayoutGroup } from 'motion/react';
 
-import { TabPanel, Tabs } from '@/components/ui';
+import { TabPanel, Tabs, Tick } from '@/components/ui';
 import type { RequirementSummary, ReviewStatus } from '@/types';
 
 import { RailRow } from './RailRow';
@@ -53,7 +53,7 @@ export function RequirementRail({ projectId, items, openId, tab, onTab, recent }
               <section key={status} aria-label={label} className="flex flex-col">
                 <h2 className="flex justify-between px-2.5 pt-2.5 pb-1 text-caption font-semibold text-text-2">
                   {label}
-                  <span className="font-normal text-text-3 tabular-nums">{all.length}</span>
+                  <Tick value={all.length} className="font-normal text-text-3" />
                 </h2>
                 {all.length === 0 && (
                   <p className="px-2.5 pb-1 text-caption text-text-3">{empty}</p>

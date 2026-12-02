@@ -3,18 +3,22 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 
 import { PageHeader, usePhoneDetail } from '@/components/layout';
-import { EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
+import { EmptyState, LinkButton, Panel, Skeleton, Tick } from '@/components/ui';
 import { useCan, useMediaQuery, useSession } from '@/hooks';
 import { counted, paths } from '@/lib';
 import type { RequirementSummary } from '@/types';
 
 import { requirementsQuery } from '../api';
+import { AllDecided } from '../components/AllDecided';
+import { ApproveAll } from '../components/ApproveAll';
 import { RequirementPanel } from '../components/RequirementPanel';
 import { type RailTab, RequirementRail } from '../components/RequirementRail';
 import { useReview } from '../useReview';
 
 function lede(items: RequirementSummary[]) {
-  const open = items.reduce((sum, item) => sum + item.openFindings, 0);
+  const open = items
+    .filter((item) => item.status === 'pending-review')
+    .reduce((sum, item) => sum + item.openFindings, 0);
   const findings = open
     ? `${counted(open, 'AI finding')} still open.`
     : 'No AI findings left open.';
@@ -32,17 +36,24 @@ export function RequirementsPage() {
   usePhoneDetail(!wide && Boolean(requirementId));
 
   const items = list.data?.items ?? [];
-  const review = useReview(projectId, items, wide);
-  const firstPending = items.find((item) => item.status === 'pending-review') ?? items[0];
-  const openId = requirementId ?? (wide ? (firstPending?.id ?? null) : null);
+  const pending = items.filter((item) => item.status === 'pending-review');
+  const ready = pending.filter((item) => item.openFindings === 0).length;
   const approved = items.filter((item) => item.status === 'approved').length;
+  const done = list.isSuccess && items.length > 0 && pending.length === 0;
+  const openId = requirementId ?? (wide ? (pending[0]?.id ?? null) : null);
+  const review = useReview(projectId, items, openId);
 
   const actions = (
     <>
+      {canDecide && (
+        <ApproveAll ready={ready} pending={pending.length} onConfirm={review.approveReady} />
+      )}
       {canUpload && <LinkButton to={paths.addRequirements(projectId)}>Add requirements</LinkButton>}
       {canDecide && approved > 0 && (
         <LinkButton variant="ai" to={paths.generateScenarios(projectId)}>
-          {`Generate scenarios from ${String(approved)} approved`}
+          <span>
+            Generate scenarios from <Tick value={approved} /> approved
+          </span>
         </LinkButton>
       )}
     </>
@@ -125,6 +136,15 @@ export function RequirementsPage() {
             recent={review.recent}
           />
           {openId && wide && panel(openId)}
+          {!openId && done && (
+            <AllDecided
+              projectId={projectId}
+              total={items.length}
+              approved={approved}
+              rejected={items.length - approved}
+              canGenerate={canDecide}
+            />
+          )}
         </div>
       )}
     </>

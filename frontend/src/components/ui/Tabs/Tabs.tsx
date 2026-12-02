@@ -3,6 +3,7 @@ import { type KeyboardEvent, useRef } from 'react';
 import { cn } from '@/lib';
 
 import { segmentOn, segmentOption, segmentTrack } from '../Segmented';
+import { Tick } from '../Tick';
 import { panelId, tabId } from './ids';
 
 type Tab<T extends string> = {
@@ -69,7 +70,7 @@ export function Tabs<T extends string>({
             className={cn(segmentOption, 'cursor-pointer', selected && segmentOn)}
           >
             {tab.count === undefined ? tab.label : `${tab.label} `}
-            {tab.count !== undefined && <span>{tab.count}</span>}
+            {tab.count !== undefined && <Tick value={tab.count} />}
           </button>
         );
       })}

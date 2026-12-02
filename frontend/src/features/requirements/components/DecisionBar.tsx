@@ -5,6 +5,7 @@ import { errorMessage } from '@/lib';
 import type { Requirement } from '@/types';
 
 import { approve, reanalyze, returnToReview } from '../api';
+import { pause } from '../pause';
 import { RejectDialog } from './RejectDialog';
 
 type Props = {
@@ -19,11 +20,6 @@ type Props = {
 type Busy = 'approve' | 'reanalyze' | 'return' | null;
 
 const CHECK_DRAW = 480;
-
-function pause(ms: number) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
-  return new Promise((done) => setTimeout(done, ms));
-}
 
 export function DecisionBar({ projectId, requirement, canDecide, next, onDecided, onSkip }: Props) {
   const toast = useToast();

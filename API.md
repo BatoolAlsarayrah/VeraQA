@@ -49,7 +49,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Requirements     | `PATCH /projects/{p}/requirements/{id}/priority`            | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/accept-rewrite`       | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/return-to-review`     | Core  |
-| Requirements     | `POST /projects/{p}/requirements/approve-all`               | Later |
+| Requirements     | `POST /projects/{p}/requirements/approve-all`               | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/findings/{n}/resolve` | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/reanalyze`            | Later |
 | Jobs             | `GET /jobs/{jobId}`                                         | Core  |
@@ -577,7 +577,7 @@ All need `approve` and answer `200` with the full requirement. Requirements, the
 - `POST /projects/{p}/requirements/{id}/approve` · Core. `409` if it's already approved.
 - `POST /projects/{p}/requirements/{id}/reject` · Core. Request: `{ "reason": "Duplicate of REQ-017." }`; the reason is required and kept with the requirement. `409` if it's already rejected, or if approved scenarios are built on it.
 - `POST /projects/{p}/requirements/{id}/return-to-review` · Core. Used by Undo after an approve or reject, and by Return to review on a decided requirement. `409` if it's already pending review, or if approved scenarios are built on it.
-- `POST /projects/{p}/requirements/approve-all` · Later. Approves every requirement in Pending review that has no open findings. Response `200`: `{ "approved": ["REQ-012", "REQ-020"] }`.
+- `POST /projects/{p}/requirements/approve-all` · Core. Requirements, Approve all without findings. Approves every requirement in Pending review that has no open findings; Undo returns each one to review. Response `200`: `{ "approved": ["REQ-012", "REQ-020"] }`.
 
 #### `PATCH /projects/{p}/requirements/{id}` · Core
 
@@ -1433,6 +1433,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-02 · `POST /projects/{p}/requirements/approve-all`:** moved to Core. Requirements uses it for Approve all without findings.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/reanalyze`:** added (Later). Re-analyze on the review panel starts a one-requirement analysis job that refreshes the findings and the suggested rewrite.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/accept-rewrite`:** takes an optional `{ "text" }`, the rewrite as edited before accepting it. It moved to Core with `return-to-review` and `findings/{n}/resolve`, which the review panel uses for Undo, Return to review and Resolve.
 - **2026-12-02 · `GET /projects/{p}/requirements/{id}`:** the requirement carries `original` (the first text, once it has changed), `addedBy` and `addedAt` (who added it and when), and each finding carries `phrase` (the words in the text it's about). The review panel uses them for the "Original text" line, the "Uploaded by" line and the numbered highlights.

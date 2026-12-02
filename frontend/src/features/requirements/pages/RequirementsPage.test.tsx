@@ -130,6 +130,7 @@ describe('Requirements review', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Add requirements' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Generate scenarios/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve all/ })).not.toBeInTheDocument();
   });
 
   it('says when a requirement doesn’t exist', async () => {
