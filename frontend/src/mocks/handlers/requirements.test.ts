@@ -145,26 +145,25 @@ describe('editing and AI suggestions', () => {
     await expect(post('REQ-015/findings/9/resolve')).rejects.toMatchObject({ status: 404 });
   });
 
-  it('lets a QA engineer edit a draft but not approve it', async () => {
+  it('leaves a QA engineer read-only on requirements', async () => {
     const clinic = '/projects/clinic-booking-app/requirements';
-    const edited = await request(`${clinic}/REQ-011`, Requirement, {
-      method: 'PATCH',
-      body: {
-        title: 'Turn reminders off',
-        text: 'Patients shall be able to turn appointment reminders off in their settings.',
-        section: 'Reminders',
-        type: 'functional',
-      },
-    });
+    const body = {
+      title: 'Turn reminders off',
+      text: 'Patients shall be able to turn appointment reminders off in their settings.',
+      section: 'Reminders',
+      type: 'functional',
+    };
 
-    expect(edited.text).toMatch(/in their settings/);
+    await expect(
+      request(`${clinic}/REQ-011`, Requirement, { method: 'PATCH', body }),
+    ).rejects.toMatchObject({ status: 403 });
     await expect(
       request(`${clinic}/REQ-011/approve`, Requirement, { method: 'POST' }),
     ).rejects.toMatchObject({ status: 403 });
   });
 
   it('won’t edit an approved requirement, and sends an edited rejected one back to review', async () => {
-    const clinic = '/projects/clinic-booking-app/requirements';
+    const library = '/projects/library-system/requirements';
     const body = {
       title: 'Work on supported devices',
       text: 'The system shall work on Chrome, Safari and Firefox, at 360px wide and up.',
@@ -173,10 +172,10 @@ describe('editing and AI suggestions', () => {
     };
 
     await expect(
-      request(`${clinic}/REQ-001`, Requirement, { method: 'PATCH', body }),
+      request(`${library}/REQ-001`, Requirement, { method: 'PATCH', body }),
     ).rejects.toMatchObject({ status: 409 });
     await expect(
-      request(`${clinic}/REQ-012`, Requirement, { method: 'PATCH', body }),
+      request(`${library}/REQ-010`, Requirement, { method: 'PATCH', body }),
     ).resolves.toMatchObject({ status: 'pending-review', rejectionReason: null });
   });
 });

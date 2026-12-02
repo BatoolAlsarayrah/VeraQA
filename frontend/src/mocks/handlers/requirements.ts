@@ -279,7 +279,7 @@ export const requirementHandlers = [
   }),
 
   api.patch(`${BASE}/:requirementId`, async (context) => {
-    const { me, record } = load(context, 'edit');
+    const { me, record } = load(context, 'approve');
     const input = await body(context.request, RequirementInput);
     if (record.status === 'approved') {
       throw fail(

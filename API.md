@@ -154,17 +154,17 @@ Every error is a non-2xx status with this body:
 
 The frontend never decides permissions from a role name. It shows or hides each action from the `capabilities` array the API sends for the current project, and the backend enforces every permission on its side.
 
-| Capability  | Lets the person                                                                                                                  |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace` | Open the dashboard, My work, requirements, test scenarios, test cases and test runs                                              |
-| `upload`    | Add requirements (upload an SRS or type them in) and start an AI analysis                                                        |
-| `approve`   | Approve or reject requirements, scenarios and test cases, set priority, bulk-approve, and start scenario or test-case generation |
-| `edit`      | Edit drafts                                                                                                                      |
-| `test`      | Run tests, record results, report defects and retest                                                                             |
-| `trace`     | Open traceability and follow trace links                                                                                         |
-| `manage`    | Open reports, members, the activity log and project settings; create test runs and assign work                                   |
-| `owner`     | Use the danger zone: change the project manager, delete the project                                                              |
-| `fix`       | Start fixing a defect assigned to them, mark it fixed or mark it invalid                                                         |
+| Capability  | Lets the person                                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace` | Open the dashboard, My work, requirements, test scenarios, test cases and test runs                                                                       |
+| `upload`    | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                                 |
+| `approve`   | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, bulk-approve, and start scenario or test-case generation |
+| `edit`      | Edit scenario and test-case drafts                                                                                                                        |
+| `test`      | Run tests, record results, report defects and retest                                                                                                      |
+| `trace`     | Open traceability and follow trace links                                                                                                                  |
+| `manage`    | Open reports, members, the activity log and project settings; create test runs and assign work                                                            |
+| `owner`     | Use the danger zone: change the project manager, delete the project                                                                                       |
+| `fix`       | Start fixing a defect assigned to them, mark it fixed or mark it invalid                                                                                  |
 
 Everyone in a project can open Defects (developers see only the defects assigned to them), Search, Notifications and their account.
 
@@ -573,7 +573,7 @@ All need `approve` and answer `200` with the full requirement. Requirements, the
 
 #### `PATCH /projects/{p}/requirements/{id}` · Core
 
-`edit`. The detail panel, Edit.
+`approve`. The detail panel, Edit. Requirements are edited only by the people who decide on them; a QA engineer reads them.
 
 Request: `{ "title", "text", "section", "type" }`. Response `200`: the full requirement. Editing a rejected requirement sends it back to Pending review.
 
@@ -1417,6 +1417,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-02 · `PATCH /projects/{p}/requirements/{id}`:** needs `approve` instead of `edit`. Only QA leads and project managers edit requirements; a QA engineer is read-only on them and gets `403`.
 - **2026-11-29 · `GET /session` and `PATCH /account/profile`:** the user carries `firstName` and `lastName` next to `name`, so Account settings can edit each without guessing where a name splits.
 - **2026-11-27 · `GET /projects/{p}/my-work`:** Ready to run again items carry `blockedStep`, the number of the step that was blocked, so the screen can say "BUG-003 is closed, so step 2 isn't blocked any more". It is `null` in every other group.
 - **2026-11-27 · `GET /projects/{p}/members`:** each member has `capabilities`, for everyone with `workspace`. Assign work offers only people who can do the picked work: `approve` for items in Pending review, `fix` for defects, `test` for test cases. Invited people have none.
