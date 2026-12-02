@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { request } from '@/lib';
-import { Approved, list, Requirement, RequirementSummary } from '@/types';
+import { Approved, Job, JobStart, list, Requirement, RequirementSummary } from '@/types';
 
 import { getDb } from '../db';
 import { mockServer } from '../server';
@@ -52,6 +52,13 @@ describe('requirement detail', () => {
     expect(requirement.rewrite?.text).toMatch(/valid for 1 hour/);
     expect(requirement.source).toMatchObject({ file: 'SRS_v2.pdf', page: 7 });
     expect(requirement.origin).toBe('ai');
+    expect(requirement.findings.map((finding) => finding.phrase)).toEqual([
+      'reset their password',
+      'at any time',
+      'at any time',
+    ]);
+    expect(requirement.addedBy).toEqual({ id: 'batool-hani', name: 'Batool Hani' });
+    expect(requirement.original).toBeNull();
   });
 
   it('lists the scenarios built on it', async () => {
@@ -135,7 +142,37 @@ describe('editing and AI suggestions', () => {
       rewrite: null,
       openFindings: 0,
     });
+    expect(requirement.original).toBe('The cart shall update quickly when an item is added.');
     await expect(post('REQ-012/accept-rewrite')).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('accepts the rewrite as edited', async () => {
+    const requirement = await post('REQ-015/accept-rewrite', {
+      text: 'Users shall be able to reset their password through an emailed link.',
+    });
+
+    expect(requirement).toMatchObject({
+      text: 'Users shall be able to reset their password through an emailed link.',
+      original: 'Users shall be able to reset their password at any time.',
+      openFindings: 0,
+    });
+    await expect(post('REQ-018/accept-rewrite', { text: ' ' })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it('re-analyzes one requirement without changing its text', async () => {
+    const { jobId } = await request(`${BASE}/REQ-018/reanalyze`, JobStart, { method: 'POST' });
+    const job = await request(`/jobs/${jobId}`, Job);
+
+    expect(job).toMatchObject({ kind: 'analysis', status: 'done', files: ['REQ-018'] });
+    expect(await get('REQ-018')).toMatchObject({
+      text: 'The cart shall update quickly when an item is added.',
+      openFindings: 1,
+    });
+    await expect(
+      request(`${BASE}/REQ-014/reanalyze`, JobStart, { method: 'POST' }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('resolves one finding at a time', async () => {
@@ -145,26 +182,28 @@ describe('editing and AI suggestions', () => {
     await expect(post('REQ-015/findings/9/resolve')).rejects.toMatchObject({ status: 404 });
   });
 
-  it('lets a QA engineer edit a draft but not approve it', async () => {
+  it('leaves a QA engineer read-only on requirements', async () => {
     const clinic = '/projects/clinic-booking-app/requirements';
-    const edited = await request(`${clinic}/REQ-011`, Requirement, {
-      method: 'PATCH',
-      body: {
-        title: 'Turn reminders off',
-        text: 'Patients shall be able to turn appointment reminders off in their settings.',
-        section: 'Reminders',
-        type: 'functional',
-      },
-    });
+    const body = {
+      title: 'Turn reminders off',
+      text: 'Patients shall be able to turn appointment reminders off in their settings.',
+      section: 'Reminders',
+      type: 'functional',
+    };
 
-    expect(edited.text).toMatch(/in their settings/);
+    await expect(
+      request(`${clinic}/REQ-011`, Requirement, { method: 'PATCH', body }),
+    ).rejects.toMatchObject({ status: 403 });
     await expect(
       request(`${clinic}/REQ-011/approve`, Requirement, { method: 'POST' }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      request(`${clinic}/REQ-011/reanalyze`, JobStart, { method: 'POST' }),
     ).rejects.toMatchObject({ status: 403 });
   });
 
   it('won’t edit an approved requirement, and sends an edited rejected one back to review', async () => {
-    const clinic = '/projects/clinic-booking-app/requirements';
+    const library = '/projects/library-system/requirements';
     const body = {
       title: 'Work on supported devices',
       text: 'The system shall work on Chrome, Safari and Firefox, at 360px wide and up.',
@@ -173,10 +212,10 @@ describe('editing and AI suggestions', () => {
     };
 
     await expect(
-      request(`${clinic}/REQ-001`, Requirement, { method: 'PATCH', body }),
+      request(`${library}/REQ-001`, Requirement, { method: 'PATCH', body }),
     ).rejects.toMatchObject({ status: 409 });
     await expect(
-      request(`${clinic}/REQ-012`, Requirement, { method: 'PATCH', body }),
+      request(`${library}/REQ-010`, Requirement, { method: 'PATCH', body }),
     ).resolves.toMatchObject({ status: 'pending-review', rejectionReason: null });
   });
 });

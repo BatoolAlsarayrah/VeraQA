@@ -55,6 +55,7 @@ export type Flags = {
   instantJobs: boolean;
   slowNetwork: boolean;
   failNext: boolean;
+  failJob: boolean;
   expiredLinks: boolean;
 };
 
@@ -63,6 +64,7 @@ const noFlags: Flags = {
   instantJobs: false,
   slowNetwork: false,
   failNext: false,
+  failJob: false,
   expiredLinks: false,
 };
 
@@ -88,6 +90,12 @@ export function setFlags(next: Partial<Flags>) {
   } catch {
     // Storage can be blocked; the flags then last until the page reloads.
   }
+}
+
+export function takeFailJob() {
+  const fails = getFlags().failJob;
+  if (fails) setFlags({ failJob: false });
+  return fails;
 }
 
 function between(min: number, max: number) {

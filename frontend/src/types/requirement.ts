@@ -18,6 +18,7 @@ export const Finding = z.object({
   n: z.number().int().positive(),
   kind: FindingKind,
   text: z.string().min(1),
+  phrase: z.string().min(1).nullable(),
   related: RequirementId.nullable(),
   resolved: z.boolean(),
 });
@@ -50,6 +51,9 @@ export const Requirement = RequirementSummary.extend({
   origin: Origin,
   confidence: z.number().min(0).max(1).nullable(),
   source: Source,
+  original: z.string().min(1).nullable(),
+  addedBy: Person.nullable(),
+  addedAt: Timestamp,
   findings: z.array(Finding),
   rewrite: Rewrite.nullable(),
   rejectionReason: z.string().nullable(),
@@ -67,6 +71,14 @@ export const RequirementInput = z.object({
   type: z.enum(['functional', 'non-functional']),
 });
 export type RequirementInput = z.infer<typeof RequirementInput>;
+
+export const EditedRewrite = z.object({
+  text: z.string().trim().min(1, 'Write the new text, or cancel the edit.'),
+});
+export type EditedRewrite = z.infer<typeof EditedRewrite>;
+
+export const AcceptRewriteInput = EditedRewrite.partial();
+export type AcceptRewriteInput = z.infer<typeof AcceptRewriteInput>;
 
 export const TypedRequirementsInput = z.object({
   text: z.string().trim().min(1, 'Write at least one requirement, one per line.'),

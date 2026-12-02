@@ -18,5 +18,6 @@ export { Skeleton } from './Skeleton';
 export { Switch } from './Switch';
 export { TabPanel, Tabs } from './Tabs';
 export { Textarea } from './Textarea';
+export { Tick } from './Tick';
 export { ToastProvider, useToast } from './Toast';
 export { Tooltip } from './Tooltip';

@@ -97,4 +97,24 @@ describe('mock jobs', () => {
     expect(finish).not.toHaveBeenCalled();
     expect(jobState(job, Date.now()).status).toBe('cancelled');
   });
+
+  it('stop a failing job halfway, without applying it', () => {
+    const db = resetDb();
+    const finish = vi.fn();
+    onJobDone('analysis', finish);
+    const job = startJob(db, {
+      projectId: 'p',
+      kind: 'analysis',
+      createdBy: 'x',
+      steps,
+      instant: true,
+      fails: true,
+    });
+
+    settleJobs(db, Date.now());
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(job.finished).toBe(true);
+    expect(jobState(job, Date.now())).toMatchObject({ status: 'failed', step: 2 });
+  });
 });

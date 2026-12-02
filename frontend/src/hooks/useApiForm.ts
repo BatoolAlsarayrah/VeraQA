@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { type DefaultValues, type FieldValues, type Path, useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
-import { HttpError, NetworkError } from '@/lib';
+import { errorMessage, HttpError } from '@/lib';
 
 type Options<Input extends FieldValues, Output, Result> = {
   schema: z.ZodType<Output, Input>;
@@ -12,11 +12,6 @@ type Options<Input extends FieldValues, Output, Result> = {
   submit: (values: Output) => Promise<Result>;
   onSuccess?: (result: Result, values: Output) => unknown;
 };
-
-function message(error: unknown) {
-  if (error instanceof HttpError || error instanceof NetworkError) return error.message;
-  return 'That didn’t go through. Try again.';
-}
 
 export function useApiForm<Input extends FieldValues, Output, Result>({
   schema,
@@ -39,7 +34,7 @@ export function useApiForm<Input extends FieldValues, Output, Result>({
         : [];
     if (fields.length === 0) {
       const unplaced = reason instanceof HttpError ? Object.values(reason.fields)[0] : undefined;
-      setError(unplaced ?? message(reason));
+      setError(unplaced ?? errorMessage(reason));
       return;
     }
     fields.forEach(([name, text], index) => {

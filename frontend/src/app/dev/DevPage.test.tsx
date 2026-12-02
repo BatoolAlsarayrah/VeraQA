@@ -57,6 +57,18 @@ describe('dev mock controls', () => {
     await expect(request('/session', z.unknown())).resolves.toBeTruthy();
   });
 
+  it('fails the next AI job', async () => {
+    const user = userEvent.setup();
+    visit('/dev');
+
+    await user.click(await screen.findByRole('button', { name: 'Fail the next AI job' }));
+
+    expect(
+      screen.getByText('The next analysis or generation will stop halfway.'),
+    ).toBeInTheDocument();
+    expect(getFlags().failJob).toBe(true);
+  });
+
   it('switches instant AI jobs and the slow network', async () => {
     const user = userEvent.setup();
     visit('/dev');

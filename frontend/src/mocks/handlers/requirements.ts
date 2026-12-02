@@ -1,4 +1,6 @@
+import { counted } from '@/lib';
 import {
+  AcceptRewriteInput,
   PriorityInput,
   ReasonInput,
   type Requirement,
@@ -8,10 +10,9 @@ import {
   TypedRequirementsInput,
 } from '@/types';
 
-import { analyze, lines } from '../ai';
-import { accepted, api, type Context, fail } from '../api';
-import { getFlags } from '../api';
-import { type Db, nextId, type RequirementRecord } from '../db';
+import { analyze, lines, recheck } from '../ai';
+import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api';
+import { type Db, type JobRecord, nextId, type RequirementRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify, now } from '../log';
 import { actor, body, found, inProject, person } from '../rules';
@@ -39,6 +40,9 @@ function view(db: Db, record: RequirementRecord): Requirement {
     confidence: record.confidence,
     source: record.source,
     findings: record.findings,
+    original: record.original,
+    addedBy: record.addedBy ? person(db, record.addedBy) : null,
+    addedAt: record.addedAt,
     rewrite: record.rewrite ? { text: record.rewrite } : null,
     rejectionReason: record.rejectionReason,
     decidedBy: record.decidedBy ? person(db, record.decidedBy) : null,
@@ -116,14 +120,14 @@ function startAnalysis(
   const known = db.requirements
     .filter((entry) => entry.projectId === projectId)
     .map((entry) => entry.text);
-  const { pending, result } = analyze(projectId, input, known);
+  const { pending, result } = analyze(projectId, personId, input, known);
   const files = 'files' in input ? input.files.map((file) => file.name) : [];
   const label = files.length > 1 ? `${files.length} files` : (files[0] ?? 'your requirements');
   const pages = 'files' in input ? input.files.reduce((sum, file) => sum + file.pages, 0) : 0;
   const issues = [
     result.ambiguous && `${result.ambiguous} ambiguous`,
     result.missingInformation && `${result.missingInformation} missing information`,
-    result.contradictions && `${result.contradictions} possible contradictions`,
+    result.contradictions && counted(result.contradictions, 'possible contradiction'),
   ].filter(Boolean);
   const job = startJob(db, {
     projectId,
@@ -133,20 +137,22 @@ function startAnalysis(
     pending,
     result,
     instant: getFlags().instantJobs,
+    fails: takeFailJob(),
     steps: [
       {
         label: `Reading ${label}`,
-        detail: 'text' in input ? `${lines(input.text).length} lines` : `${pages} pages`,
+        detail:
+          'text' in input ? counted(lines(input.text).length, 'line') : counted(pages, 'page'),
       },
       {
         label: 'Splitting it into requirements',
-        detail: `${result.requirements} requirements found in ${result.sections} sections`,
+        detail: `${counted(result.requirements, 'requirement')} found in ${counted(result.sections, 'section')}`,
       },
       { label: 'Checking each one', detail: issues.length ? issues.join(', ') : 'No issues found' },
       {
         label: 'Drafting suggested rewrites',
         detail: result.rewrites
-          ? `${result.rewrites} suggestions, all saved as drafts`
+          ? `${counted(result.rewrites, 'suggestion')}, all saved as drafts`
           : 'No rewrites needed',
       },
     ],
@@ -154,7 +160,19 @@ function startAnalysis(
   return accepted({ jobId: job.id });
 }
 
+function reanalyzed(db: Db, job: JobRecord) {
+  const record = db.requirements.find(
+    (entry) => entry.projectId === job.projectId && entry.id === job.items[0],
+  );
+  if (!record || record.status === 'approved') return;
+  Object.assign(record, recheck(record));
+}
+
 onJobDone('analysis', (db, job) => {
+  if (job.items.length) {
+    reanalyzed(db, job);
+    return;
+  }
   const ids = db.requirements
     .filter((entry) => entry.projectId === job.projectId)
     .map((entry) => entry.id);
@@ -279,7 +297,7 @@ export const requirementHandlers = [
   }),
 
   api.patch(`${BASE}/:requirementId`, async (context) => {
-    const { me, record } = load(context, 'edit');
+    const { me, record } = load(context, 'approve');
     const input = await body(context.request, RequirementInput);
     if (record.status === 'approved') {
       throw fail(
@@ -288,6 +306,7 @@ export const requirementHandlers = [
         `${record.id} is approved. Return it to review before you edit it.`,
       );
     }
+    if (input.text !== record.text) record.original ??= record.text;
     Object.assign(record, input);
     if (record.status === 'rejected') {
       record.status = 'pending-review';
@@ -351,8 +370,11 @@ export const requirementHandlers = [
     return view(context.db, record);
   }),
 
-  api.post(`${BASE}/:requirementId/accept-rewrite`, (context) => {
+  api.post(`${BASE}/:requirementId/accept-rewrite`, async (context) => {
     const { me, record } = load(context, 'approve');
+    const input = context.request.headers.get('content-type')?.includes('json')
+      ? await body(context.request, AcceptRewriteInput)
+      : {};
     if (!record.rewrite) {
       throw fail(409, 'conflict', `${record.id} has no suggested rewrite.`);
     }
@@ -363,11 +385,51 @@ export const requirementHandlers = [
         `${record.id} is approved, so the AI can’t change it. Return it to review first.`,
       );
     }
-    record.text = record.rewrite;
+    record.original ??= record.text;
+    record.text = input.text ?? record.rewrite;
     record.rewrite = null;
     record.findings = record.findings.map((finding) => ({ ...finding, resolved: true }));
     record.history.push(event(by(me.id), 'rewrite-accepted'));
     return view(context.db, record);
+  }),
+
+  api.post(`${BASE}/:requirementId/reanalyze`, (context) => {
+    const { me, projectId, record } = load(context, 'approve');
+    if (record.status === 'approved') {
+      throw fail(
+        409,
+        'conflict',
+        `${record.id} is approved, so the AI can’t change it. Return it to review first.`,
+      );
+    }
+    analysisRunning(context.db, projectId);
+    const { findings, rewrite } = recheck(record);
+    const kinds = (kind: string) => findings.filter((finding) => finding.kind === kind).length;
+    const job = startJob(context.db, {
+      projectId,
+      kind: 'analysis',
+      createdBy: me.id,
+      files: [record.id],
+      items: [record.id],
+      result: {
+        requirements: 1,
+        sections: 1,
+        ambiguous: kinds('ambiguous'),
+        missingInformation: kinds('missing-information'),
+        contradictions: kinds('contradiction'),
+        rewrites: rewrite ? 1 : 0,
+      },
+      instant: getFlags().instantJobs,
+      fails: takeFailJob(),
+      steps: [
+        { label: `Reading ${record.id}`, detail: '1 requirement' },
+        {
+          label: 'Checking it again',
+          detail: findings.length ? counted(findings.length, 'finding') : 'No issues found',
+        },
+      ],
+    });
+    return accepted({ jobId: job.id });
   }),
 
   api.post(`${BASE}/:requirementId/findings/:n/resolve`, (context) => {

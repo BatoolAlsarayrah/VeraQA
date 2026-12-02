@@ -23,6 +23,13 @@ function draftedFor(job: JobRecord, id: string) {
   return 0;
 }
 
+function failure(job: JobRecord) {
+  if (job.kind !== 'analysis') return 'The AI stopped before it finished. Try again in a moment.';
+  if (!job.files.length) return 'The AI couldn’t split your requirements. Try again in a moment.';
+  const label = job.files.length > 1 ? `${String(job.files.length)} files` : job.files[0];
+  return `The AI couldn’t read ${label ?? 'the file'}. Check that it opens and has selectable text, then try again.`;
+}
+
 export function jobView(db: Db, job: JobRecord, now = Date.now()): Job {
   const state = jobState(job, now);
   const base = {
@@ -34,7 +41,7 @@ export function jobView(db: Db, job: JobRecord, now = Date.now()): Job {
     progress: state.progress,
     startedAt: job.startedAt,
     finishedAt: state.finishedAt,
-    error: null,
+    error: state.status === 'failed' ? { code: 'job_failed', message: failure(job) } : null,
   };
   const done = state.status === 'done';
 

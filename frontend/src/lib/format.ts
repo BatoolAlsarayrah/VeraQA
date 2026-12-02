@@ -57,3 +57,9 @@ export function dayGroup(iso: string, now = Date.now()) {
   if (days < 7) return 'Earlier this week';
   return day.format(at);
 }
+
+export function fileSize(bytes: number) {
+  if (bytes < 1024) return `${String(bytes)} bytes`;
+  if (bytes < 1024 * 1024) return `${String(Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

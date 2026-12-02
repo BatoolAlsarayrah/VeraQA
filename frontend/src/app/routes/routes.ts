@@ -16,12 +16,7 @@ import { MyWorkPage } from '@/features/my-work';
 import { NotificationsPage } from '@/features/notifications';
 import { ProjectsPage } from '@/features/projects';
 import { ReportsPage } from '@/features/reports';
-import {
-  AddRequirementsPage,
-  AnalysisPage,
-  RequirementPage,
-  RequirementsPage,
-} from '@/features/requirements';
+import { AddRequirementsPage, AnalysisPage, RequirementsPage } from '@/features/requirements';
 import { NewRunPage, RunPage, RunsPage, RunTestPage } from '@/features/runs';
 import { GenerateScenariosPage, ScenarioPage, ScenariosPage } from '@/features/scenarios';
 import { SearchPage } from '@/features/search';
@@ -153,6 +148,18 @@ export const routes: RouteObject[] = [
                 path: 'requirements',
                 Component: RequirementsPage,
                 handle: title('Requirements', { can: 'workspace', stage: 'requirements' }),
+                children: [
+                  {
+                    path: ':requirementId',
+                    loader: itemId('requirementId', ids.requirement),
+                    handle: title((params) => params.requirementId ?? '', {
+                      can: 'workspace',
+                      stage: 'requirements',
+                      back: back('Requirements', paths.requirements),
+                      inPage: true,
+                    }),
+                  },
+                ],
               },
               {
                 path: 'requirements/new',
@@ -171,16 +178,6 @@ export const routes: RouteObject[] = [
                   can: 'upload',
                   narrow: true,
                   stage: 'srs',
-                  back: back('Requirements', paths.requirements),
-                }),
-              },
-              {
-                path: 'requirements/:requirementId',
-                Component: RequirementPage,
-                loader: itemId('requirementId', ids.requirement),
-                handle: title((params) => params.requirementId ?? '', {
-                  can: 'workspace',
-                  stage: 'requirements',
                   back: back('Requirements', paths.requirements),
                 }),
               },

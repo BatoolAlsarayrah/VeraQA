@@ -46,6 +46,11 @@ export class ContractError extends Error {
   }
 }
 
+export function errorMessage(error: unknown) {
+  if (error instanceof HttpError || error instanceof NetworkError) return error.message;
+  return 'That didn’t go through. Try again.';
+}
+
 export const none = z.void();
 
 const fallback: Record<number, string> = {
