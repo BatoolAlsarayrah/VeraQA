@@ -19,7 +19,24 @@ describe('ChainStrip', () => {
     expect(
       within(chain)
         .getAllByRole('listitem')
-        .map((item) => item.textContent),
+        .map((item) => item.lastElementChild?.textContent),
     ).toEqual(['RequirementPending review', 'ScenariosNot started']);
+  });
+
+  it('marks the first link that isn’t done as the current step', () => {
+    render(
+      <ChainStrip
+        label="Chain for REQ-014"
+        links={[
+          { label: 'Requirement', state: 'Approved', mark: 'done' },
+          { label: 'Scenarios', state: '2 approved', mark: 'done' },
+          { label: 'Test cases', state: 'Not started', mark: 'none' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent(
+      'Test casesNot started',
+    );
   });
 });

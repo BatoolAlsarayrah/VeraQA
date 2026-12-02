@@ -1,5 +1,6 @@
 import { counted } from '@/lib';
 import {
+  AcceptRewriteInput,
   PriorityInput,
   ReasonInput,
   type Requirement,
@@ -9,9 +10,9 @@ import {
   TypedRequirementsInput,
 } from '@/types';
 
-import { analyze, lines } from '../ai';
+import { analyze, lines, recheck } from '../ai';
 import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api';
-import { type Db, nextId, type RequirementRecord } from '../db';
+import { type Db, type JobRecord, nextId, type RequirementRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify, now } from '../log';
 import { actor, body, found, inProject, person } from '../rules';
@@ -159,7 +160,19 @@ function startAnalysis(
   return accepted({ jobId: job.id });
 }
 
+function reanalyzed(db: Db, job: JobRecord) {
+  const record = db.requirements.find(
+    (entry) => entry.projectId === job.projectId && entry.id === job.items[0],
+  );
+  if (!record || record.status === 'approved') return;
+  Object.assign(record, recheck(record));
+}
+
 onJobDone('analysis', (db, job) => {
+  if (job.items.length) {
+    reanalyzed(db, job);
+    return;
+  }
   const ids = db.requirements
     .filter((entry) => entry.projectId === job.projectId)
     .map((entry) => entry.id);
@@ -357,8 +370,11 @@ export const requirementHandlers = [
     return view(context.db, record);
   }),
 
-  api.post(`${BASE}/:requirementId/accept-rewrite`, (context) => {
+  api.post(`${BASE}/:requirementId/accept-rewrite`, async (context) => {
     const { me, record } = load(context, 'approve');
+    const input = context.request.headers.get('content-type')?.includes('json')
+      ? await body(context.request, AcceptRewriteInput)
+      : {};
     if (!record.rewrite) {
       throw fail(409, 'conflict', `${record.id} has no suggested rewrite.`);
     }
@@ -370,11 +386,50 @@ export const requirementHandlers = [
       );
     }
     record.original ??= record.text;
-    record.text = record.rewrite;
+    record.text = input.text ?? record.rewrite;
     record.rewrite = null;
     record.findings = record.findings.map((finding) => ({ ...finding, resolved: true }));
     record.history.push(event(by(me.id), 'rewrite-accepted'));
     return view(context.db, record);
+  }),
+
+  api.post(`${BASE}/:requirementId/reanalyze`, (context) => {
+    const { me, projectId, record } = load(context, 'approve');
+    if (record.status === 'approved') {
+      throw fail(
+        409,
+        'conflict',
+        `${record.id} is approved, so the AI can’t change it. Return it to review first.`,
+      );
+    }
+    analysisRunning(context.db, projectId);
+    const { findings, rewrite } = recheck(record);
+    const kinds = (kind: string) => findings.filter((finding) => finding.kind === kind).length;
+    const job = startJob(context.db, {
+      projectId,
+      kind: 'analysis',
+      createdBy: me.id,
+      files: [record.id],
+      items: [record.id],
+      result: {
+        requirements: 1,
+        sections: 1,
+        ambiguous: kinds('ambiguous'),
+        missingInformation: kinds('missing-information'),
+        contradictions: kinds('contradiction'),
+        rewrites: rewrite ? 1 : 0,
+      },
+      instant: getFlags().instantJobs,
+      fails: takeFailJob(),
+      steps: [
+        { label: `Reading ${record.id}`, detail: '1 requirement' },
+        {
+          label: 'Checking it again',
+          detail: findings.length ? counted(findings.length, 'finding') : 'No issues found',
+        },
+      ],
+    });
+    return accepted({ jobId: job.id });
   }),
 
   api.post(`${BASE}/:requirementId/findings/:n/resolve`, (context) => {

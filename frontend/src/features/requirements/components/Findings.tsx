@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { TextWithIds } from '@/components/domain';
-import { cn, paths } from '@/lib';
+import { FormError } from '@/components/ui';
+import { cn, errorMessage, paths } from '@/lib';
 import type { Finding, FindingKind } from '@/types';
 
 type Props = {
@@ -9,6 +11,7 @@ type Props = {
   findings: Finding[];
   active: number | null;
   onActive: (n: number | null) => void;
+  onResolve?: ((n: number) => Promise<unknown>) | undefined;
 };
 
 const kinds: Record<FindingKind, string> = {
@@ -17,12 +20,28 @@ const kinds: Record<FindingKind, string> = {
   contradiction: 'Possible contradiction',
 };
 
-export function Findings({ projectId, findings, active, onActive }: Props) {
+export function Findings({ projectId, findings, active, onActive, onResolve }: Props) {
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function resolve(n: number) {
+    setBusy(n);
+    setError(null);
+    try {
+      await onResolve?.(n);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <section aria-labelledby="ai-flagged" className="flex flex-col gap-1.5">
       <h3 id="ai-flagged" className="text-body-strong text-text">
         What the AI flagged
       </h3>
+      <FormError message={error} />
       <ol className="border-t border-border">
         {findings.map((finding) => {
           const warn = finding.kind === 'contradiction' && !finding.resolved;
@@ -47,7 +66,7 @@ export function Findings({ projectId, findings, active, onActive }: Props) {
               >
                 {finding.n}
               </span>
-              <div className="min-w-0 text-body-sm">
+              <div className="min-w-0 flex-1 text-body-sm">
                 <p
                   className={cn(
                     'font-semibold',
@@ -73,6 +92,17 @@ export function Findings({ projectId, findings, active, onActive }: Props) {
                   )}
                 </p>
               </div>
+              {onResolve && !finding.resolved && (
+                <button
+                  type="button"
+                  aria-busy={busy === finding.n}
+                  onClick={() => void (busy === null && resolve(finding.n))}
+                  className="-my-1 shrink-0 cursor-pointer self-start rounded-sm px-1.5 py-1 text-label text-text-2 hover:text-text hover:underline"
+                >
+                  {'Resolve '}
+                  <span className="sr-only">{`finding ${String(finding.n)}`}</span>
+                </button>
+              )}
             </li>
           );
         })}

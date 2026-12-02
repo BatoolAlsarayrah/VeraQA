@@ -11,6 +11,7 @@ import type { RequirementSummary } from '@/types';
 import { requirementsQuery } from '../api';
 import { RequirementPanel } from '../components/RequirementPanel';
 import { type RailTab, RequirementRail } from '../components/RequirementRail';
+import { useReview } from '../useReview';
 
 function lede(items: RequirementSummary[]) {
   const open = items.reduce((sum, item) => sum + item.openFindings, 0);
@@ -31,6 +32,7 @@ export function RequirementsPage() {
   usePhoneDetail(!wide && Boolean(requirementId));
 
   const items = list.data?.items ?? [];
+  const review = useReview(projectId, items, wide);
   const firstPending = items.find((item) => item.status === 'pending-review') ?? items[0];
   const openId = requirementId ?? (wide ? (firstPending?.id ?? null) : null);
   const approved = items.filter((item) => item.status === 'approved').length;
@@ -46,19 +48,37 @@ export function RequirementsPage() {
     </>
   );
 
+  const panel = (id: string) => (
+    <RequirementPanel
+      projectId={projectId}
+      id={id}
+      meId={user.id}
+      canDecide={canDecide}
+      next={review.next(id)}
+      focus={review.focusId === id}
+      onFocused={review.focused}
+      onDecided={review.decided}
+      onSkip={() => review.skip(id)}
+    />
+  );
+  const notice = (
+    <p role="status" className="sr-only">
+      {review.notice}
+    </p>
+  );
+
   if (requirementId && !wide) {
     return (
-      <RequirementPanel
-        projectId={projectId}
-        id={requirementId}
-        meId={user.id}
-        canDecide={canDecide}
-      />
+      <>
+        {notice}
+        {panel(requirementId)}
+      </>
     );
   }
 
   return (
     <>
+      {notice}
       <PageHeader
         title="Requirements"
         lede={list.isSuccess && items.length > 0 ? lede(items) : undefined}
@@ -102,16 +122,9 @@ export function RequirementsPage() {
             openId={openId}
             tab={tab}
             onTab={setTab}
-            recent={[]}
+            recent={review.recent}
           />
-          {openId && wide && (
-            <RequirementPanel
-              projectId={projectId}
-              id={openId}
-              meId={user.id}
-              canDecide={canDecide}
-            />
-          )}
+          {openId && wide && panel(openId)}
         </div>
       )}
     </>

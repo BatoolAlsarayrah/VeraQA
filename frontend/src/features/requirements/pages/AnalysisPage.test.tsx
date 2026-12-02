@@ -44,7 +44,10 @@ describe('AI analysis', () => {
     setFlags({ instantJobs: false });
     const { jobId } = await start();
     const job = getDb().jobs.find((entry) => entry.id === jobId);
-    if (job) job.startedAt = new Date(Date.now() - job.duration * 0.6).toISOString();
+    if (job) {
+      job.duration = 600_000;
+      job.startedAt = new Date(Date.now() - job.duration * 0.6).toISOString();
+    }
     visit();
 
     expect(

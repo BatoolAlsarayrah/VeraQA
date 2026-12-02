@@ -2,7 +2,15 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { keys, onForgetSession, queryClient, request } from '@/lib';
-import { Job, JobStart, list, Requirement, RequirementSummary } from '@/types';
+import {
+  Job,
+  JobStart,
+  list,
+  type Priority,
+  Requirement,
+  type RequirementInput,
+  RequirementSummary,
+} from '@/types';
 
 export type Analysis = Extract<Job, { kind: 'analysis' }>;
 
@@ -20,6 +28,66 @@ export const requirementQuery = (projectId: string, id: string) =>
     queryFn: () =>
       request(`${path(projectId)}/requirements/${encodeURIComponent(id)}`, Requirement),
   });
+
+const item = (projectId: string, id: string) =>
+  `${path(projectId)}/requirements/${encodeURIComponent(id)}`;
+
+// The list changes at once, so the row moves to its new group while the counts refresh.
+function saved(projectId: string, requirement: Requirement) {
+  queryClient.setQueryData(requirementQuery(projectId, requirement.id).queryKey, requirement);
+  queryClient.setQueryData(
+    requirementsQuery(projectId).queryKey,
+    (current) =>
+      current && {
+        items: current.items.map((entry) =>
+          entry.id === requirement.id ? RequirementSummary.parse(requirement) : entry,
+        ),
+      },
+  );
+  void queryClient.invalidateQueries({
+    queryKey: keys.project(projectId),
+    predicate: (query) => query.queryKey[3] !== requirement.id,
+  });
+  return requirement;
+}
+
+async function change(projectId: string, id: string, action: string, body?: unknown) {
+  const requirement = await request(`${item(projectId, id)}/${action}`, Requirement, {
+    method: 'POST',
+    body,
+  });
+  return saved(projectId, requirement);
+}
+
+export const approve = (projectId: string, id: string) => change(projectId, id, 'approve');
+
+export const reject = (projectId: string, id: string, reason: string) =>
+  change(projectId, id, 'reject', { reason });
+
+export const returnToReview = (projectId: string, id: string) =>
+  change(projectId, id, 'return-to-review');
+
+export const acceptRewrite = (projectId: string, id: string, text?: string) =>
+  change(projectId, id, 'accept-rewrite', text === undefined ? undefined : { text });
+
+export const resolveFinding = (projectId: string, id: string, n: number) =>
+  change(projectId, id, `findings/${String(n)}/resolve`);
+
+export async function setPriority(projectId: string, id: string, priority: Priority) {
+  const requirement = await request(`${item(projectId, id)}/priority`, Requirement, {
+    method: 'PATCH',
+    body: { priority },
+  });
+  return saved(projectId, requirement);
+}
+
+export async function editRequirement(projectId: string, id: string, input: RequirementInput) {
+  const requirement = await request(item(projectId, id), Requirement, {
+    method: 'PATCH',
+    body: input,
+  });
+  return saved(projectId, requirement);
+}
 
 export const jobQuery = (jobId: string) =>
   queryOptions({
@@ -96,6 +164,15 @@ export async function analyzeTyped(projectId: string, text: string) {
     body: { text },
   });
   rememberAnalysis(projectId, jobId);
+  return jobId;
+}
+
+export async function reanalyze(projectId: string, id: string) {
+  const { jobId } = await request(`${item(projectId, id)}/reanalyze`, JobStart, {
+    method: 'POST',
+  });
+  rememberAnalysis(projectId, jobId);
+  void queryClient.invalidateQueries({ queryKey: activeJobsQuery(projectId).queryKey });
   return jobId;
 }
 

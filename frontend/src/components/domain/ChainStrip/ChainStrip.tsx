@@ -1,3 +1,4 @@
+import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib';
 
 export type Link = {
@@ -20,47 +21,59 @@ const marks: Record<Link['mark'], string> = {
 };
 
 export function ChainStrip({ links, label, className }: Props) {
+  const found = links.findIndex((link) => link.mark !== 'done');
+  const current = found === -1 ? links.length - 1 : found;
+
   return (
-    <ol aria-label={label} className={cn('flex', className)}>
-      {links.map((link, index) => (
-        <li
-          key={link.label}
-          className={cn(
-            'relative min-w-0 flex-1 basis-0 pt-5 pr-2',
-            index === 0 && 'max-tablet:grow-[1.35]',
-          )}
-        >
-          {index < links.length - 1 && (
+    <div className={cn('@container', className)}>
+      <ol aria-label={label} className="flex">
+        {links.map((link, index) => {
+          const now = index === current;
+          const dot = (
             <span
               aria-hidden="true"
               className={cn(
-                'absolute top-1.5 right-0 left-3.5 h-0.5 overflow-hidden',
-                link.mark === 'draft' ? 'bg-ai-border' : 'bg-border',
+                'block size-3.5 rounded-full transition-colors duration-300',
+                marks[link.mark],
+              )}
+            />
+          );
+          return (
+            <li
+              key={link.label}
+              aria-current={now ? 'step' : undefined}
+              className={cn(
+                'relative min-w-0 flex-1 basis-0 pr-2',
+                now && '@max-[34rem]:grow-[2.5]',
               )}
             >
-              <span
-                className={cn(
-                  'absolute inset-0 origin-left bg-primary transition-transform duration-620 ease-standard',
-                  link.mark === 'done' ? 'scale-x-100' : 'scale-x-0',
-                )}
-              />
-            </span>
-          )}
-          <span
-            aria-hidden="true"
-            className={cn(
-              'absolute top-0 left-0 size-3.5 rounded-full transition-colors duration-300',
-              marks[link.mark],
-            )}
-          />
-          <span className="block truncate text-label leading-4.5 text-text max-tablet:text-micro">
-            {link.label}
-          </span>
-          <span className="block truncate text-caption text-text-3 max-tablet:sr-only">
-            {link.state}
-          </span>
-        </li>
-      ))}
-    </ol>
+              {index < links.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute top-1.5 right-0 left-3.5 h-0.5 overflow-hidden',
+                    link.mark === 'draft' ? 'bg-ai-border' : 'bg-border',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'absolute inset-0 origin-left bg-primary transition-transform duration-620 ease-standard',
+                      link.mark === 'done' ? 'scale-x-100' : 'scale-x-0',
+                    )}
+                  />
+                </span>
+              )}
+              <span className="relative flex">
+                {now ? dot : <Tooltip label={`${link.label}: ${link.state}`}>{dot}</Tooltip>}
+              </span>
+              <span className={cn('mt-1.5 block', !now && '@max-[34rem]:sr-only')}>
+                <span className="block text-label leading-4.5 text-text">{link.label}</span>
+                <span className="block text-caption text-text-3">{link.state}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

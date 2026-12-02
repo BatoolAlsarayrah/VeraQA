@@ -69,7 +69,7 @@ describe('Requirements review', () => {
     expect(
       within(within(panel).getByRole('list', { name: 'Where REQ-015 is in the workflow' }))
         .getAllByRole('listitem')
-        .map((item) => item.textContent),
+        .map((item) => item.lastElementChild?.textContent),
     ).toEqual([
       'RequirementPending review',
       'ScenariosNot started',

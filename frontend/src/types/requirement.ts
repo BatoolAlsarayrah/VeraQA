@@ -72,6 +72,14 @@ export const RequirementInput = z.object({
 });
 export type RequirementInput = z.infer<typeof RequirementInput>;
 
+export const EditedRewrite = z.object({
+  text: z.string().trim().min(1, 'Write the new text, or cancel the edit.'),
+});
+export type EditedRewrite = z.infer<typeof EditedRewrite>;
+
+export const AcceptRewriteInput = EditedRewrite.partial();
+export type AcceptRewriteInput = z.infer<typeof AcceptRewriteInput>;
+
 export const TypedRequirementsInput = z.object({
   text: z.string().trim().min(1, 'Write at least one requirement, one per line.'),
 });

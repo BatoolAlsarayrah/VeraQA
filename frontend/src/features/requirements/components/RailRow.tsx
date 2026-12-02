@@ -1,3 +1,4 @@
+import * as m from 'motion/react-m';
 import { Link } from 'react-router';
 
 import { Badge } from '@/components/ui';
@@ -14,7 +15,11 @@ export function RailRow({ projectId, requirement, open }: Props) {
   const { id, title, status, openFindings } = requirement;
 
   return (
-    <li>
+    <m.li
+      layout="position"
+      layoutId={`rail-${id}`}
+      transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
+    >
       <Link
         to={paths.requirement(projectId, id)}
         aria-current={open ? 'page' : undefined}
@@ -31,9 +36,9 @@ export function RailRow({ projectId, requirement, open }: Props) {
             {status === 'rejected' && <Badge tone="bad">Rejected</Badge>}
             {openFindings > 0 && (
               <span className="grid size-4.5 place-items-center rounded-full text-micro text-ai-ink ring-1 ring-ai-border ring-inset">
-                {openFindings}
+                {openFindings}{' '}
                 <span className="sr-only">
-                  {openFindings === 1 ? ' open AI finding' : ' open AI findings'}
+                  {openFindings === 1 ? 'open AI finding' : 'open AI findings'}
                 </span>
               </span>
             )}
@@ -48,6 +53,6 @@ export function RailRow({ projectId, requirement, open }: Props) {
           {title}
         </span>
       </Link>
-    </li>
+    </m.li>
   );
 }

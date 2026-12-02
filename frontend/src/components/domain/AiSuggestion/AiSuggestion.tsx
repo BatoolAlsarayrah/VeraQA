@@ -9,6 +9,7 @@ type Props = {
   accepted?: boolean;
   onAccept?: () => void;
   onEdit?: () => void;
+  editor?: ReactNode;
   className?: string;
 };
 
@@ -18,9 +19,10 @@ export function AiSuggestion({
   accepted = false,
   onAccept,
   onEdit,
+  editor,
   className,
 }: Props) {
-  const actions = !accepted && (onAccept || onEdit);
+  const actions = !accepted && !editor && (onAccept || onEdit);
 
   return (
     <section
@@ -46,6 +48,7 @@ export function AiSuggestion({
       >
         {children}
       </p>
+      {editor}
       {actions && (
         <div className="mt-1 flex flex-wrap gap-2">
           {onAccept && (

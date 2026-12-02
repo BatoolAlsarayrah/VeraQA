@@ -129,6 +129,20 @@ function typedDraft(line: string): Draft {
   };
 }
 
+export function recheck(requirement: RequirementRecord) {
+  const draft = typedDraft(requirement.text);
+  if (!draft.findings) return { findings: requirement.findings, rewrite: requirement.rewrite };
+  return {
+    findings: draft.findings.map((finding, index) => ({
+      ...finding,
+      n: index + 1,
+      related: null,
+      resolved: false,
+    })),
+    rewrite: draft.rewrite ?? null,
+  };
+}
+
 export function lines(text: string) {
   return text
     .split('\n')
