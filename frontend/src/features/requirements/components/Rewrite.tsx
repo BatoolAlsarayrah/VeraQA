@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AiSuggestion } from '@/components/domain';
 import { FormError } from '@/components/ui';
@@ -17,7 +17,16 @@ type Props = {
 export function Rewrite({ text, rewrite, accepted = false, onAccept }: Props) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const cancelled = useRef(false);
   const changes = diff(text, rewrite);
+
+  // Cancel removes the field that had focus, so focus goes back to Edit text, the last action.
+  useEffect(() => {
+    if (editing || !cancelled.current) return;
+    cancelled.current = false;
+    [...(wrapper.current?.querySelectorAll('button') ?? [])].at(-1)?.focus();
+  }, [editing]);
 
   async function accept() {
     setError(null);
@@ -29,7 +38,7 @@ export function Rewrite({ text, rewrite, accepted = false, onAccept }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={wrapper} className="flex flex-col gap-2">
       <FormError message={error} />
       <AiSuggestion
         accepted={accepted}
@@ -41,7 +50,10 @@ export function Rewrite({ text, rewrite, accepted = false, onAccept }: Props) {
             <RewriteEditor
               rewrite={rewrite}
               onAccept={(edited) => onAccept(edited)}
-              onCancel={() => setEditing(false)}
+              onCancel={() => {
+                cancelled.current = true;
+                setEditing(false);
+              }}
             />
           )
         }

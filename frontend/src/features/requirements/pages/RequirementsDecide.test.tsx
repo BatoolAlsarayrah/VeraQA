@@ -94,8 +94,12 @@ describe('Deciding on requirements', () => {
     const region = await panel('REQ-018');
 
     await user.click(await within(region).findByRole('button', { name: 'Edit text' }));
+    expect(within(region).getByLabelText('Edited text')).toHaveFocus();
+    await user.click(within(region).getByRole('button', { name: 'Cancel' }));
+    expect(within(region).getByRole('button', { name: 'Edit text' })).toHaveFocus();
+
+    await user.click(within(region).getByRole('button', { name: 'Edit text' }));
     const field = within(region).getByLabelText('Edited text');
-    expect(field).toHaveFocus();
     await user.clear(field);
     await user.type(field, 'The cart shall update within 2 seconds when an item is added.');
     await user.click(within(region).getByRole('button', { name: 'Accept edited text' }));

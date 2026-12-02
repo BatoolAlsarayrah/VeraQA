@@ -39,7 +39,7 @@ export function AllDecided({ projectId, total, approved, rejected, canGenerate }
             cx="27"
             cy="8"
             r="3.2"
-            className="origin-center animate-pop fill-ai [animation-delay:0.55s] [transform-box:fill-box]"
+            className="origin-center animate-pop fill-primary [animation-delay:0.55s] [transform-box:fill-box]"
           />
         </svg>
         <h2 id="all-decided" className="text-dialog-title text-text">

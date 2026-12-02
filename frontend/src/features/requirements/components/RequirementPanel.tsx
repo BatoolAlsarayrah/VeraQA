@@ -83,6 +83,7 @@ export function RequirementPanel({
     const before = requirement.text;
     const saved = await acceptRewrite(projectId, requirement.id, text);
     setTaken({ id: saved.id, before, after: saved.text });
+    section.current?.focus({ preventScroll: true });
   }
 
   return (
