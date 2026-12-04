@@ -72,6 +72,7 @@ function view(db: Db, record: TestCaseRecord): TestCase {
           entry.steps.find((step) => step.result === 'failed' || step.result === 'blocked')?.n ??
           null,
         at: entry.recordedAt,
+        ranBy: entry.recordedBy ? person(db, entry.recordedBy) : null,
       };
     }),
     defects: db.defects
@@ -324,6 +325,25 @@ export const testCaseHandlers = [
       );
     }
     decide(context.db, record, me.id, 'rejected', reason);
+    return view(context.db, record);
+  }),
+
+  api.post(`${BASE}/:testCaseId/return-to-review`, (context) => {
+    const { me, record } = load(context, 'approve');
+    if (record.status === 'pending-review') {
+      throw fail(409, 'conflict', `${record.id} is already pending review.`);
+    }
+    const [entry] = entriesFor(context.db, record.projectId, record.id);
+    if (entry) {
+      throw fail(
+        409,
+        'conflict',
+        `${record.id} is in Run ${String(entry.run)}, so it can’t go back to review.`,
+      );
+    }
+    record.status = 'pending-review';
+    record.rejectionReason = null;
+    record.history.push(event(by(me.id), 'returned-to-review'));
     return view(context.db, record);
   }),
 

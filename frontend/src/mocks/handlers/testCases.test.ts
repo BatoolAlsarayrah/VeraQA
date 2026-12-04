@@ -38,6 +38,8 @@ describe('test case detail', () => {
     expect(testCase.requirement.id).toBe('REQ-014');
     expect(testCase.scenario.id).toBe('SC-007');
     expect(testCase.steps).toHaveLength(4);
+    expect(testCase.runs.find((run) => run.number === 12)?.ranBy?.name).toBeTruthy();
+    expect(testCase.runs.find((run) => run.result === 'not-run')?.ranBy).toBeNull();
     expect(testCase.runs.map((run) => [run.number, run.result, run.failedStep])).toEqual([
       [13, 'not-run', null],
       [12, 'failed', 3],
@@ -61,6 +63,20 @@ describe('reviewing test cases', () => {
   it('won’t reject a test case that already has results', async () => {
     await expect(post('TC-031/reject', { reason: 'Duplicate.' })).rejects.toMatchObject({
       status: 409,
+    });
+  });
+
+  it('returns a decided test case to review, unless it’s in a run', async () => {
+    await post('TC-045/reject', { reason: 'Covered by TC-044.' });
+
+    await expect(post('TC-045/return-to-review')).resolves.toMatchObject({
+      status: 'pending-review',
+      rejectionReason: null,
+    });
+    await expect(post('TC-045/return-to-review')).rejects.toMatchObject({ status: 409 });
+    await expect(post('TC-031/return-to-review')).rejects.toMatchObject({
+      status: 409,
+      message: 'TC-031 is in Run 13, so it can’t go back to review.',
     });
   });
 

@@ -21,7 +21,7 @@ import { NewRunPage, RunPage, RunsPage, RunTestPage } from '@/features/runs';
 import { GenerateScenariosPage, ScenarioPage, ScenariosPage } from '@/features/scenarios';
 import { SearchPage } from '@/features/search';
 import { SettingsPage } from '@/features/settings';
-import { GenerateTestCasesPage, TestCasePage, TestCasesPage } from '@/features/test-cases';
+import { GenerateTestCasesPage, TestCasesPage } from '@/features/test-cases';
 import { TraceabilityPage } from '@/features/traceability';
 import { ids, paths } from '@/lib';
 
@@ -166,6 +166,7 @@ export const routes: RouteObject[] = [
                 Component: AddRequirementsPage,
                 handle: title('Add requirements', {
                   can: 'upload',
+                  job: 'analysis',
                   narrow: true,
                   stage: 'srs',
                   back: back('Requirements', paths.requirements),
@@ -176,6 +177,7 @@ export const routes: RouteObject[] = [
                 Component: AnalysisPage,
                 handle: title('AI analysis', {
                   can: 'upload',
+                  job: 'analysis',
                   narrow: true,
                   stage: 'srs',
                   back: back('Requirements', paths.requirements),
@@ -191,6 +193,7 @@ export const routes: RouteObject[] = [
                 Component: GenerateScenariosPage,
                 handle: title('Generating test scenarios', {
                   can: 'approve',
+                  job: 'scenario-generation',
                   stage: 'scenarios',
                   back: back('Requirements', paths.requirements),
                 }),
@@ -209,24 +212,27 @@ export const routes: RouteObject[] = [
                 path: 'test-cases',
                 Component: TestCasesPage,
                 handle: title('Test cases', { can: 'workspace', stage: 'test-cases' }),
+                children: [
+                  {
+                    path: ':testCaseId',
+                    loader: itemId('testCaseId', ids.testCase),
+                    handle: title((params) => params.testCaseId ?? '', {
+                      can: 'workspace',
+                      stage: 'test-cases',
+                      back: back('Test cases', paths.testCases),
+                      inPage: true,
+                    }),
+                  },
+                ],
               },
               {
                 path: 'test-cases/generate',
                 Component: GenerateTestCasesPage,
                 handle: title('Generating test cases', {
                   can: 'approve',
+                  job: 'test-case-generation',
                   stage: 'test-cases',
                   back: back('Test scenarios', paths.scenarios),
-                }),
-              },
-              {
-                path: 'test-cases/:testCaseId',
-                Component: TestCasePage,
-                loader: itemId('testCaseId', ids.testCase),
-                handle: title((params) => params.testCaseId ?? '', {
-                  can: 'workspace',
-                  stage: 'test-cases',
-                  back: back('Test cases', paths.testCases),
                 }),
               },
               {

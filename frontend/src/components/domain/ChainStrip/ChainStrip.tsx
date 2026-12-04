@@ -5,6 +5,7 @@ export type Link = {
   label: string;
   state: string;
   mark: 'draft' | 'done' | 'stopped' | 'none';
+  id?: boolean;
 };
 
 type Props = {
@@ -67,7 +68,11 @@ export function ChainStrip({ links, label, className }: Props) {
                 {now ? dot : <Tooltip label={`${link.label}: ${link.state}`}>{dot}</Tooltip>}
               </span>
               <span className={cn('mt-1.5 block', !now && '@max-[34rem]:sr-only')}>
-                <span className="block text-label leading-4.5 text-text">{link.label}</span>
+                <span
+                  className={cn('block leading-4.5 text-text', link.id ? 'text-id' : 'text-label')}
+                >
+                  {link.label}
+                </span>
                 <span className="block text-caption text-text-3">{link.state}</span>
               </span>
             </li>

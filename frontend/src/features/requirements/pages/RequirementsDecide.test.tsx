@@ -198,7 +198,7 @@ describe('Deciding on requirements', () => {
       screen.getByText('25 approved, 1 rejected. The approved ones are ready for test scenarios.'),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole('link', { name: 'Generate scenarios from 25 approved' }),
+      screen.getAllByRole('button', { name: /^Generate scenarios from \d+ approved$/ }),
     ).toHaveLength(2);
   });
 });

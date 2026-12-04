@@ -60,20 +60,23 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Scenarios        | `PATCH /projects/{p}/scenarios/{id}`                        | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/{id}/approve`                 | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/{id}/reject`                  | Core  |
+| Scenarios        | `POST /projects/{p}/scenarios/{id}/return-to-review`        | Core  |
 | Scenarios        | `POST /projects/{p}/scenarios/generate`                     | Core  |
-| Scenarios        | `PATCH /projects/{p}/scenarios/{id}/priority`               | Later |
-| Scenarios        | `POST /projects/{p}/scenarios/approve-all`                  | Later |
+| Scenarios        | `POST /projects/{p}/scenarios/approve-all`                  | Core  |
+| Scenarios        | `PATCH /projects/{p}/scenarios/{id}/priority`               | Core  |
 | Test cases       | `GET /projects/{p}/test-cases`                              | Core  |
 | Test cases       | `GET /projects/{p}/test-cases/{id}`                         | Core  |
 | Test cases       | `PATCH /projects/{p}/test-cases/{id}`                       | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/{id}/approve`                | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/{id}/reject`                 | Core  |
+| Test cases       | `POST /projects/{p}/test-cases/{id}/return-to-review`       | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/generate`                    | Core  |
-| Test cases       | `PATCH /projects/{p}/test-cases/{id}/priority`              | Later |
-| Test cases       | `POST /projects/{p}/test-cases/approve-all`                 | Later |
+| Test cases       | `PATCH /projects/{p}/test-cases/{id}/priority`              | Core  |
+| Test cases       | `POST /projects/{p}/test-cases/approve-all`                 | Core  |
 | Runs             | `GET /projects/{p}/runs`                                    | Core  |
 | Runs             | `POST /projects/{p}/runs`                                   | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}`                              | Core  |
+| Runs             | `POST /projects/{p}/runs/{run}/entries`                     | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}/tests/{tc}`                   | Core  |
 | Runs             | `PUT /projects/{p}/runs/{run}/tests/{tc}/result`            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}`                            | Later |
@@ -161,7 +164,7 @@ The frontend never decides permissions from a role name. It shows or hides each 
 | `upload`    | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                                 |
 | `approve`   | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, bulk-approve, and start scenario or test-case generation |
 | `edit`      | Edit scenario and test-case drafts                                                                                                                        |
-| `test`      | Run tests, record results, report defects and retest                                                                                                      |
+| `test`      | Run tests, record results, report defects and retest; add approved test cases to an active run                                                            |
 | `trace`     | Open traceability and follow trace links                                                                                                                  |
 | `manage`    | Open reports, members, the activity log and project settings; create test runs and assign work                                                            |
 | `owner`     | Use the danger zone: change the project manager, delete the project                                                                                       |
@@ -615,7 +618,7 @@ A scenario belongs to one approved requirement. Like requirements, it has a revi
 
 #### `GET /projects/{p}/scenarios` · Core
 
-`workspace`. Test scenarios (grouped by requirement in the UI).
+`workspace`. Test scenarios (grouped by requirement in the UI), and Requirements, which counts the approved requirements that have no scenarios yet for "Generate scenarios from 19 approved" and hides the button when there are none.
 
 Query, all optional: `status`, `requirement` (a requirement ID) and `search` (ID or title). Response `200`: `{ "items": [ScenarioSummary] }`.
 
@@ -648,6 +651,27 @@ Query, all optional: `status`, `requirement` (a requirement ID) and `search` (ID
 
 `workspace`. Scenario detail. Response `200`: the summary fields plus `description`, `precondition` (or `null`), `testData` (`[{ "label": "Email", "value": "test.user@shop.com" }]`), `rejectionReason` and `history` (as for requirements). Errors: `404`.
 
+Each of its `testCases` also carries where it last ran and the defects raised from it, for the Test cases panel and Along the line ("Failed at step 3 in Run 12", then `BUG-007`):
+
+```json
+{
+  "id": "TC-031",
+  "title": "Lock the account after 5 consecutive failed logins",
+  "status": "approved",
+  "lastResult": "failed",
+  "lastRun": { "number": 12, "step": 3 },
+  "defects": [
+    {
+      "id": "BUG-007",
+      "title": "Account locks after 6 failed attempts instead of 5",
+      "status": "open"
+    }
+  ]
+}
+```
+
+`lastRun` is the run of the last recorded result, or `null` if it has never run. `step` is the step that failed or was blocked, and `null` when it passed.
+
 #### `PATCH /projects/{p}/scenarios/{id}` · Core
 
 `edit`. Scenario detail, Edit.
@@ -665,17 +689,23 @@ Errors: `409` when someone without `approve` edits an approved scenario.
 
 Errors: `409` when it's already in that state, or (for reject) when approved test cases are built on it.
 
-#### `PATCH /projects/{p}/scenarios/{id}/priority` · Later
+#### `POST /projects/{p}/scenarios/{id}/return-to-review` · Core
 
-`approve`. Request: `{ "priority": "high" }`. Response `200`: the full scenario.
+`approve`. Test scenarios, Undo after an approve or reject. Response `200`: the full scenario, back in `pending-review` with no rejection reason.
 
-#### `POST /projects/{p}/scenarios/approve-all` · Later
+Errors: `409` when it's already pending review, or when approved test cases are built on it.
 
-`approve`. Test scenarios, Approve all pending. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`.
+#### `PATCH /projects/{p}/scenarios/{id}/priority` · Core
+
+`approve`. Scenario detail, the Priority field in Edit, sent after the `PATCH` when the priority changed. Request: `{ "priority": "high" }`. Response `200`: the full scenario.
+
+#### `POST /projects/{p}/scenarios/approve-all` · Core
+
+`approve`. Test scenarios, Approve all pending, which shows only while something is pending. Approves every scenario in Pending review. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`. Undo on its toast sends `return-to-review` for each ID.
 
 #### `POST /projects/{p}/scenarios/generate` · Core
 
-`approve`. Requirements, "Generate scenarios from 21 approved". Starts a `scenario-generation` [job](#jobs) for the approved requirements that have no scenarios yet. Response `202`: `{ "jobId": "…" }`.
+`approve`. Requirements, "Generate scenarios from 21 approved", and Try again on the generation page when a run stopped. Starts a `scenario-generation` [job](#jobs) for the approved requirements that have no scenarios yet. Response `202`: `{ "jobId": "…" }`. The frontend then opens the progress page at `/projects/{p}/scenarios/generate?job={jobId}`.
 
 While it runs, the job also has `items`, one per requirement it reads, for the progress page ("9 of 21 requirements read"):
 
@@ -717,7 +747,7 @@ While it runs, the job also has `items`, one per requirement it reads, for the p
 
 The drafts are saved as AI drafts in Pending review, and the person who started the job is notified ("9 scenario drafts are ready for review").
 
-Errors: `409` when every approved requirement already has scenarios, or while another scenario generation is running in the project.
+Errors: `409` when every approved requirement already has scenarios, or while another scenario generation is running in the project. The `message` is shown as it is, in a toast.
 
 ### Test cases
 
@@ -767,7 +797,14 @@ Response `200`: the summary fields plus:
     }
   ],
   "runs": [
-    { "number": 12, "name": "Sprint 4 regression", "result": "failed", "failedStep": 3, "at": "…" }
+    {
+      "number": 12,
+      "name": "Sprint 4 regression",
+      "result": "failed",
+      "failedStep": 3,
+      "at": "…",
+      "ranBy": { "id": "batool-mahmoud", "name": "Batool Mahmoud" }
+    }
   ],
   "defects": [
     {
@@ -781,11 +818,11 @@ Response `200`: the summary fields plus:
 }
 ```
 
-`runs` lists every run the test case is in, newest first; `failedStep` is the step that failed or was blocked. Errors: `404`.
+`runs` lists every run the test case is in, newest first; `failedStep` is the step that failed or was blocked; `ranBy` is who recorded the result, or `null` while it isn't run yet. Errors: `404`.
 
 #### `PATCH /projects/{p}/test-cases/{id}` · Core
 
-`edit`. Test case detail, Edit.
+`edit`. Test cases, Edit on the test case panel.
 
 Request: `{ "title", "type", "precondition", "testData", "steps": [{ "action", "expected" }] }`, with at least one step. The steps are numbered in order. Response `200`: the full test case.
 
@@ -797,13 +834,19 @@ The same editing rules as scenarios apply. Errors: `409` when someone without `a
 
 Errors: `409` when it's already in that state, or (for reject) when it already has results in a run.
 
-#### `PATCH /projects/{p}/test-cases/{id}/priority` · Later
+#### `POST /projects/{p}/test-cases/{id}/return-to-review` · Core
 
-`approve`. Request: `{ "priority": "high" }`. Response `200`: the full test case.
+`approve`. Test cases, Undo after an approve or reject, and Return to review on a decided test case. Response `200`: the full test case, back in `pending-review` with no rejection reason.
 
-#### `POST /projects/{p}/test-cases/approve-all` · Later
+Errors: `409` when it's already pending review, or when it's in a run.
 
-`approve`. Response `200`: `{ "approved": ["TC-045"] }`.
+#### `PATCH /projects/{p}/test-cases/{id}/priority` · Core
+
+`approve`. Test cases, the Priority field in Edit, sent after the `PATCH` when the priority changed. Request: `{ "priority": "high" }`. Response `200`: the full test case.
+
+#### `POST /projects/{p}/test-cases/approve-all` · Core
+
+`approve`. Test cases, Approve all pending, which shows only while something is pending. Approves every test case in Pending review. Response `200`: `{ "approved": ["TC-045"] }`. Undo on its toast sends `return-to-review` for each ID.
 
 #### `POST /projects/{p}/test-cases/generate` · Core
 
@@ -902,6 +945,12 @@ Errors: `422 validation` with `fields["entries.0.testCaseId"]` for a test case t
 ```
 
 `readyToRunAgain` turns `true` when the defect that blocked the test is closed. The test then shows under "Ready to run again" in My work, until it's run again.
+
+#### `POST /projects/{p}/runs/{run}/entries` · Core
+
+`test`. Test cases, Add to test run, and "Add N to a run" once every test case is decided. Request: `{ "testCaseIds": ["TC-031"], "assigneeId": null }`; `assigneeId` is optional. The test cases join the run as not run. Response `200`: the full run.
+
+Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0"]` for a test case that isn't approved or is already in the run, or `fields.assigneeId` for someone who can't run tests.
 
 #### `PATCH /projects/{p}/runs/{run}` · Later
 
@@ -1421,11 +1470,11 @@ AI work (SRS analysis, scenario generation and test-case generation) runs as a b
 
 #### `GET /projects/{p}/jobs` · Core with `active=true`
 
-`workspace`. The analysis banner on every project page. Query: `active=true` lists only queued and running jobs. Response `200`: `{ "items": [Job] }`, newest first.
+`workspace`. The banner under the top bar on every project page, for an analysis (people with `upload`) and for scenario or test-case generation (people with `approve`), and the generation pages when they're opened without a `job` in the URL. Query: `active=true` lists only queued and running jobs. Response `200`: `{ "items": [Job] }`, newest first.
 
 #### `POST /jobs/{jobId}/cancel` · Later
 
-The person who started it, or anyone who could start one (`upload` for an analysis, `approve` for generation). The generation pages, Cancel. Response `200`: the job, now `cancelled`; nothing it drafted is kept.
+The person who started it, or anyone who could start one (`upload` for an analysis, `approve` for generation). The generation pages, Cancel. The frontend already calls it against the mock; until the backend has it, Cancel shows the error in a toast and the job keeps running. Response `200`: the job, now `cancelled`; nothing it drafted is kept.
 
 Errors: `409` when the job already finished.
 
@@ -1433,6 +1482,13 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-04 · Edit test case:** `PATCH /projects/{p}/test-cases/{id}/priority` moved to Core for the Priority field in Edit on Test cases, shown to people with `approve`.
+- **2026-12-04 · Add to run:** `POST /projects/{p}/runs/{run}/entries` was added (Core), so anyone with `test` can add approved test cases to an active run from Test cases. Creating and closing runs stays with `manage`.
+- **2026-12-04 · Run history:** each entry in a test case's `runs` carries `ranBy` (`{ "id", "name" }`, or `null` while it isn't run yet), for the name in Run history on Test cases.
+- **2026-12-04 · Test case review:** `POST /projects/{p}/test-cases/{id}/return-to-review` was added (Core) for Undo and Return to review on Test cases, and `POST /projects/{p}/test-cases/approve-all` moved to Core for Approve all pending.
+- **2026-12-02 · Scenario detail:** each test case in `GET /projects/{p}/scenarios/{id}` carries `lastRun` (`{ "number", "step" }` or `null`) and `defects`, for "Failed at step 3 in Run 12" and the defects on Along the line. `PATCH /projects/{p}/scenarios/{id}/priority` moved to Core for the Priority field in Edit.
+- **2026-12-02 · Scenario review:** `POST /projects/{p}/scenarios/{id}/return-to-review` was added (Core) for Undo on the Test scenarios list, and `POST /projects/{p}/scenarios/approve-all` moved to Core for Approve all pending.
+- **2026-12-02 · Scenario generation:** `GET /projects/{p}/jobs?active=true` also feeds the banner for scenario and test-case generation, shown to people with `approve`: "Drafting test scenarios, 9 of 21 requirements read", then "9 scenario drafts are ready for review" with a Review link. `GET /projects/{p}/scenarios` is also read on Requirements to count the approved requirements without scenarios. `POST /jobs/{id}/cancel` stays Later; the generation pages' Cancel uses it in the mock.
 - **2026-12-02 · `POST /projects/{p}/requirements/approve-all`:** moved to Core. Requirements uses it for Approve all without findings.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/reanalyze`:** added (Later). Re-analyze on the review panel starts a one-requirement analysis job that refreshes the findings and the suggested rewrite.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/accept-rewrite`:** takes an optional `{ "text" }`, the rewrite as edited before accepting it. It moved to Core with `return-to-review` and `findings/{n}/resolve`, which the review panel uses for Undo, Return to review and Resolve.

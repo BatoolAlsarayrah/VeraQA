@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { request } from '@/lib';
 import { Job, JobStart, list, Scenario, ScenarioSummary } from '@/types';
@@ -43,6 +44,16 @@ describe('scenario lists', () => {
     expect(scenario.origin).toBe('ai');
   });
 
+  it('says where each test case last ran and which defects it raised', async () => {
+    const scenario = await request(`${BASE}/SC-007`, Scenario);
+    const [failed, passed] = scenario.testCases;
+
+    expect(failed).toMatchObject({ id: 'TC-031', lastResult: 'failed' });
+    expect(failed?.lastRun).toMatchObject({ number: 12, step: 3 });
+    expect(failed?.defects.map((defect) => defect.id)).toContain('BUG-007');
+    expect(passed?.lastRun?.step ?? null).toBeNull();
+  });
+
   it('refuses scenarios to a developer', async () => {
     await expect(
       request('/projects/payments-api/scenarios', list(ScenarioSummary)),
@@ -63,6 +74,29 @@ describe('reviewing scenarios', () => {
     await expect(post('SC-007/reject', { reason: 'Covered elsewhere.' })).rejects.toMatchObject({
       status: 409,
     });
+  });
+
+  it('returns a decided scenario to review, unless approved test cases are built on it', async () => {
+    await post('SC-004/reject', { reason: 'The sign-in page already offers this.' });
+
+    await expect(post('SC-004/return-to-review')).resolves.toMatchObject({
+      status: 'pending-review',
+      rejectionReason: null,
+    });
+    await expect(post('SC-004/return-to-review')).rejects.toMatchObject({ status: 409 });
+    await expect(post('SC-007/return-to-review')).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('approves every pending scenario at once', async () => {
+    const result = await request(
+      `${BASE}/approve-all`,
+      z.object({ approved: z.array(z.string()) }),
+      {
+        method: 'POST',
+      },
+    );
+
+    expect(result.approved).toEqual(['SC-004', 'SC-009']);
   });
 
   it('lets a QA engineer edit a draft, but not an approved scenario', async () => {

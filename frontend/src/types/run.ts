@@ -171,6 +171,12 @@ export type RunUpdateInput = z.infer<typeof RunUpdateInput>;
 export const EntryInput = z.object({ assigneeId: PersonId.nullable() });
 export type EntryInput = z.infer<typeof EntryInput>;
 
+export const EntriesInput = z.object({
+  testCaseIds: z.array(TestCaseId).min(1, 'Choose at least one test case.'),
+  assigneeId: PersonId.nullable().optional(),
+});
+export type EntriesInput = z.infer<typeof EntriesInput>;
+
 export const EvidenceFile = z.object({
   name: z.string().regex(/\.(png|jpe?g)$/i, 'Use a PNG or JPG image.'),
   size: z

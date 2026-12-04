@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 
 import { Button } from '@/components/ui/Button';
 import { Panel } from '@/components/ui/Panel';
-import { cancelJob, forgetAnalysis, uploadSrs, useAnalysis } from '@/features/requirements';
+import { uploadSrs, useAnalysis } from '@/features/requirements';
+import { cancelJob, forgetJob } from '@/lib';
 import type { Membership } from '@/types';
 
 const sample = (name: string) => new File(['Sample SRS for the mock API.'], name);
@@ -46,7 +47,7 @@ export function AnalysisSwitcher({ project }: { project: Membership }) {
             <Button
               variant="danger"
               disabled={!analysis}
-              onClick={() => forgetAnalysis(project.projectId)}
+              onClick={() => forgetJob(project.projectId, 'analysis')}
             >
               Hide banner
             </Button>

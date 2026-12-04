@@ -70,6 +70,13 @@ export type RunRef = z.infer<typeof RunRef>;
 export const TestDataItem = z.object({ label: z.string().min(1), value: z.string() });
 export type TestDataItem = z.infer<typeof TestDataItem>;
 
+export const TestDataRows = z.array(
+  z.object({
+    label: z.string().trim().min(1, 'Name this value, or remove the row.'),
+    value: z.string().trim(),
+  }),
+);
+
 export const ItemEvent = z.object({
   at: Timestamp,
   actor: Actor,

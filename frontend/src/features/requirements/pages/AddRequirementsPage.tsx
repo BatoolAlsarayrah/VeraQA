@@ -3,9 +3,8 @@ import { useNavigate, useParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { Panel, TabPanel, Tabs } from '@/components/ui';
-import { paths, queryClient } from '@/lib';
+import { activeJobsQuery, paths, queryClient } from '@/lib';
 
-import { activeJobsQuery } from '../api';
 import { UploadForm } from '../components/UploadForm';
 import { WriteForm } from '../components/WriteForm';
 

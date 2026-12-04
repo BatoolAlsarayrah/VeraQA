@@ -7,7 +7,7 @@ import { useModal } from './useModal';
 type Props = {
   open: boolean;
   onClose: () => void;
-  title: string;
+  title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
   size?: 'md' | 'sm';

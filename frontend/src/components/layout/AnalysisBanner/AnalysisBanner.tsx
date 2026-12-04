@@ -1,25 +1,73 @@
 import { Link } from 'react-router';
 
-import { paths } from '@/lib';
+import { counted, paths } from '@/lib';
+import type { Job } from '@/types';
 
 type Props = {
   projectId: string;
-  files: string[];
-  step: number;
-  total: number;
-  done: boolean;
-  found: { requirements: number; issues: number };
+  job: Job;
 };
 
-function count(n: number, noun: string) {
-  return `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
+function ready(drafted: number, noun: string) {
+  return `${counted(drafted, `${noun} draft`)} ${drafted === 1 ? 'is' : 'are'} ready for review`;
 }
 
-export function AnalysisBanner({ projectId, files, step, total, done, found }: Props) {
-  const subject = files.length > 1 ? `${files.length} files` : (files[0] ?? 'your requirements');
-  const text = done
-    ? `Analysis complete: ${count(found.requirements, 'requirement')}, ${count(found.issues, 'issue')}`
-    : `Analyzing ${subject}, step ${step} of ${total}`;
+function wording(projectId: string, job: Job) {
+  const done = job.status === 'done';
+  const progress = `?job=${encodeURIComponent(job.id)}`;
+
+  if (job.kind === 'analysis') {
+    const { files, result } = job;
+    const subject =
+      files.length > 1 ? `${String(files.length)} files` : (files[0] ?? 'your requirements');
+    const issues = result
+      ? result.ambiguous + result.missingInformation + result.contradictions
+      : 0;
+    return done
+      ? {
+          text: `Analysis complete: ${counted(result?.requirements ?? 0, 'requirement')}, ${counted(issues, 'issue')}`,
+          label: 'Review',
+          to: paths.requirements(projectId),
+        }
+      : {
+          text: `Analyzing ${subject}, step ${String(job.step + 1)} of ${String(job.steps.length)}`,
+          label: 'Open analysis',
+          to: paths.analysis(projectId),
+        };
+  }
+
+  const read = job.items.filter((item) => item.progress === 'done').length;
+  const total = String(job.items.length);
+
+  if (job.kind === 'scenario-generation') {
+    return done
+      ? {
+          text: ready(job.result?.drafted ?? 0, 'scenario'),
+          label: 'Review',
+          to: paths.scenarios(projectId),
+        }
+      : {
+          text: `Drafting test scenarios, ${String(read)} of ${total} requirements read`,
+          label: 'Open progress',
+          to: paths.generateScenarios(projectId) + progress,
+        };
+  }
+
+  return done
+    ? {
+        text: ready(job.result?.drafted ?? 0, 'test case'),
+        label: 'Review',
+        to: paths.testCases(projectId),
+      }
+    : {
+        text: `Writing test cases, ${String(read)} of ${total} scenarios done`,
+        label: 'Open progress',
+        to: paths.generateTestCases(projectId) + progress,
+      };
+}
+
+export function AnalysisBanner({ projectId, job }: Props) {
+  const { text, label, to } = wording(projectId, job);
 
   return (
     <div
@@ -34,10 +82,10 @@ export function AnalysisBanner({ projectId, files, step, total, done, found }: P
         <span className="text-body-strong leading-5 font-bold">{text}</span>
       </span>
       <Link
-        to={done ? paths.requirements(projectId) : paths.analysis(projectId)}
+        to={to}
         className="-mx-1.5 rounded-sm px-1.5 py-2 text-label text-primary no-underline hover:underline"
       >
-        {done ? 'Review' : 'Open analysis'}
+        {label}
       </Link>
     </div>
   );

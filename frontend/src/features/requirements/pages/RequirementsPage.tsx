@@ -2,18 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 
+import { ApproveAll } from '@/components/domain';
 import { PageHeader, usePhoneDetail } from '@/components/layout';
-import { EmptyState, LinkButton, Panel, Skeleton, Tick } from '@/components/ui';
-import { useCan, useMediaQuery, useSession } from '@/hooks';
+import { EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
+import { GenerateScenarios } from '@/features/scenarios';
+import { useCan, useMediaQuery, useReview, useSession } from '@/hooks';
 import { counted, paths } from '@/lib';
 import type { RequirementSummary } from '@/types';
 
-import { requirementsQuery } from '../api';
-import { AllDecided } from '../components/AllDecided';
-import { ApproveAll } from '../components/ApproveAll';
+import { approveAll, markApproved, refresh, requirementsQuery, returnToReview } from '../api';
 import { RequirementPanel } from '../components/RequirementPanel';
 import { type RailTab, RequirementRail } from '../components/RequirementRail';
-import { useReview } from '../useReview';
+import { ReviewDone } from '../components/ReviewDone';
 
 function lede(items: RequirementSummary[]) {
   const open = items
@@ -23,6 +23,12 @@ function lede(items: RequirementSummary[]) {
     ? `${counted(open, 'AI finding')} still open.`
     : 'No AI findings left open.';
   return `${counted(items.length, 'requirement')}. ${findings}`;
+}
+
+function readyDetails(ready: number, others: number) {
+  const first = ready === 1 ? 'It has no open AI findings.' : 'These have no open AI findings.';
+  if (others === 0) return first;
+  return `${first} ${others === 1 ? 'The other one stays' : `The other ${String(others)} stay`} pending review.`;
 }
 
 export function RequirementsPage() {
@@ -38,24 +44,34 @@ export function RequirementsPage() {
   const items = list.data?.items ?? [];
   const pending = items.filter((item) => item.status === 'pending-review');
   const ready = pending.filter((item) => item.openFindings === 0).length;
-  const approved = items.filter((item) => item.status === 'approved').length;
+  const approvedIds = items.filter((item) => item.status === 'approved').map((item) => item.id);
+  const approved = approvedIds.length;
   const done = list.isSuccess && items.length > 0 && pending.length === 0;
   const openId = requirementId ?? (wide ? (pending[0]?.id ?? null) : null);
-  const review = useReview(projectId, items, openId);
+  const review = useReview({
+    items,
+    openId,
+    noun: 'requirement',
+    path: (id) => (id ? paths.requirement(projectId, id) : paths.requirements(projectId)),
+    returnToReview: (id) => returnToReview(projectId, id),
+    approveAll: () => approveAll(projectId),
+    markApproved: (id) => markApproved(projectId, id),
+    refresh: () => refresh(projectId),
+  });
 
   const actions = (
     <>
       {canDecide && (
-        <ApproveAll ready={ready} pending={pending.length} onConfirm={review.approveReady} />
+        <ApproveAll
+          label="Approve all without findings"
+          count={ready}
+          noun="requirement"
+          details={readyDetails(ready, pending.length - ready)}
+          onConfirm={review.approveReady}
+        />
       )}
       {canUpload && <LinkButton to={paths.addRequirements(projectId)}>Add requirements</LinkButton>}
-      {canDecide && approved > 0 && (
-        <LinkButton variant="ai" to={paths.generateScenarios(projectId)}>
-          <span>
-            Generate scenarios from <Tick value={approved} /> approved
-          </span>
-        </LinkButton>
-      )}
+      {canDecide && <GenerateScenarios projectId={projectId} approved={approvedIds} />}
     </>
   );
 
@@ -137,10 +153,10 @@ export function RequirementsPage() {
           />
           {openId && wide && panel(openId)}
           {!openId && done && (
-            <AllDecided
+            <ReviewDone
               projectId={projectId}
               total={items.length}
-              approved={approved}
+              approved={approvedIds}
               rejected={items.length - approved}
               canGenerate={canDecide}
             />

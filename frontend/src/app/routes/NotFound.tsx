@@ -32,7 +32,7 @@ function useWayBack() {
 export function NotFound() {
   const links = useWayBack();
 
-  // Not found also renders from the root error boundary, where Root (which sets titles) is gone.
+  // Not found also renders from the root error boundary
   useEffect(() => {
     document.title = 'Page not found · VeraQA';
   }, []);

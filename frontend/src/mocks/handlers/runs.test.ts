@@ -111,6 +111,38 @@ describe('runs', () => {
   });
 });
 
+describe('adding test cases to a run', () => {
+  const add = (run: number, testCaseIds: string[]) =>
+    request(`${BASE}/${String(run)}/entries`, Run, { method: 'POST', body: { testCaseIds } });
+
+  it('adds approved test cases to an active run, once', async () => {
+    const run = await request(`${BASE}/13`, Run);
+    const inRun = new Set(run.entries.map((entry) => entry.testCase.id));
+    const missing = getDb().testCases.find(
+      (entry) =>
+        entry.projectId === 'e-commerce-portal-v2' &&
+        entry.status === 'approved' &&
+        !inRun.has(entry.id),
+    );
+    const id = missing?.id ?? '';
+
+    const added = await add(13, [id]);
+    expect(added.entries.find((entry) => entry.testCase.id === id)).toMatchObject({
+      result: 'not-run',
+      assignee: null,
+    });
+    await expect(add(13, [id])).rejects.toMatchObject({
+      status: 422,
+      fields: { 'testCaseIds.0': `${id} is already in Run 13.` },
+    });
+  });
+
+  it('refuses drafts and closed runs', async () => {
+    await expect(add(13, ['TC-045'])).rejects.toMatchObject({ status: 422 });
+    await expect(add(11, ['TC-001'])).rejects.toMatchObject({ status: 409 });
+  });
+});
+
 describe('running a test', () => {
   it('shows the steps, test data, chain and any defect reported from it', async () => {
     const test = await request(`${BASE}/12/tests/TC-031`, RunTest);

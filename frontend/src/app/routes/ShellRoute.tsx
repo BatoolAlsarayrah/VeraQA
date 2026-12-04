@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useMatches } from 'react-router';
 
+import type { Stage } from '@/components/layout';
 import {
   AnalysisBanner,
   AppShell,
@@ -9,12 +10,18 @@ import {
   TabBar,
   TopBar,
 } from '@/components/layout';
-import { forgetAnalysis } from '@/features/requirements';
 import { useCollapsedRail, useProject } from '@/hooks';
-import type { Capability } from '@/types';
+import { forgetJob } from '@/lib';
+import type { Capability, JobKind } from '@/types';
 
 import { deepestHandle, pageKey, resolve } from './handle';
 import { useShell } from './useShell';
+
+const resultStage: Record<JobKind, Stage> = {
+  analysis: 'requirements',
+  'scenario-generation': 'scenarios',
+  'test-case-generation': 'test-cases',
+};
 
 export function ShellRoute() {
   const project = useProject();
@@ -23,7 +30,7 @@ export function ShellRoute() {
   const { collapsed, toggle } = useCollapsedRail();
   const can = (capability: Capability) => project?.capabilities.includes(capability) ?? false;
   const projectId = project?.projectId ?? '';
-  const { counts, notices, onOpen, analysis } = useShell(projectId, can('upload'));
+  const { counts, notices, onOpen, jobs } = useShell(projectId, can('upload'), can('approve'));
   const handle = found?.handle;
   const params = found?.params ?? {};
   const crumb = handle ? resolve(handle.crumb ?? handle.title, params, can) : '';
@@ -31,13 +38,15 @@ export function ShellRoute() {
     label: resolve(handle.back.label, params, can),
     to: handle.back.to(params),
   };
-  const done = analysis?.status === 'done';
-  const reviewed = handle?.stage === 'requirements' && done;
-  const result = analysis?.result;
+  const seen = jobs.filter(
+    (job) => job.status === 'done' && handle?.stage === resultStage[job.kind],
+  );
+  const banners = jobs.filter((job) => !seen.includes(job) && handle?.job !== job.kind);
+  const forget = seen.map((job) => job.kind).join(' ');
 
   useEffect(() => {
-    if (reviewed) forgetAnalysis(projectId);
-  }, [reviewed, projectId]);
+    for (const kind of forget.split(' ').filter(Boolean)) forgetJob(projectId, kind as JobKind);
+  }, [forget, projectId]);
 
   return (
     <AppShell
@@ -48,22 +57,9 @@ export function ShellRoute() {
         <>
           <TopBar stage={handle?.stage} crumb={crumb} notices={notices} onOpen={onOpen} />
           <PhoneHeader back={back} notices={notices} onOpen={onOpen} />
-          {analysis && handle?.stage !== 'srs' && !reviewed && (
-            <AnalysisBanner
-              projectId={projectId}
-              files={analysis.files}
-              step={analysis.step + 1}
-              total={analysis.steps.length}
-              done={done}
-              found={{
-                requirements: result?.requirements ?? 0,
-                issues:
-                  (result?.ambiguous ?? 0) +
-                  (result?.missingInformation ?? 0) +
-                  (result?.contradictions ?? 0),
-              }}
-            />
-          )}
+          {banners.map((job) => (
+            <AnalysisBanner key={job.id} projectId={projectId} job={job} />
+          ))}
         </>
       }
       bottom={<TabBar counts={counts} />}
