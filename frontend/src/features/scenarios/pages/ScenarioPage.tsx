@@ -103,6 +103,7 @@ export function ScenarioPage() {
               projectId={projectId}
               scenario={scenario}
               canPrioritize={canDecide}
+              toTestData={params.get('edit') === 'test-data'}
               onClose={() => edit(false)}
               onSaved={(saved) => {
                 edit(false);

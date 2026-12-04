@@ -131,6 +131,14 @@ describe('ScenarioPage', () => {
     });
   });
 
+  it('opens Edit on the test data when asked to add some', async () => {
+    visit('SC-002?edit=test-data');
+
+    const form = await screen.findByRole('form', { name: 'Edit SC-002' });
+    const name = within(form).getByRole('textbox', { name: 'Name of value 1' });
+    await waitFor(() => expect(name).toHaveFocus());
+  });
+
   it('lets a QA engineer edit drafts only, with no decisions', async () => {
     visit('SC-006', CLINIC);
 

@@ -39,4 +39,37 @@ describe('DraftGroups', () => {
     expect(within(drafts).getAllByText('AI draft')).toHaveLength(8);
     expect(screen.queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument();
   });
+
+  it('opens a draft in place when it has a preview', async () => {
+    const first = group('SC-007', 2);
+    render(
+      <MemoryRouter>
+        <DraftGroups
+          label="Test case drafts"
+          unit="test case"
+          open="SC-007-SC-0"
+          groups={[
+            {
+              ...first,
+              drafts: first.drafts.map((draft) => ({
+                ...draft,
+                preview: <p>{`Steps of ${draft.id}`}</p>,
+              })),
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+
+    const opened = screen.getByRole('button', { name: /^SC-007-SC-0/ });
+    expect(opened).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Steps of SC-007-SC-0')).toBeVisible();
+    expect(screen.queryByText('Steps of SC-007-SC-1')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /^SC-007-SC-1/ }));
+    expect(screen.getByText('Steps of SC-007-SC-1')).toBeVisible();
+    await userEvent.click(opened);
+    expect(opened).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Steps of SC-007-SC-0')).not.toBeInTheDocument();
+  });
 });

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -22,11 +23,19 @@ type Props = {
   projectId: string;
   scenario: Scenario;
   canPrioritize: boolean;
+  toTestData?: boolean;
   onClose: () => void;
   onSaved: (scenario: Scenario) => void;
 };
 
-export function ScenarioForm({ projectId, scenario, canPrioritize, onClose, onSaved }: Props) {
+export function ScenarioForm({
+  projectId,
+  scenario,
+  canPrioritize,
+  toTestData = false,
+  onClose,
+  onSaved,
+}: Props) {
   const { id, title, description, precondition, type, priority, testData } = scenario;
   const { form, onSubmit, error, busy } = useApiForm({
     schema: Form,
@@ -49,6 +58,19 @@ export function ScenarioForm({ projectId, scenario, canPrioritize, onClose, onSa
   });
   const rows = useFieldArray({ control: form.control, name: 'testData' });
   const { errors } = form.formState;
+  const step = useRef<'add' | 'focus' | 'done'>(toTestData ? 'add' : 'done');
+  const empty = rows.fields.length === 0;
+
+  useEffect(() => {
+    if (step.current === 'add' && empty) {
+      step.current = 'focus';
+      rows.append({ label: '', value: '' }, { shouldFocus: false });
+      return;
+    }
+    if (step.current === 'done' || empty) return;
+    step.current = 'done';
+    form.setFocus('testData.0.label');
+  }, [empty, rows, form]);
 
   return (
     <Panel>
