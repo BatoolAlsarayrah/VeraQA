@@ -76,6 +76,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Runs             | `GET /projects/{p}/runs`                                    | Core  |
 | Runs             | `POST /projects/{p}/runs`                                   | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}`                              | Core  |
+| Runs             | `POST /projects/{p}/runs/{run}/entries`                     | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}/tests/{tc}`                   | Core  |
 | Runs             | `PUT /projects/{p}/runs/{run}/tests/{tc}/result`            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}`                            | Later |
@@ -163,7 +164,7 @@ The frontend never decides permissions from a role name. It shows or hides each 
 | `upload`    | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                                 |
 | `approve`   | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, bulk-approve, and start scenario or test-case generation |
 | `edit`      | Edit scenario and test-case drafts                                                                                                                        |
-| `test`      | Run tests, record results, report defects and retest                                                                                                      |
+| `test`      | Run tests, record results, report defects and retest; add approved test cases to an active run                                                            |
 | `trace`     | Open traceability and follow trace links                                                                                                                  |
 | `manage`    | Open reports, members, the activity log and project settings; create test runs and assign work                                                            |
 | `owner`     | Use the danger zone: change the project manager, delete the project                                                                                       |
@@ -796,7 +797,14 @@ Response `200`: the summary fields plus:
     }
   ],
   "runs": [
-    { "number": 12, "name": "Sprint 4 regression", "result": "failed", "failedStep": 3, "at": "…" }
+    {
+      "number": 12,
+      "name": "Sprint 4 regression",
+      "result": "failed",
+      "failedStep": 3,
+      "at": "…",
+      "ranBy": { "id": "batool-mahmoud", "name": "Batool Mahmoud" }
+    }
   ],
   "defects": [
     {
@@ -810,7 +818,7 @@ Response `200`: the summary fields plus:
 }
 ```
 
-`runs` lists every run the test case is in, newest first; `failedStep` is the step that failed or was blocked. Errors: `404`.
+`runs` lists every run the test case is in, newest first; `failedStep` is the step that failed or was blocked; `ranBy` is who recorded the result, or `null` while it isn't run yet. Errors: `404`.
 
 #### `PATCH /projects/{p}/test-cases/{id}` · Core
 
@@ -937,6 +945,12 @@ Errors: `422 validation` with `fields["entries.0.testCaseId"]` for a test case t
 ```
 
 `readyToRunAgain` turns `true` when the defect that blocked the test is closed. The test then shows under "Ready to run again" in My work, until it's run again.
+
+#### `POST /projects/{p}/runs/{run}/entries` · Core
+
+`test`. Test cases, Add to test run, and "Add N to a run" once every test case is decided. Request: `{ "testCaseIds": ["TC-031"], "assigneeId": null }`; `assigneeId` is optional. The test cases join the run as not run. Response `200`: the full run.
+
+Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0"]` for a test case that isn't approved or is already in the run, or `fields.assigneeId` for someone who can't run tests.
 
 #### `PATCH /projects/{p}/runs/{run}` · Later
 
@@ -1468,6 +1482,8 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-04 · Add to run:** `POST /projects/{p}/runs/{run}/entries` was added (Core), so anyone with `test` can add approved test cases to an active run from Test cases. Creating and closing runs stays with `manage`.
+- **2026-12-04 · Run history:** each entry in a test case's `runs` carries `ranBy` (`{ "id", "name" }`, or `null` while it isn't run yet), for the name in Run history on Test cases.
 - **2026-12-04 · Test case review:** `POST /projects/{p}/test-cases/{id}/return-to-review` was added (Core) for Undo and Return to review on Test cases, and `POST /projects/{p}/test-cases/approve-all` moved to Core for Approve all pending.
 - **2026-12-02 · Scenario detail:** each test case in `GET /projects/{p}/scenarios/{id}` carries `lastRun` (`{ "number", "step" }` or `null`) and `defects`, for "Failed at step 3 in Run 12" and the defects on Along the line. `PATCH /projects/{p}/scenarios/{id}/priority` moved to Core for the Priority field in Edit.
 - **2026-12-02 · Scenario review:** `POST /projects/{p}/scenarios/{id}/return-to-review` was added (Core) for Undo on the Test scenarios list, and `POST /projects/{p}/scenarios/approve-all` moved to Core for Approve all pending.

@@ -10,6 +10,7 @@ import { approve, reject, returnToReview, testCaseQuery } from '../api';
 import { decidedBy } from '../story';
 import { CaseDetails } from './CaseDetails';
 import { CaseHead } from './CaseHead';
+import { RunActions } from './RunActions';
 import { RunHistory } from './RunHistory';
 
 type Props = {
@@ -87,6 +88,7 @@ export function TestCasePanel({
         rejectionReason={testCase.rejectionReason}
         canDecide={canDecide}
         canReturn={testCase.runs.length === 0}
+        extra={<RunActions projectId={projectId} testCase={testCase} />}
         approve={() => approve(projectId, testCase.id)}
         reject={(reason) => reject(projectId, testCase.id, reason)}
         returnToReview={() => returnToReview(projectId, testCase.id)}

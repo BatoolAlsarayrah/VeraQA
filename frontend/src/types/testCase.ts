@@ -43,6 +43,7 @@ export const RunHistoryEntry = RunRef.extend({
   result: TestResult,
   failedStep: z.number().int().positive().nullable(),
   at: Timestamp.nullable(),
+  ranBy: Person.nullable(),
 });
 export type RunHistoryEntry = z.infer<typeof RunHistoryEntry>;
 

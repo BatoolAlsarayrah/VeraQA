@@ -72,6 +72,7 @@ function view(db: Db, record: TestCaseRecord): TestCase {
           entry.steps.find((step) => step.result === 'failed' || step.result === 'blocked')?.n ??
           null,
         at: entry.recordedAt,
+        ranBy: entry.recordedBy ? person(db, entry.recordedBy) : null,
       };
     }),
     defects: db.defects

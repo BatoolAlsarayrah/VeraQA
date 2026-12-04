@@ -15,13 +15,13 @@ export function RunHistory({ projectId, testCase }: Props) {
   return (
     <>
       {runs.length > 0 && (
-        <section className="flex flex-col gap-2 border-t border-border pt-5">
+        <section className="@container flex flex-col gap-2 border-t border-border pt-5">
           <h3 className="text-body-strong text-text">Run history</h3>
           <ul className="flex flex-col">
             {runs.map((run) => (
               <li
                 key={run.number}
-                className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-1.5 text-body-sm tablet:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
+                className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-1.5 text-body-sm @min-[36rem]:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,9rem)_minmax(0,auto)]"
               >
                 <Link
                   to={paths.run(projectId, String(run.number))}
@@ -34,9 +34,17 @@ export function RunHistory({ projectId, testCase }: Props) {
                   <StatusBadge status={run.result} />
                   {run.failedStep && `at step ${String(run.failedStep)}`}
                 </span>
-                <span className="text-text-2 max-tablet:col-start-2 tablet:text-right">
+                <span className="text-text-2 @max-[36rem]:col-start-2">
                   {run.at ? when(run.at) : 'Not run yet'}
+                  {run.ranBy && (
+                    <span className="@min-[36rem]:hidden">{` · ${run.ranBy.name}`}</span>
+                  )}
                 </span>
+                {run.ranBy && (
+                  <span className="hidden text-right text-text-2 @min-[36rem]:block">
+                    {run.ranBy.name}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

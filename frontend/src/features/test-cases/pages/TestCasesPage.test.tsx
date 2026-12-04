@@ -84,6 +84,14 @@ describe('TestCasesPage', () => {
       within(panel).getByRole('link', { name: 'Run 12 · Sprint 4 regression' }),
     ).toBeInTheDocument();
     expect(within(panel).getByText('at step 3')).toBeInTheDocument();
+    const db = getDb();
+    const ran = db.entries.find(
+      (entry) => entry.projectId === ECOM && entry.testCaseId === 'TC-031' && entry.run === 12,
+    )?.recordedBy;
+    const person = db.people.find((entry) => entry.id === ran);
+    const name = `${person?.firstName ?? ''} ${person?.lastName ?? ''}`;
+    const history = within(panel).getByRole('heading', { name: 'Run history' }).parentElement;
+    expect(history).toHaveTextContent(name);
     expect(within(panel).getByRole('link', { name: 'BUG-007' })).toBeInTheDocument();
     expect(within(panel).getByText(/^Decided by/)).toBeInTheDocument();
     expect(
@@ -169,5 +177,58 @@ describe('TestCasesPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/TC-031$/));
     expect(await screen.findByRole('region', { name: 'TC-031' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Test cases' })).not.toBeInTheDocument();
+  });
+
+  it('adds an approved test case to an active run it isn’t in yet', async () => {
+    const db = getDb();
+    const inRun13 = new Set(
+      db.entries
+        .filter((entry) => entry.projectId === ECOM && entry.run === 13)
+        .map((entry) => entry.testCaseId),
+    );
+    const id =
+      db.testCases.find(
+        (entry) =>
+          entry.projectId === ECOM && entry.status === 'approved' && !inRun13.has(entry.id),
+      )?.id ?? '';
+    visit(`/${id}`);
+
+    const panel = await screen.findByRole('region', { name: id });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Add to test run' }));
+    const dialog = await screen.findByRole('dialog', { name: `Add ${id} to a run` });
+    expect(within(dialog).getByRole('combobox', { name: 'Test run' })).toHaveDisplayValue(
+      'Run 13 · Sprint 4 retest',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add to run' }));
+
+    expect(await screen.findByText(`${id} added to Run 13 · Sprint 4 retest`)).toBeInTheDocument();
+    expect(await within(panel).findByRole('link', { name: 'Open Run 13' })).toHaveAttribute(
+      'href',
+      `/projects/${ECOM}/runs/13`,
+    );
+    expect(
+      within(panel).queryByRole('button', { name: 'Add to test run' }),
+    ).not.toBeInTheDocument();
+    expect(
+      db.entries.some(
+        (entry) => entry.run === 13 && entry.testCaseId === id && entry.projectId === ECOM,
+      ),
+    ).toBe(true);
+  });
+
+  it('offers to add the newly approved test cases to a run once all are decided', async () => {
+    visit();
+
+    const panel = await screen.findByRole('region', { name: 'TC-045' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Approve test case' }));
+    const done = await screen.findByRole('region', { name: 'All 35 test cases are decided' });
+    await userEvent.click(await within(done).findByRole('button', { name: 'Add 1 to a run' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add test cases to a run' });
+    expect(dialog).toHaveTextContent('1 approved test case isn’t in this run yet.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add 1 to run' }));
+
+    expect(
+      await screen.findByText('1 test case added to Run 13 · Sprint 4 retest'),
+    ).toBeInTheDocument();
   });
 });

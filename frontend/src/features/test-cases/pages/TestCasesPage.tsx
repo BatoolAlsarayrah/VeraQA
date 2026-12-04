@@ -9,6 +9,7 @@ import { counted, paths } from '@/lib';
 import type { TestCaseSummary } from '@/types';
 
 import { approveAll, markApproved, refresh, returnToReview, testCasesQuery } from '../api';
+import { AddAll } from '../components/AddAll';
 import { CaseList } from '../components/CaseList';
 import { TestCasePanel } from '../components/TestCasePanel';
 import { byScenario } from '../groups';
@@ -221,6 +222,7 @@ export function TestCasesPage() {
               <AllDecided
                 title={`All ${counted(items.length, 'test case')} are decided`}
                 className="min-h-80 tablet:min-h-160"
+                action={<AddAll projectId={projectId} items={items} />}
               >
                 {`${String(approved)} approved, ${items.length - approved ? `${String(items.length - approved)} rejected` : 'none rejected'}. The approved ones are ready to run.`}
               </AllDecided>

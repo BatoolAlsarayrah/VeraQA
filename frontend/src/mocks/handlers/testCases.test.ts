@@ -38,6 +38,8 @@ describe('test case detail', () => {
     expect(testCase.requirement.id).toBe('REQ-014');
     expect(testCase.scenario.id).toBe('SC-007');
     expect(testCase.steps).toHaveLength(4);
+    expect(testCase.runs.find((run) => run.number === 12)?.ranBy?.name).toBeTruthy();
+    expect(testCase.runs.find((run) => run.result === 'not-run')?.ranBy).toBeNull();
     expect(testCase.runs.map((run) => [run.number, run.result, run.failedStep])).toEqual([
       [13, 'not-run', null],
       [12, 'failed', 3],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { FormError } from '@/components/ui/FormError';
@@ -20,6 +20,7 @@ type Props<T> = {
   canReturn: boolean;
   next: string | null;
   actions?: Action[];
+  extra?: ReactNode;
   approve: () => Promise<T>;
   reject: (reason: string) => Promise<T>;
   returnToReview: () => Promise<unknown>;
@@ -39,6 +40,7 @@ export function DecisionBar<T>({
   canReturn,
   next,
   actions = [],
+  extra,
   approve,
   reject,
   returnToReview,
@@ -139,10 +141,15 @@ export function DecisionBar<T>({
               </p>
             )}
           </div>
-          {canDecide && canReturn && (
-            <Button size="sm" loading={busy === 'return'} onClick={() => void onReturn()}>
-              Return to review
-            </Button>
+          {((canDecide && canReturn) || extra) && (
+            <span className="flex flex-wrap items-center gap-2 max-tablet:w-full max-tablet:[&>*]:flex-1">
+              {canDecide && canReturn && (
+                <Button size="sm" loading={busy === 'return'} onClick={() => void onReturn()}>
+                  Return to review
+                </Button>
+              )}
+              {extra}
+            </span>
           )}
         </div>
       )}

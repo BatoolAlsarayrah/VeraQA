@@ -1,4 +1,5 @@
 import {
+  EntriesInput,
   EntryInput,
   EvidenceFile,
   ResultInput,
@@ -279,6 +280,46 @@ export const runHandlers = [
     run.status = 'closed';
     run.closedAt = now();
     return view(context.db, run);
+  }),
+
+  api.post(`${BASE}/:run/entries`, async (context) => {
+    const { projectId, run } = loadRun(context, 'test');
+    const input = await body(context.request, EntriesInput);
+    const { db } = context;
+    active(run);
+    const inRun = new Set(entriesOf(db, run).map((entry) => entry.testCaseId));
+    for (const [index, id] of input.testCaseIds.entries()) {
+      const testCase = db.testCases.find((item) => item.projectId === projectId && item.id === id);
+      const problem =
+        testCase?.status !== 'approved'
+          ? `${id} isn’t approved, so it can’t be run yet.`
+          : inRun.has(id)
+            ? `${id} is already in Run ${String(run.number)}.`
+            : null;
+      if (problem) {
+        throw fail(422, 'validation', problem, { [`testCaseIds.${String(index)}`]: problem });
+      }
+    }
+    const assigneeId = input.assigneeId ?? null;
+    tester(db, projectId, assigneeId, 'assigneeId');
+    for (const testCaseId of input.testCaseIds) {
+      db.entries.push({
+        projectId,
+        run: run.number,
+        testCaseId,
+        assigneeId,
+        due: null,
+        result: 'not-run',
+        environment: null,
+        steps: [],
+        blocked: null,
+        evidence: [],
+        recordedBy: null,
+        recordedAt: null,
+        readyToRunAgain: false,
+      });
+    }
+    return view(db, run);
   }),
 
   api.patch(`${BASE}/:run/entries/:testCaseId`, async (context) => {
