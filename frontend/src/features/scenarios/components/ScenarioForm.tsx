@@ -1,7 +1,7 @@
 import { FormProvider } from 'react-hook-form';
 import { z } from 'zod';
 
-import { TestDataFields } from '@/components/domain';
+import { DiscardChanges, TestDataFields } from '@/components/domain';
 import { Button, Field, FormError, Input, Panel, Select, Textarea } from '@/components/ui';
 import { useApiForm } from '@/hooks';
 import { Priority, type Scenario, ScenarioInput, TestDataRows } from '@/types';
@@ -62,6 +62,7 @@ export function ScenarioForm({
           aria-label={`Edit ${id}`}
           className="flex flex-col gap-5"
         >
+          <DiscardChanges id={id} dirty={form.formState.isDirty && !busy} />
           <FormError message={error} />
           <Field label="Title" error={errors.title?.message}>
             <Input {...form.register('title')} />

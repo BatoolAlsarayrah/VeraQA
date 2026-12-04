@@ -237,7 +237,7 @@ describe('TestCasesPage', () => {
 
     const panel = await screen.findByRole('region', { name: 'TC-045' });
     await userEvent.click(await within(panel).findByRole('button', { name: 'Edit' }));
-    const form = within(panel).getByRole('form', { name: 'Edit TC-045' });
+    const form = await within(panel).findByRole('form', { name: 'Edit TC-045' });
     const title = within(form).getByRole('textbox', { name: 'Title' });
     await userEvent.clear(title);
     await userEvent.type(title, 'Offer cash on delivery at checkout');
@@ -270,7 +270,7 @@ describe('TestCasesPage', () => {
 
     const panel = await screen.findByRole('region', { name: 'TC-045' });
     await userEvent.click(await within(panel).findByRole('button', { name: 'Edit' }));
-    const form = within(panel).getByRole('form', { name: 'Edit TC-045' });
+    const form = await within(panel).findByRole('form', { name: 'Edit TC-045' });
     while (within(form).queryByRole('button', { name: /^Remove step/ })) {
       await userEvent.click(within(form).getAllByRole('button', { name: /^Remove step/ })[0]!);
     }
@@ -288,7 +288,7 @@ describe('TestCasesPage', () => {
     const panel = await screen.findByRole('region', { name: 'TC-031' });
     await userEvent.click(await within(panel).findByRole('button', { name: 'Edit test case' }));
     await userEvent.selectOptions(
-      within(panel).getByRole('combobox', { name: 'Priority' }),
+      await within(panel).findByRole('combobox', { name: 'Priority' }),
       'critical',
     );
     await userEvent.click(within(panel).getByRole('button', { name: 'Save changes' }));
@@ -315,7 +315,28 @@ describe('TestCasesPage', () => {
     visit(`/${pending?.id ?? ''}`, CLINIC);
     const draft = await screen.findByRole('region', { name: pending?.id ?? '' });
     await userEvent.click(await within(draft).findByRole('button', { name: 'Edit' }));
-    expect(within(draft).getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+    expect(await within(draft).findByRole('combobox', { name: 'Type' })).toBeInTheDocument();
     expect(within(draft).queryByRole('combobox', { name: 'Priority' })).not.toBeInTheDocument();
+  });
+
+  it('keeps Edit open on reload and asks before leaving with changes', async () => {
+    const router = visit('/TC-045?edit');
+
+    const panel = await screen.findByRole('region', { name: 'TC-045' });
+    const form = await within(panel).findByRole('form', { name: 'Edit TC-045' });
+    await userEvent.type(
+      within(form).getByRole('textbox', { name: 'Step 1, what to do' }),
+      ' again',
+    );
+    const list = screen.getByRole('navigation', { name: 'Test cases' });
+    await userEvent.click(within(list).getByRole('link', { name: /TC-031/ }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your changes to TC-045?' });
+    expect(router.state.location.pathname).toMatch(/\/TC-045$/);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/TC-031$/));
+    expect(await screen.findByRole('region', { name: 'TC-031' })).toBeInTheDocument();
+    expect(record('TC-045')?.steps[0]?.action).not.toMatch(/again$/);
   });
 });

@@ -1,6 +1,6 @@
 import { useFieldArray, useFormContext } from 'react-hook-form';
 
-import { Button, Input } from '@/components/ui';
+import { Button, Textarea } from '@/components/ui';
 import type { TestCaseInput } from '@/types';
 
 type Values = Pick<TestCaseInput, 'steps'>;
@@ -33,13 +33,15 @@ export function StepFields() {
                 {n}
               </span>
               <div className="grid min-w-0 gap-2 tablet:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <Input
+                <Textarea
+                  grow
                   aria-label={`Step ${n}, what to do`}
                   aria-invalid={Boolean(problem?.action)}
                   placeholder="What to do"
                   {...form.register(`steps.${index}.action`)}
                 />
-                <Input
+                <Textarea
+                  grow
                   aria-label={`Step ${n}, expected result`}
                   aria-invalid={Boolean(problem?.expected)}
                   placeholder="What should happen"

@@ -6,6 +6,7 @@ export { Avatar } from './Avatar';
 export { type ChainLink, ChainStrip } from './ChainStrip';
 export { type Results, ResultsChart, SeverityChart } from './Charts';
 export { DecisionBar } from './DecisionBar';
+export { DiscardChanges } from './DiscardChanges';
 export { type Draft, type DraftGroup, DraftGroups } from './DraftGroups';
 export { type Gap, GapList } from './GapList';
 export { GenerateProgress, type ProgressItem } from './GenerateProgress';

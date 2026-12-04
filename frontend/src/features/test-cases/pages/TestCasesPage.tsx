@@ -81,10 +81,12 @@ export function TestCasesPage() {
   });
 
   function change(next: Partial<Filters>) {
-    const merged = { ...filters, ...next };
-    setParams(Object.fromEntries(Object.entries(merged).filter(([, value]) => value)), {
-      replace: true,
-    });
+    const merged = new URLSearchParams(params);
+    for (const [name, value] of Object.entries({ ...filters, ...next })) {
+      if (value) merged.set(name, value);
+      else merged.delete(name);
+    }
+    setParams(merged, { replace: true });
   }
 
   const panel = (id: string) => (

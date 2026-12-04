@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { DecisionBar } from '@/components/domain';
 import { Button, EmptyState, Skeleton, useToast } from '@/components/ui';
 import { useCan } from '@/hooks';
-import { HttpError } from '@/lib';
+import { HttpError, paths } from '@/lib';
 import type { TestCase } from '@/types';
 
 import { approve, reject, returnToReview, testCaseQuery } from '../api';
@@ -43,9 +44,17 @@ export function TestCasePanel({
   const canEditDrafts = useCan('edit');
   const toast = useToast();
   const section = useRef<HTMLElement>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const wasEditing = useRef(false);
+  const editParam = params.has('edit');
   const testCase = query.data;
   const loaded = Boolean(testCase);
+
+  useEffect(() => {
+    if (wasEditing.current && !editParam) section.current?.focus();
+    wasEditing.current = editParam;
+  }, [editParam]);
 
   useEffect(() => {
     if (!focus || !loaded) return;
@@ -75,12 +84,21 @@ export function TestCasePanel({
   }
 
   const canEdit = canEditDrafts && (testCase.status !== 'approved' || canDecide);
-  const editing = canEdit && editingId === testCase.id;
+  const editing = canEdit && editParam;
   const pending = testCase.status === 'pending-review';
 
-  function close() {
-    setEditingId(null);
-    section.current?.focus();
+  function edit(on: boolean) {
+    const next = new URLSearchParams(params);
+    if (!on) {
+      next.delete('edit');
+      setParams(next, { replace: true });
+      return;
+    }
+    next.set('edit', '');
+    void navigate(
+      { pathname: paths.testCase(projectId, id), search: next.toString() },
+      { replace: true },
+    );
   }
 
   return (
@@ -95,9 +113,9 @@ export function TestCasePanel({
             projectId={projectId}
             testCase={testCase}
             canPrioritize={canDecide}
-            onClose={close}
+            onClose={() => edit(false)}
             onSaved={(saved) => {
-              close();
+              edit(false);
               toast(`${saved.id} saved`);
             }}
           />
@@ -124,7 +142,7 @@ export function TestCasePanel({
                 <Button
                   size="sm"
                   variant={pending ? 'secondary' : 'ghost'}
-                  onClick={() => setEditingId(testCase.id)}
+                  onClick={() => edit(true)}
                 >
                   {pending ? 'Edit' : 'Edit test case'}
                 </Button>

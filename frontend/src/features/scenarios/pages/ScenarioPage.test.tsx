@@ -139,6 +139,32 @@ describe('ScenarioPage', () => {
     await waitFor(() => expect(name).toHaveFocus());
   });
 
+  it('asks before discarding changes, and not when there are none', async () => {
+    visit('SC-002?edit=test-data');
+
+    const form = await screen.findByRole('form', { name: 'Edit SC-002' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const again = await screen.findByRole('form', { name: 'Edit SC-002' });
+    await userEvent.type(within(again).getByRole('textbox', { name: 'Title' }), ' twice');
+    await userEvent.click(within(again).getByRole('button', { name: 'Cancel' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your changes to SC-002?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(within(again).getByRole('textbox', { name: 'Title' })).toHaveValue(
+      `${record('SC-002')?.title ?? ''} twice`,
+    );
+
+    await userEvent.click(within(again).getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard' }),
+    );
+    await waitFor(() => expect(again).not.toBeInTheDocument());
+    expect(record('SC-002')?.title).not.toMatch(/twice$/);
+  });
+
   it('lets a QA engineer edit drafts only, with no decisions', async () => {
     visit('SC-006', CLINIC);
 
