@@ -658,7 +658,13 @@ Each of its `testCases` also carries where it last ran and the defects raised fr
   "status": "approved",
   "lastResult": "failed",
   "lastRun": { "number": 12, "step": 3 },
-  "defects": [{ "id": "BUG-007", "title": "Account locks after 6 failed attempts instead of 5", "status": "open" }]
+  "defects": [
+    {
+      "id": "BUG-007",
+      "title": "Account locks after 6 failed attempts instead of 5",
+      "status": "open"
+    }
+  ]
 }
 ```
 
