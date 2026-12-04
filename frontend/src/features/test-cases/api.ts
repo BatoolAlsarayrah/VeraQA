@@ -2,7 +2,17 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { keys, queryClient, request, startedJob } from '@/lib';
-import { type Job, JobStart, list, Run, RunSummary, TestCase, TestCaseSummary } from '@/types';
+import {
+  type Job,
+  JobStart,
+  list,
+  type Priority,
+  Run,
+  RunSummary,
+  TestCase,
+  type TestCaseInput,
+  TestCaseSummary,
+} from '@/types';
 
 export type TestCaseGeneration = Extract<Job, { kind: 'test-case-generation' }>;
 
@@ -50,6 +60,22 @@ async function change(projectId: string, id: string, action: string, body?: unkn
     method: 'POST',
     body,
   });
+  return saved(projectId, testCase);
+}
+
+export async function editTestCase(
+  projectId: string,
+  id: string,
+  input: TestCaseInput,
+  priority?: Priority,
+) {
+  let testCase = await request(item(projectId, id), TestCase, { method: 'PATCH', body: input });
+  if (priority && priority !== testCase.priority) {
+    testCase = await request(`${item(projectId, id)}/priority`, TestCase, {
+      method: 'PATCH',
+      body: { priority },
+    });
+  }
   return saved(projectId, testCase);
 }
 

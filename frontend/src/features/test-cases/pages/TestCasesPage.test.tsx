@@ -231,4 +231,91 @@ describe('TestCasesPage', () => {
       await screen.findByText('1 test case added to Run 13 · Sprint 4 retest'),
     ).toBeInTheDocument();
   });
+
+  it('edits a test case and its steps', async () => {
+    visit('/TC-045');
+
+    const panel = await screen.findByRole('region', { name: 'TC-045' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Edit' }));
+    const form = within(panel).getByRole('form', { name: 'Edit TC-045' });
+    const title = within(form).getByRole('textbox', { name: 'Title' });
+    await userEvent.clear(title);
+    await userEvent.type(title, 'Offer cash on delivery at checkout');
+    await userEvent.click(within(form).getByRole('button', { name: 'Add a step' }));
+    const count = record('TC-045')?.steps.length ?? 0;
+    const added = String(count + 1);
+    await userEvent.type(
+      within(form).getByRole('textbox', { name: `Step ${added}, what to do` }),
+      'Check the order email.',
+    );
+    await userEvent.type(
+      within(form).getByRole('textbox', { name: `Step ${added}, expected result` }),
+      'It says cash on delivery.',
+    );
+    await userEvent.click(within(form).getByRole('button', { name: `Move step ${added} up` }));
+    await userEvent.click(within(form).getByRole('button', { name: `Remove step ${added}` }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('TC-045 saved')).toBeInTheDocument();
+    expect(
+      await within(panel).findByRole('heading', { name: 'Offer cash on delivery at checkout' }),
+    ).toBeInTheDocument();
+    const steps = record('TC-045')?.steps ?? [];
+    expect(steps).toHaveLength(count);
+    expect(steps.at(-1)).toMatchObject({ n: count, action: 'Check the order email.' });
+  });
+
+  it('asks for every step to be filled in, and keeps one step', async () => {
+    visit('/TC-045');
+
+    const panel = await screen.findByRole('region', { name: 'TC-045' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Edit' }));
+    const form = within(panel).getByRole('form', { name: 'Edit TC-045' });
+    while (within(form).queryByRole('button', { name: /^Remove step/ })) {
+      await userEvent.click(within(form).getAllByRole('button', { name: /^Remove step/ })[0]!);
+    }
+    await userEvent.clear(within(form).getByRole('textbox', { name: 'Step 1, what to do' }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    expect(await within(form).findByText('Say what to do in this step.')).toBeInTheDocument();
+    expect(within(form).queryByRole('button', { name: /^Remove step/ })).not.toBeInTheDocument();
+    expect(record('TC-045')?.steps[0]?.action).toBeTruthy();
+  });
+
+  it('sets the priority of an approved test case, which stays approved', async () => {
+    visit('/TC-031');
+
+    const panel = await screen.findByRole('region', { name: 'TC-031' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Edit test case' }));
+    await userEvent.selectOptions(
+      within(panel).getByRole('combobox', { name: 'Priority' }),
+      'critical',
+    );
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('TC-031 saved')).toBeInTheDocument();
+    expect(record('TC-031')).toMatchObject({ priority: 'critical', status: 'approved' });
+  });
+
+  it('lets engineers edit drafts only, without the priority', async () => {
+    const db = getDb();
+    const approved = db.testCases.find(
+      (entry) => entry.projectId === CLINIC && entry.status === 'approved',
+    );
+    const pending = db.testCases.find(
+      (entry) => entry.projectId === CLINIC && entry.status === 'pending-review',
+    );
+    visit(`/${approved?.id ?? ''}`, CLINIC);
+
+    const decided = await screen.findByRole('region', { name: approved?.id ?? '' });
+    expect(await within(decided).findByText(/^Decided/)).toBeInTheDocument();
+    expect(within(decided).queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument();
+
+    cleanup();
+    visit(`/${pending?.id ?? ''}`, CLINIC);
+    const draft = await screen.findByRole('region', { name: pending?.id ?? '' });
+    await userEvent.click(await within(draft).findByRole('button', { name: 'Edit' }));
+    expect(within(draft).getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+    expect(within(draft).queryByRole('combobox', { name: 'Priority' })).not.toBeInTheDocument();
+  });
 });

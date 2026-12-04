@@ -71,7 +71,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Test cases       | `POST /projects/{p}/test-cases/{id}/reject`                 | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/{id}/return-to-review`       | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/generate`                    | Core  |
-| Test cases       | `PATCH /projects/{p}/test-cases/{id}/priority`              | Later |
+| Test cases       | `PATCH /projects/{p}/test-cases/{id}/priority`              | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/approve-all`                 | Core  |
 | Runs             | `GET /projects/{p}/runs`                                    | Core  |
 | Runs             | `POST /projects/{p}/runs`                                   | Core  |
@@ -822,7 +822,7 @@ Response `200`: the summary fields plus:
 
 #### `PATCH /projects/{p}/test-cases/{id}` · Core
 
-`edit`. Test case detail, Edit.
+`edit`. Test cases, Edit on the test case panel.
 
 Request: `{ "title", "type", "precondition", "testData", "steps": [{ "action", "expected" }] }`, with at least one step. The steps are numbered in order. Response `200`: the full test case.
 
@@ -840,9 +840,9 @@ Errors: `409` when it's already in that state, or (for reject) when it already h
 
 Errors: `409` when it's already pending review, or when it's in a run.
 
-#### `PATCH /projects/{p}/test-cases/{id}/priority` · Later
+#### `PATCH /projects/{p}/test-cases/{id}/priority` · Core
 
-`approve`. Request: `{ "priority": "high" }`. Response `200`: the full test case.
+`approve`. Test cases, the Priority field in Edit, sent after the `PATCH` when the priority changed. Request: `{ "priority": "high" }`. Response `200`: the full test case.
 
 #### `POST /projects/{p}/test-cases/approve-all` · Core
 
@@ -1482,6 +1482,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-04 · Edit test case:** `PATCH /projects/{p}/test-cases/{id}/priority` moved to Core for the Priority field in Edit on Test cases, shown to people with `approve`.
 - **2026-12-04 · Add to run:** `POST /projects/{p}/runs/{run}/entries` was added (Core), so anyone with `test` can add approved test cases to an active run from Test cases. Creating and closing runs stays with `manage`.
 - **2026-12-04 · Run history:** each entry in a test case's `runs` carries `ranBy` (`{ "id", "name" }`, or `null` while it isn't run yet), for the name in Run history on Test cases.
 - **2026-12-04 · Test case review:** `POST /projects/{p}/test-cases/{id}/return-to-review` was added (Core) for Undo and Return to review on Test cases, and `POST /projects/{p}/test-cases/approve-all` moved to Core for Approve all pending.

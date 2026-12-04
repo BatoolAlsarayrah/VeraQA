@@ -6,9 +6,10 @@ import { chain } from '../story';
 type Props = {
   testCase: TestCase;
   meId: string;
+  editing?: boolean;
 };
 
-export function CaseHead({ testCase, meId }: Props) {
+export function CaseHead({ testCase, meId, editing = false }: Props) {
   const { id, status, origin, lastResult, runs, assignee, title } = testCase;
 
   return (
@@ -31,7 +32,7 @@ export function CaseHead({ testCase, meId }: Props) {
         )}
       </header>
       <ChainStrip label={`Where ${id} is in the workflow`} links={chain(testCase)} />
-      <h2 className="text-title text-text">{title}</h2>
+      {!editing && <h2 className="text-title text-text">{title}</h2>}
     </div>
   );
 }

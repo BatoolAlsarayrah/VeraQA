@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { DecisionBar } from '@/components/domain';
-import { EmptyState, Skeleton } from '@/components/ui';
+import { Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import { useCan } from '@/hooks';
 import { HttpError } from '@/lib';
 import type { TestCase } from '@/types';
 
 import { approve, reject, returnToReview, testCaseQuery } from '../api';
 import { decidedBy } from '../story';
 import { CaseDetails } from './CaseDetails';
+import { CaseForm } from './CaseForm';
 import { CaseHead } from './CaseHead';
 import { RunActions } from './RunActions';
 import { RunHistory } from './RunHistory';
@@ -38,7 +40,10 @@ export function TestCasePanel({
   ...decide
 }: Props) {
   const query = useQuery(testCaseQuery(projectId, id));
+  const canEditDrafts = useCan('edit');
+  const toast = useToast();
   const section = useRef<HTMLElement>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const testCase = query.data;
   const loaded = Boolean(testCase);
 
@@ -69,31 +74,70 @@ export function TestCasePanel({
     );
   }
 
+  const canEdit = canEditDrafts && (testCase.status !== 'approved' || canDecide);
+  const editing = canEdit && editingId === testCase.id;
+  const pending = testCase.status === 'pending-review';
+
+  function close() {
+    setEditingId(null);
+    section.current?.focus();
+  }
+
   return (
     <section ref={section} tabIndex={-1} aria-label={testCase.id} className={frame}>
       <div
         key={testCase.id}
         className="flex flex-1 animate-settle flex-col gap-5 px-4 py-4 tablet:px-6 tablet:py-5 wide:pl-12"
       >
-        <CaseHead testCase={testCase} meId={meId} />
-        <CaseDetails testCase={testCase} />
-        <RunHistory projectId={projectId} testCase={testCase} />
+        <CaseHead testCase={testCase} meId={meId} editing={editing} />
+        {editing ? (
+          <CaseForm
+            projectId={projectId}
+            testCase={testCase}
+            canPrioritize={canDecide}
+            onClose={close}
+            onSaved={(saved) => {
+              close();
+              toast(`${saved.id} saved`);
+            }}
+          />
+        ) : (
+          <>
+            <CaseDetails testCase={testCase} />
+            <RunHistory projectId={projectId} testCase={testCase} />
+          </>
+        )}
       </div>
-      <DecisionBar
-        key={testCase.id}
-        id={testCase.id}
-        noun="test case"
-        status={testCase.status}
-        decidedBy={decidedBy(testCase)}
-        rejectionReason={testCase.rejectionReason}
-        canDecide={canDecide}
-        canReturn={testCase.runs.length === 0}
-        extra={<RunActions projectId={projectId} testCase={testCase} />}
-        approve={() => approve(projectId, testCase.id)}
-        reject={(reason) => reject(projectId, testCase.id, reason)}
-        returnToReview={() => returnToReview(projectId, testCase.id)}
-        {...decide}
-      />
+      {!editing && (
+        <DecisionBar
+          key={testCase.id}
+          id={testCase.id}
+          noun="test case"
+          status={testCase.status}
+          decidedBy={decidedBy(testCase)}
+          rejectionReason={testCase.rejectionReason}
+          canDecide={canDecide}
+          canReturn={testCase.runs.length === 0}
+          extra={
+            <>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  variant={pending ? 'secondary' : 'ghost'}
+                  onClick={() => setEditingId(testCase.id)}
+                >
+                  {pending ? 'Edit' : 'Edit test case'}
+                </Button>
+              )}
+              <RunActions projectId={projectId} testCase={testCase} />
+            </>
+          }
+          approve={() => approve(projectId, testCase.id)}
+          reject={(reason) => reject(projectId, testCase.id, reason)}
+          returnToReview={() => returnToReview(projectId, testCase.id)}
+          {...decide}
+        />
+      )}
     </section>
   );
 }

@@ -101,6 +101,7 @@ export function DecisionBar<T>({
               {action.label}
             </Button>
           ))}
+          {extra}
           <span className="ml-auto flex gap-2 max-tablet:w-full max-tablet:[&>*]:flex-1">
             <Button variant="danger" onClick={() => setRejecting(true)}>
               Reject
@@ -128,7 +129,10 @@ export function DecisionBar<T>({
         </div>
       )}
       {!deciding && status === 'pending-review' && (
-        <p>Waiting for a QA lead or the project manager to decide.</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p>Waiting for a QA lead or the project manager to decide.</p>
+          {extra}
+        </div>
       )}
       {!deciding && status !== 'pending-review' && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
