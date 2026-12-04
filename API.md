@@ -69,9 +69,10 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Test cases       | `PATCH /projects/{p}/test-cases/{id}`                       | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/{id}/approve`                | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/{id}/reject`                 | Core  |
+| Test cases       | `POST /projects/{p}/test-cases/{id}/return-to-review`       | Core  |
 | Test cases       | `POST /projects/{p}/test-cases/generate`                    | Core  |
 | Test cases       | `PATCH /projects/{p}/test-cases/{id}/priority`              | Later |
-| Test cases       | `POST /projects/{p}/test-cases/approve-all`                 | Later |
+| Test cases       | `POST /projects/{p}/test-cases/approve-all`                 | Core  |
 | Runs             | `GET /projects/{p}/runs`                                    | Core  |
 | Runs             | `POST /projects/{p}/runs`                                   | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}`                              | Core  |
@@ -825,13 +826,19 @@ The same editing rules as scenarios apply. Errors: `409` when someone without `a
 
 Errors: `409` when it's already in that state, or (for reject) when it already has results in a run.
 
+#### `POST /projects/{p}/test-cases/{id}/return-to-review` · Core
+
+`approve`. Test cases, Undo after an approve or reject, and Return to review on a decided test case. Response `200`: the full test case, back in `pending-review` with no rejection reason.
+
+Errors: `409` when it's already pending review, or when it's in a run.
+
 #### `PATCH /projects/{p}/test-cases/{id}/priority` · Later
 
 `approve`. Request: `{ "priority": "high" }`. Response `200`: the full test case.
 
-#### `POST /projects/{p}/test-cases/approve-all` · Later
+#### `POST /projects/{p}/test-cases/approve-all` · Core
 
-`approve`. Response `200`: `{ "approved": ["TC-045"] }`.
+`approve`. Test cases, Approve all pending, which shows only while something is pending. Approves every test case in Pending review. Response `200`: `{ "approved": ["TC-045"] }`. Undo on its toast sends `return-to-review` for each ID.
 
 #### `POST /projects/{p}/test-cases/generate` · Core
 
@@ -1461,6 +1468,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-04 · Test case review:** `POST /projects/{p}/test-cases/{id}/return-to-review` was added (Core) for Undo and Return to review on Test cases, and `POST /projects/{p}/test-cases/approve-all` moved to Core for Approve all pending.
 - **2026-12-02 · Scenario detail:** each test case in `GET /projects/{p}/scenarios/{id}` carries `lastRun` (`{ "number", "step" }` or `null`) and `defects`, for "Failed at step 3 in Run 12" and the defects on Along the line. `PATCH /projects/{p}/scenarios/{id}/priority` moved to Core for the Priority field in Edit.
 - **2026-12-02 · Scenario review:** `POST /projects/{p}/scenarios/{id}/return-to-review` was added (Core) for Undo on the Test scenarios list, and `POST /projects/{p}/scenarios/approve-all` moved to Core for Approve all pending.
 - **2026-12-02 · Scenario generation:** `GET /projects/{p}/jobs?active=true` also feeds the banner for scenario and test-case generation, shown to people with `approve`: "Drafting test scenarios, 9 of 21 requirements read", then "9 scenario drafts are ready for review" with a Review link. `GET /projects/{p}/scenarios` is also read on Requirements to count the approved requirements without scenarios. `POST /jobs/{id}/cancel` stays Later; the generation pages' Cancel uses it in the mock.

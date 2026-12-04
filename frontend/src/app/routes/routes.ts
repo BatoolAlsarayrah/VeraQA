@@ -21,7 +21,7 @@ import { NewRunPage, RunPage, RunsPage, RunTestPage } from '@/features/runs';
 import { GenerateScenariosPage, ScenarioPage, ScenariosPage } from '@/features/scenarios';
 import { SearchPage } from '@/features/search';
 import { SettingsPage } from '@/features/settings';
-import { GenerateTestCasesPage, TestCasePage, TestCasesPage } from '@/features/test-cases';
+import { GenerateTestCasesPage, TestCasesPage } from '@/features/test-cases';
 import { TraceabilityPage } from '@/features/traceability';
 import { ids, paths } from '@/lib';
 
@@ -212,6 +212,18 @@ export const routes: RouteObject[] = [
                 path: 'test-cases',
                 Component: TestCasesPage,
                 handle: title('Test cases', { can: 'workspace', stage: 'test-cases' }),
+                children: [
+                  {
+                    path: ':testCaseId',
+                    loader: itemId('testCaseId', ids.testCase),
+                    handle: title((params) => params.testCaseId ?? '', {
+                      can: 'workspace',
+                      stage: 'test-cases',
+                      back: back('Test cases', paths.testCases),
+                      inPage: true,
+                    }),
+                  },
+                ],
               },
               {
                 path: 'test-cases/generate',
@@ -221,16 +233,6 @@ export const routes: RouteObject[] = [
                   job: 'test-case-generation',
                   stage: 'test-cases',
                   back: back('Test scenarios', paths.scenarios),
-                }),
-              },
-              {
-                path: 'test-cases/:testCaseId',
-                Component: TestCasePage,
-                loader: itemId('testCaseId', ids.testCase),
-                handle: title((params) => params.testCaseId ?? '', {
-                  can: 'workspace',
-                  stage: 'test-cases',
-                  back: back('Test cases', paths.testCases),
                 }),
               },
               {

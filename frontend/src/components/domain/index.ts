@@ -11,6 +11,7 @@ export { type Gap, GapList } from './GapList';
 export { GenerateProgress, type ProgressItem } from './GenerateProgress';
 export { Icon, type IconName, icons } from './Icon';
 export { IdTag } from './IdTag';
+export { type Filter, ListFilters } from './ListFilters';
 export { Logo } from './Logo';
 export { type Priority, PriorityBadge } from './PriorityBadge';
 export { RejectDialog } from './RejectDialog';

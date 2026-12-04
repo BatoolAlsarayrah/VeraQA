@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router';
 
-import { AllDecided, ApproveAll } from '@/components/domain';
+import { AllDecided, ApproveAll, ListFilters } from '@/components/domain';
 import { PageHeader } from '@/components/layout';
 import { Button, EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
 import { GenerateTestCases } from '@/features/test-cases';
@@ -10,9 +10,16 @@ import { counted, paths } from '@/lib';
 import type { ScenarioSummary } from '@/types';
 
 import { approveAll, markApproved, refresh, returnToReview, scenariosQuery } from '../api';
-import { type Filters, ScenarioFilters } from '../components/ScenarioFilters';
 import { ScenarioList } from '../components/ScenarioList';
 import { byRequirement } from '../groups';
+
+type Filters = { q: string; status: string; requirement: string };
+
+const STATUSES = [
+  { value: 'pending-review', label: 'Pending review' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+];
 
 const LEDE = {
   decide:
@@ -131,11 +138,32 @@ export function ScenariosPage() {
               {`${String(approved)} approved, ${items.length - approved ? `${String(items.length - approved)} rejected` : 'none rejected'}.${approved ? ' The approved ones are ready for test cases.' : ''}`}
             </AllDecided>
           )}
-          <ScenarioFilters
-            filters={filters}
-            requirements={requirements}
+          <ListFilters
+            noun="scenario"
+            search={filters.q}
             shown={shown.length}
-            onChange={change}
+            onSearch={(q) => change({ q })}
+            onPick={(name, value) => change({ [name]: value })}
+            filters={[
+              {
+                name: 'status',
+                label: 'Status',
+                any: 'Any status',
+                value: filters.status,
+                options: STATUSES,
+              },
+              {
+                name: 'requirement',
+                label: 'Requirement',
+                any: 'All requirements',
+                value: filters.requirement,
+                options: requirements.map(({ id, title }) => ({
+                  value: id,
+                  label: `${id} ${title}`,
+                })),
+                wide: true,
+              },
+            ]}
           />
           {groups.length > 0 ? (
             <ScenarioList

@@ -64,6 +64,20 @@ describe('reviewing test cases', () => {
     });
   });
 
+  it('returns a decided test case to review, unless it’s in a run', async () => {
+    await post('TC-045/reject', { reason: 'Covered by TC-044.' });
+
+    await expect(post('TC-045/return-to-review')).resolves.toMatchObject({
+      status: 'pending-review',
+      rejectionReason: null,
+    });
+    await expect(post('TC-045/return-to-review')).rejects.toMatchObject({ status: 409 });
+    await expect(post('TC-031/return-to-review')).rejects.toMatchObject({
+      status: 409,
+      message: 'TC-031 is in Run 13, so it can’t go back to review.',
+    });
+  });
+
   it('lets a QA engineer edit a draft but not an approved test case', async () => {
     const body = {
       title: 'Send the reminder in Arabic',
