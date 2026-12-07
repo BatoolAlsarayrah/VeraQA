@@ -1,0 +1,118 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router';
+
+import { PageHeader } from '@/components/layout';
+import { Button, EmptyState, Panel, Skeleton } from '@/components/ui';
+import { useCan, useSession } from '@/hooks';
+import { HttpError } from '@/lib';
+
+import { runQuery, runsQuery } from '../api';
+import { matches, type Show, shows } from '../filters';
+import { RunFilters } from './RunFilters';
+import { RunHead } from './RunHead';
+import { RunProgress } from './RunProgress';
+import { RunTable } from './RunTable';
+
+type Props = {
+  projectId: string;
+  number: number;
+};
+
+const isShow = (value: string | null): value is Show =>
+  shows([]).some((option) => option.value === value);
+
+export function RunView({ projectId, number }: Props) {
+  const canTest = useCan('test');
+  const { user } = useSession();
+  const [params, setParams] = useSearchParams();
+  const query = useQuery(runQuery(projectId, number));
+  const runs = useQuery(runsQuery(projectId));
+  const run = query.data;
+  const raw = params.get('result');
+  const show = isShow(raw) ? raw : '';
+  const who = params.get('who') ?? '';
+
+  const pending = useRef<URLSearchParams | null>(null);
+
+  useEffect(() => {
+    pending.current = null;
+  }, [params]);
+
+  function pick(name: 'result' | 'who', value: string) {
+    const next = new URLSearchParams(pending.current ?? params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    pending.current = next;
+    setParams(next, { replace: true });
+  }
+
+  if (!run) {
+    const missing = query.error instanceof HttpError && query.error.status === 404;
+    const label = `Run ${String(number)}`;
+    return (
+      <>
+        <PageHeader title={label} />
+        <Panel>
+          {query.isPending && <Skeleton lines={6} />}
+          {missing && (
+            <EmptyState title={`${label} doesn’t exist`}>
+              Pick another run from Test runs.
+            </EmptyState>
+          )}
+          {query.isError && !missing && (
+            <p className="text-text-2">{`${label} couldn’t load. Check your connection, then try again.`}</p>
+          )}
+        </Panel>
+      </>
+    );
+  }
+
+  const shown = run.entries.filter((entry) => matches(entry, show, who));
+  const active = run.status === 'active';
+
+  return (
+    <div className="flex flex-col gap-5">
+      <RunHead projectId={projectId} run={run} runs={runs.data?.items ?? [run]} />
+      <RunProgress counts={run.counts} />
+      <div className="flex flex-col gap-4">
+        <RunFilters
+          entries={run.entries}
+          show={show}
+          who={who}
+          meId={user.id}
+          onShow={(value) => pick('result', value)}
+          onWho={(value) => pick('who', value)}
+        />
+        {shown.length > 0 ? (
+          <RunTable
+            projectId={projectId}
+            run={run.number}
+            entries={shown}
+            active={active}
+            canTest={canTest}
+          />
+        ) : (
+          <Panel>
+            <EmptyState
+              title={
+                run.entries.length
+                  ? 'No test cases match these filters'
+                  : 'No test cases in this run'
+              }
+              action={
+                run.entries.length > 0 && (
+                  <Button onClick={() => setParams({}, { replace: true })}>Clear filters</Button>
+                )
+              }
+            >
+              {run.entries.length
+                ? 'Try another result or person.'
+                : 'Add approved test cases to it from Test cases.'}
+            </EmptyState>
+          </Panel>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,10 +1,9 @@
 import { type ReactNode, useState } from 'react';
 
 import { Button, Dialog, Field, FormError, Select, useToast } from '@/components/ui';
+import { addToRun } from '@/features/runs';
 import { counted, errorMessage } from '@/lib';
 import type { RunSummary } from '@/types';
-
-import { addToRun } from '../api';
 
 export type Choice = { run: RunSummary; ids: string[] };
 

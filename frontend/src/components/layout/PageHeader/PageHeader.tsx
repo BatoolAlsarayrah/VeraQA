@@ -4,7 +4,7 @@ import { BackButton } from '@/components/ui/BackButton';
 import { cn } from '@/lib';
 
 type Props = {
-  title: string;
+  title: ReactNode;
   eyebrow?: ReactNode;
   lede?: ReactNode;
   actions?: ReactNode;

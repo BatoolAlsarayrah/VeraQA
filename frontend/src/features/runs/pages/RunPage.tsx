@@ -1,11 +1,8 @@
 import { useParams } from 'react-router';
 
-import { PageHeader } from '@/components/layout';
-import { paths } from '@/lib';
+import { RunView } from '../components/RunView';
 
 export function RunPage() {
   const { projectId = '', runId = '' } = useParams();
-  return (
-    <PageHeader title={`Run ${runId}`} back={{ to: paths.runs(projectId), label: 'Test runs' }} />
-  );
+  return <RunView key={runId} projectId={projectId} number={Number(runId)} />;
 }
