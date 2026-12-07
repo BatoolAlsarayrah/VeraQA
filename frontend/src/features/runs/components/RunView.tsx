@@ -9,7 +9,7 @@ import { useCan, useSession } from '@/hooks';
 import { HttpError } from '@/lib';
 
 import { runQuery, runsQuery } from '../api';
-import { matches, type Show, shows } from '../filters';
+import { isShow, matches } from '../filters';
 import { RunFilters } from './RunFilters';
 import { RunHead } from './RunHead';
 import { RunProgress } from './RunProgress';
@@ -19,9 +19,6 @@ type Props = {
   projectId: string;
   number: number;
 };
-
-const isShow = (value: string | null): value is Show =>
-  shows([]).some((option) => option.value === value);
 
 export function RunView({ projectId, number }: Props) {
   const canTest = useCan('test');

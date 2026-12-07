@@ -25,7 +25,7 @@ export function RunFilters({ entries, show, who, meId, onShow, onWho }: Props) {
       <Segmented
         name="show"
         label="Filter by result"
-        options={shows(entries)}
+        options={shows(entries.map((entry) => entry.result))}
         value={show}
         onChange={onShow}
       />

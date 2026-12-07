@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { keys, queryClient, request } from '@/lib';
-import { list, Run, RunSummary } from '@/types';
+import { list, Run, type RunInput, RunSummary } from '@/types';
 
 const runs = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/runs`;
 
@@ -50,5 +50,10 @@ export async function closeRun(projectId: string, number: number) {
     method: 'PATCH',
     body: { status: 'closed' },
   });
+  return saved(projectId, run);
+}
+
+export async function startRun(projectId: string, input: RunInput) {
+  const run = await request(runs(projectId), Run, { method: 'POST', body: input });
   return saved(projectId, run);
 }

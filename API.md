@@ -29,7 +29,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Invitations      | `GET /invitations`                                          | Core  |
 | Invitations      | `POST /invitations/{id}/accept`                             | Core  |
 | Invitations      | `POST /invitations/{id}/decline`                            | Core  |
-| Project settings | `GET /projects/{p}/settings`                                | Later |
+| Project settings | `GET /projects/{p}/settings`                                | Core  |
 | Project settings | `PATCH /projects/{p}/settings`                              | Later |
 | Project settings | `POST /projects/{p}/transfer`                               | Later |
 | Project settings | `DELETE /projects/{p}`                                      | Later |
@@ -356,9 +356,9 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
 
 ### Project settings
 
-#### `GET /projects/{p}/settings` · Later
+#### `GET /projects/{p}/settings` · Core
 
-`manage`. Project settings.
+`manage`. Project settings, and New test run, which offers `environments` as the run's environment.
 
 ```json
 {
@@ -1482,6 +1482,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-07 · New test run:** `GET /projects/{p}/settings` moved to Core, so New test run can offer the project's `environments`. Saving settings stays Later.
 - **2026-12-07 · Test runs:** `PATCH /projects/{p}/runs/{run}` (close a run) and `PATCH /projects/{p}/runs/{run}/entries/{tc}` (reassign a test) moved to Core, for Close run and the Assigned to select on Test runs.
 - **2026-12-04 · Edit test case:** `PATCH /projects/{p}/test-cases/{id}/priority` moved to Core for the Priority field in Edit on Test cases, shown to people with `approve`.
 - **2026-12-04 · Add to run:** `POST /projects/{p}/runs/{run}/entries` was added (Core), so anyone with `test` can add approved test cases to an active run from Test cases. Creating and closing runs stays with `manage`.
