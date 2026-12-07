@@ -63,3 +63,6 @@ export function sentence({ result, steps, blocked, defect }: Sentence) {
   }
   return 'Mark each step to finish this test case.';
 }
+
+export const tally = ({ passed, failed, blocked, notRun }: ResultCounts) =>
+  `${String(passed)} passed, ${String(failed)} failed, ${String(blocked)} blocked and ${String(notRun)} not run.`;

@@ -1,23 +1,50 @@
-import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 
+import { statuses } from '@/components/domain';
 import { PageHeader } from '@/components/layout';
-import { EmptyState, Panel, Skeleton } from '@/components/ui';
+import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
 import { useSession } from '@/hooks';
 import { HttpError, paths } from '@/lib';
+import type { RunTest } from '@/types';
 
 import { runQuery, runTestQuery } from '../api';
+import { Done } from '../components/Done';
 import { TestForm } from '../components/TestForm';
+import { nextTest } from '../next';
 import { runName } from '../words';
 
 export function RunTestPage() {
   const { projectId = '', runId = '', testCaseId = '' } = useParams();
   const number = Number(runId);
   const { user } = useSession();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [done, setDone] = useState<string | null>(null);
   const query = useQuery(runTestQuery(projectId, number, testCaseId));
   const run = useQuery(runQuery(projectId, number));
   const test = query.data;
   const back = { to: paths.run(projectId, runId), label: `Run ${runId}` };
+
+  async function saved(result: RunTest, later: boolean) {
+    const said = `${testCaseId} ${statuses[result.result].label.toLowerCase()}`;
+    if (later) {
+      toast(said);
+      await navigate(back.to);
+      return;
+    }
+    const fresh = await queryClient.fetchQuery(runQuery(projectId, number));
+    const next = nextTest(fresh.entries, user.id, testCaseId);
+    if (next) {
+      toast(`${said}. Next: ${next}`);
+      await navigate(paths.runTest(projectId, runId, next));
+    } else {
+      toast(said);
+      setDone(`${runId}/${testCaseId}`);
+    }
+  }
 
   if (!test) {
     const missing = query.error instanceof HttpError && query.error.status === 404;
@@ -56,12 +83,17 @@ export function RunTestPage() {
         lede={`${runName(test.run)}.${place}${assignee}`}
         back={back}
       />
-      <TestForm
-        key={`${String(number)}-${testCaseId}`}
-        projectId={projectId}
-        test={test}
-        active={run.data ? run.data.status === 'active' : true}
-      />
+      {done === `${runId}/${testCaseId}` && run.data ? (
+        <Done projectId={projectId} run={run.data} />
+      ) : (
+        <TestForm
+          key={`${String(number)}-${testCaseId}`}
+          projectId={projectId}
+          test={test}
+          active={run.data ? run.data.status === 'active' : true}
+          onSaved={saved}
+        />
+      )}
     </div>
   );
 }

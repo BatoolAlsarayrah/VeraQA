@@ -6,9 +6,14 @@ import { Dialog } from '@/components/ui/Dialog';
 
 type Props = {
   dirty: boolean;
+  message?: string;
+  stay?: string;
+  leave?: string;
+  unload?: boolean;
 } & ({ id: string; title?: never } | { id?: never; title: ReactNode });
 
-export function DiscardChanges({ id, title, dirty }: Props) {
+export function DiscardChanges(props: Props) {
+  const { id, title, dirty, message, stay = 'Keep editing', leave, unload = true } = props;
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty &&
@@ -17,11 +22,11 @@ export function DiscardChanges({ id, title, dirty }: Props) {
   );
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || !unload) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [dirty, unload]);
 
   const keep = () => blocker.reset?.();
 
@@ -39,14 +44,14 @@ export function DiscardChanges({ id, title, dirty }: Props) {
       size="sm"
       actions={
         <>
-          <Button onClick={keep}>Keep editing</Button>
-          <Button variant="danger-fill" onClick={() => blocker.proceed?.()}>
-            Discard
+          <Button onClick={keep}>{stay}</Button>
+          <Button variant={leave ? 'primary' : 'danger-fill'} onClick={() => blocker.proceed?.()}>
+            {leave ?? 'Discard'}
           </Button>
         </>
       }
     >
-      <p>Your changes haven’t been saved.</p>
+      <p>{message ?? 'Your changes haven’t been saved.'}</p>
     </Dialog>
   );
 }

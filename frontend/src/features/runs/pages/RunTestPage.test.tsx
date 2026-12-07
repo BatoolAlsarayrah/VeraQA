@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -36,6 +36,13 @@ const mark = async (user: ReturnType<typeof userEvent.setup>, n: number, label: 
 const stepCount = (id: string) =>
   getDb().testCases.find((item) => item.projectId === ECOM && item.id === id)?.steps.length ?? 0;
 const chainState = () => screen.getByRole('list', { name: /^Where TC-\d+ is in the workflow/ });
+const passAll = async (user: ReturnType<typeof userEvent.setup>, id: string) => {
+  for (let n = 1; n <= stepCount(id); n += 1) await mark(user, n, 'Pass');
+};
+const mine = () =>
+  getDb().entries.filter(
+    (item) => item.projectId === ECOM && item.run === 12 && item.assigneeId === 'batool-hani',
+  );
 
 describe('Run a test', () => {
   it('shows the test case, where it is in the run and what to do', async () => {
@@ -57,12 +64,12 @@ describe('Run a test', () => {
     );
   });
 
-  it('passes every step, saves and moves focus to the result', async () => {
+  it('passes every step, saves and opens your next test', async () => {
     const user = userEvent.setup();
-    visit(12, 'TC-032');
+    const router = visit(12, 'TC-032');
     await screen.findByRole('group', { name: 'Result of step 1' });
 
-    for (let n = 1; n <= stepCount('TC-032'); n += 1) await mark(user, n, 'Pass');
+    await passAll(user, 'TC-032');
     expect(within(step(1)).getByRole('button', { name: 'Pass' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -70,15 +77,110 @@ describe('Run a test', () => {
     expect(screen.getByText('Every step passed.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save result' }));
 
-    expect(await screen.findByText('TC-032 passed')).toBeInTheDocument();
+    const toast = await screen.findByText(/^TC-032 passed\. Next: TC-\d+$/);
+    const next = /TC-\d+$/.exec(toast.textContent)?.[0] ?? '';
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /^Result/ })).toHaveFocus();
+      expect(router.state.location.pathname).toBe(`/projects/${ECOM}/runs/12/${next}`);
     });
+    expect(mine().find((item) => item.testCaseId === next)?.result).toBe('not-run');
     expect(entry(12, 'TC-032')?.result).toBe('passed');
     expect(entry(12, 'TC-032')?.recordedBy).toBe('batool-hani');
-    expect(screen.getByText(/^Recorded by Batool Hani · /)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: new RegExp(`^${next} `) }),
+    ).toBeInTheDocument();
+  });
+
+  it('says you’re done when nothing assigned to you is left', async () => {
+    const user = userEvent.setup();
+    for (const item of mine()) {
+      if (item.testCaseId === 'TC-032') continue;
+      item.result = 'passed';
+      item.readyToRunAgain = false;
+    }
+    visit(12, 'TC-032');
+    await screen.findByRole('group', { name: 'Result of step 1' });
+
+    await passAll(user, 'TC-032');
+    await user.click(screen.getByRole('button', { name: 'Save result' }));
+
+    const done = await screen.findByRole('heading', {
+      name: 'You’re done with Run 12 · Sprint 4 regression',
+    });
+    await waitFor(() => expect(done).toHaveFocus());
+    expect(screen.getByText('TC-032 passed')).toBeInTheDocument();
+    expect(screen.getByText(/^Nothing assigned to you is left to run\. Run 12 has /)).toBeVisible();
+    const panel = done.closest('section') ?? document.body;
+    expect(within(panel).getByRole('link', { name: 'Back to Run 12' })).toHaveAttribute(
+      'href',
+      `/projects/${ECOM}/runs/12`,
+    );
+  });
+
+  it('keeps unsaved results as a draft until they’re saved or cleared', async () => {
+    const user = userEvent.setup();
+    visit(12, 'TC-032');
+    await screen.findByRole('group', { name: 'Result of step 1' });
+    expect(screen.queryByText('Unsaved results.')).not.toBeInTheDocument();
+
+    await mark(user, 1, 'Pass');
+    await mark(user, 2, 'Fail');
+    await user.type(screen.getByLabelText('What actually happened?'), 'Still 4.');
+    cleanup();
+
+    visit(12, 'TC-032');
+    expect(await screen.findByText('Unsaved results.')).toBeInTheDocument();
+    expect(within(step(1)).getByRole('button', { name: 'Pass' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByLabelText('What actually happened?')).toHaveValue('Still 4.');
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.queryByText('Unsaved results.')).not.toBeInTheDocument();
+    expect(within(step(1)).getByRole('button', { name: 'Pass' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(localStorage.getItem('veraqa-results')).toBeNull();
+  });
+
+  it('brings back a draft over a saved result, and Clear shows the saved one again', async () => {
+    const user = userEvent.setup();
+    visit(12, 'TC-031');
+    await user.click(await screen.findByRole('button', { name: 'Run again' }));
+    await mark(user, 1, 'Pass');
+    cleanup();
+
+    visit(12, 'TC-031');
+    expect(await screen.findByText('Unsaved results.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByText(/^What actually happened:/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run again' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Result of step 1' })).not.toBeInTheDocument();
+  });
+
+  it('asks before leaving with unsaved results, and keeps them', async () => {
+    const user = userEvent.setup();
+    const router = visit(12, 'TC-032');
+    await screen.findByRole('group', { name: 'Result of step 1' });
+
+    await mark(user, 1, 'Pass');
+    await user.click(screen.getByRole('link', { name: 'Run 12' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave TC-032 without saving?' });
+    expect(
+      within(dialog).getByText('Your step results stay here as an unsaved draft.'),
+    ).toBeVisible();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Keep testing' }));
+    expect(router.state.location.pathname).toBe(`/projects/${ECOM}/runs/12/TC-032`);
+
+    await user.click(screen.getByRole('link', { name: 'Run 12' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave' }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/projects/${ECOM}/runs/12`);
+    });
+    expect(localStorage.getItem('veraqa-results')).toContain('TC-032');
   });
 
   it('asks what happened when a step fails', async () => {
@@ -98,7 +200,7 @@ describe('Run a test', () => {
       'The count stayed at 4 after signing in.',
     );
     await user.click(screen.getByRole('button', { name: 'Save result' }));
-    expect(await screen.findByText('TC-032 failed')).toBeInTheDocument();
+    expect(await screen.findByText(/^TC-032 failed\. Next: TC-\d+$/)).toBeInTheDocument();
     expect(entry(12, 'TC-032')?.steps[1]).toEqual({
       n: 2,
       result: 'failed',

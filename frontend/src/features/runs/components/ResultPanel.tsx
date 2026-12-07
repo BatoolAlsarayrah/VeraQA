@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 
 import { StatusBadge } from '@/components/domain';
 import { Panel } from '@/components/ui';
@@ -10,18 +10,13 @@ type Props = {
   sentence: string;
   note?: string;
   actions?: ReactNode;
-  headingRef?: RefObject<HTMLHeadingElement | null>;
   className?: string;
 };
 
-export function ResultPanel({ result, sentence, note, actions, headingRef, className }: Props) {
+export function ResultPanel({ result, sentence, note, actions, className }: Props) {
   return (
     <Panel className={cn('flex flex-col gap-4', className)}>
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="flex items-center gap-2 text-title text-text outline-none"
-      >
+      <h2 className="flex items-center gap-2 text-title text-text">
         Result <StatusBadge status={result} />
       </h2>
       <p aria-live="polite" className="text-body-sm text-text-2">

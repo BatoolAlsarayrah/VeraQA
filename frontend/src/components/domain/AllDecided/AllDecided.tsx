@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import { cn } from '@/lib';
 
@@ -7,10 +7,12 @@ type Props = {
   children: ReactNode;
   action?: ReactNode;
   slim?: boolean;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
   className?: string;
 };
 
-export function AllDecided({ title, children, action, slim = false, className }: Props) {
+export function AllDecided(props: Props) {
+  const { title, children, action, slim = false, headingRef, className } = props;
   return (
     <section
       aria-labelledby="all-decided"
@@ -61,7 +63,12 @@ export function AllDecided({ title, children, action, slim = false, className }:
         <div>
           <h2
             id="all-decided"
-            className={slim ? 'text-title text-text' : 'text-dialog-title text-text'}
+            ref={headingRef}
+            tabIndex={headingRef ? -1 : undefined}
+            className={cn(
+              'outline-none',
+              slim ? 'text-title text-text' : 'text-dialog-title text-text',
+            )}
           >
             {title}
           </h2>

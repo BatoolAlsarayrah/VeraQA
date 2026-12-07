@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
-import { useNavigate } from 'react-router';
 
-import { ChainStrip, statuses } from '@/components/domain';
-import { FormError, useToast } from '@/components/ui';
+import { ChainStrip, DiscardChanges } from '@/components/domain';
+import { FormError } from '@/components/ui';
 import { defectsQuery } from '@/features/defects';
 import { useApiForm } from '@/hooks';
-import { paths } from '@/lib';
 import { outcome, ResultInput, type RunTest } from '@/types';
 
 import { saveResult } from '../api';
+import { clearDraft, readDraft, saveDraft } from '../draft';
 import { chain } from '../story';
 import { reasons, sentence } from '../words';
+import { DraftNote } from './DraftNote';
 import { ResultActions } from './ResultActions';
 import { ResultPanel } from './ResultPanel';
 import { StepList } from './StepList';
@@ -22,6 +22,7 @@ type Props = {
   projectId: string;
   test: RunTest;
   active: boolean;
+  onSaved: (result: RunTest, later: boolean) => Promise<void>;
 };
 
 const settled = new Set(['closed', 'invalid']);
@@ -44,15 +45,15 @@ function values(test: RunTest, fresh: boolean): ResultInput {
   };
 }
 
-export function TestForm({ projectId, test, active }: Props) {
-  const toast = useToast();
-  const navigate = useNavigate();
-  const heading = useRef<HTMLHeadingElement>(null);
+export function TestForm({ projectId, test, active, onSaved }: Props) {
   const later = useRef(false);
-  const [editing, setEditing] = useState(active && test.result === 'not-run');
-  const [saved, setSaved] = useState(0);
   const { number } = test.run;
   const { id } = test.testCase;
+  const [draft] = useState(() =>
+    active ? readDraft(projectId, number, id, test.testCase.steps.length) : null,
+  );
+  const [restored, setRestored] = useState(draft !== null);
+  const [editing, setEditing] = useState(active && (test.result === 'not-run' || draft !== null));
   const defects = useQuery(defectsQuery(projectId));
   const open = (defects.data?.items ?? [])
     .filter((defect) => !settled.has(defect.status))
@@ -60,23 +61,28 @@ export function TestForm({ projectId, test, active }: Props) {
 
   const { form, onSubmit, error, busy } = useApiForm({
     schema: ResultInput,
-    defaultValues: values(test, false),
+    defaultValues: draft ?? values(test, false),
     submit: (input) => saveResult(projectId, number, id, input),
     onSuccess: async (result) => {
+      clearDraft(projectId, number, id);
       form.reset(values(result, false));
       setEditing(false);
-      toast(`${id} ${statuses[result.result].label.toLowerCase()}`);
-      if (later.current) await navigate(paths.run(projectId, String(number)));
-      else setSaved((count) => count + 1);
+      setRestored(false);
+      await onSaved(result, later.current);
     },
   });
 
-  useEffect(() => {
-    if (saved) heading.current?.focus();
-  }, [saved]);
+  const input = form.watch();
+  const { steps, blocked } = input;
+  const unsaved = editing && steps.some((step) => step.result !== 'not-run');
+  const snapshot = JSON.stringify(input);
 
-  const steps = form.watch('steps');
-  const blocked = form.watch('blocked');
+  useEffect(() => {
+    if (busy || !editing) return;
+    if (unsaved) saveDraft(projectId, number, id, JSON.parse(snapshot) as ResultInput);
+    else clearDraft(projectId, number, id);
+  }, [busy, editing, unsaved, snapshot, projectId, number, id]);
+
   const result = editing ? outcome(steps) : test.result === 'not-run' ? null : test.result;
   const blocking =
     blocked?.defectId != null
@@ -95,6 +101,13 @@ export function TestForm({ projectId, test, active }: Props) {
     setEditing(true);
   }
 
+  function clear() {
+    clearDraft(projectId, number, id);
+    setRestored(false);
+    form.reset(values(test, false));
+    setEditing(active && test.result === 'not-run');
+  }
+
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -103,13 +116,13 @@ export function TestForm({ projectId, test, active }: Props) {
           links={chain(test, { result, step: result === 'passed' ? null : at, defect })}
           className="rounded-panel border border-border bg-surface px-4 py-4 transition-theme tablet:px-6 tablet:py-5"
         />
+        {restored && unsaved && <DraftNote onClear={clear} />}
         <FormError message={error} />
         <div className="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
           <div className="max-desktop:contents desktop:sticky desktop:top-20 desktop:col-start-2 desktop:row-start-1 desktop:flex desktop:flex-col desktop:gap-5">
             <TestSide test={test} editing={editing} />
             <ResultPanel
               className="max-desktop:order-3"
-              headingRef={heading}
               result={result ?? 'not-run'}
               sentence={sentence({
                 result,
@@ -142,6 +155,18 @@ export function TestForm({ projectId, test, active }: Props) {
           </div>
         </div>
       </form>
+      <DiscardChanges
+        title={
+          <>
+            Leave <span className="font-mono">{id}</span> without saving?
+          </>
+        }
+        message="Your step results stay here as an unsaved draft."
+        stay="Keep testing"
+        leave="Leave"
+        unload={false}
+        dirty={unsaved && !busy}
+      />
     </FormProvider>
   );
 }
