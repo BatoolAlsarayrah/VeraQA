@@ -1,4 +1,12 @@
-import type { ResultCounts, RunSummary } from '@/types';
+import { statuses } from '@/components/domain';
+import type {
+  BlockedReason,
+  DefectRef,
+  outcome,
+  ResultCounts,
+  RunSummary,
+  TestResult,
+} from '@/types';
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
@@ -17,3 +25,41 @@ export function onDay(iso: string, now = Date.now()) {
 
 export const total = ({ passed, failed, blocked, notRun }: ResultCounts) =>
   passed + failed + blocked + notRun;
+
+export const reasons: Record<BlockedReason, string> = {
+  'environment-down': 'Environment down',
+  'test-data-missing': 'Test data missing',
+  'blocked-by-defect': 'Blocked by a defect',
+  'depends-on-test': 'Depends on another test',
+  other: 'Other',
+};
+
+export const defectLabel = ({ id, status }: DefectRef) => `${id}, ${statuses[status].label}`;
+
+type Sentence = {
+  result: ReturnType<typeof outcome>;
+  steps: { n: number; result: TestResult }[];
+  blocked: { reason: BlockedReason | ''; defect: DefectRef | null } | null;
+  defect: DefectRef | null;
+};
+
+export function sentence({ result, steps, blocked, defect }: Sentence) {
+  const at = (mark: TestResult) => steps.find((step) => step.result === mark)?.n ?? 1;
+  if (result === 'passed') return 'Every step passed.';
+  if (result === 'failed') {
+    const step = `Step ${String(at('failed'))} failed.`;
+    return defect
+      ? `${step} It’s reported as ${defect.id} (${statuses[defect.status].label}).`
+      : `${step} Report it from that step so the developer can pick it up.`;
+  }
+  if (result === 'blocked') {
+    const where = `Blocked at step ${String(at('blocked'))}`;
+    if (blocked?.defect) {
+      return `${where} by ${blocked.defect.id} (${statuses[blocked.defect.status].label}). You can run it again once that’s fixed.`;
+    }
+    return blocked?.reason
+      ? `${where}: ${reasons[blocked.reason].toLowerCase()}.`
+      : `${where}. Say why it’s blocked.`;
+  }
+  return 'Mark each step to finish this test case.';
+}

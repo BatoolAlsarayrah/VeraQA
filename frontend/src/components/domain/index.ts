@@ -21,5 +21,6 @@ export { stageLabels, StageLine } from './StageLine';
 export { type Stat, StatTiles } from './StatTiles';
 export { type Status, StatusBadge, statuses } from './StatusBadge';
 export { TestDataFields } from './TestDataFields';
+export { TestDataList } from './TestDataList';
 export { TextWithIds } from './TextWithIds';
 export { WhatAiDoes } from './WhatAiDoes';

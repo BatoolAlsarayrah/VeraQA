@@ -989,7 +989,7 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 
 #### `PUT /projects/{p}/runs/{run}/tests/{tc}/result` · Core
 
-`test`. Run a test, Save result.
+`test`. Run a test, Save result and Run again later.
 
 ```json
 {
@@ -1004,14 +1004,14 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 ```
 
 - There's a result for every step. A failed step needs `actual` (what happened instead).
-- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one). The steps after a blocked step are `not-run`.
-- The test's result is `failed` if any step failed, `blocked` if one is blocked, and `passed` only if every step passed.
+- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one), and `other` needs `details`. The steps after a blocked step are `not-run`.
+- The test's result is `failed` if any step failed, `blocked` if one is blocked, and `passed` only if every step passed. Any other mix (some steps still `not-run` and none failed or blocked) isn't finished and is refused.
 
 Response `200`: the Run a test view.
 
 Errors:
 
-- `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
+- `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, `fields["blocked.details"]` when the reason is `other` without details, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
 - `409` for a closed run.
 
 #### `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` · Later
@@ -1036,7 +1036,7 @@ A defect follows a fixed lifecycle:
 
 #### `GET /projects/{p}/defects` · Core
 
-Any member. Defects (the board) and Your defects. Developers (`fix` without `workspace`) only get the defects assigned to them.
+Any member. Defects (the board), Your defects, and Blocked by on Run a test (the defects that aren't closed or invalid). Developers (`fix` without `workspace`) only get the defects assigned to them.
 
 Query, all optional: `status`, `severity`, `assignee` (a person ID or `me`) and `search` (ID or title). Response `200`: `{ "items": [DefectSummary] }`.
 
@@ -1482,6 +1482,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-07 · Run a test:** a blocked result with the reason `other` now needs `details` (`fields["blocked.details"]`), as the Details field says on Run a test.
 - **2026-12-07 · New test run:** `GET /projects/{p}/settings` moved to Core, so New test run can offer the project's `environments`. Saving settings stays Later.
 - **2026-12-07 · Test runs:** `PATCH /projects/{p}/runs/{run}` (close a run) and `PATCH /projects/{p}/runs/{run}/entries/{tc}` (reassign a test) moved to Core, for Close run and the Assigned to select on Test runs.
 - **2026-12-04 · Edit test case:** `PATCH /projects/{p}/test-cases/{id}/priority` moved to Core for the Priority field in Edit on Test cases, shown to people with `approve`.

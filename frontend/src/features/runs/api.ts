@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { keys, queryClient, request } from '@/lib';
-import { list, Run, type RunInput, RunSummary } from '@/types';
+import { list, type ResultInput, Run, type RunInput, RunSummary, RunTest } from '@/types';
 
 const runs = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/runs`;
 
@@ -56,4 +56,28 @@ export async function closeRun(projectId: string, number: number) {
 export async function startRun(projectId: string, input: RunInput) {
   const run = await request(runs(projectId), Run, { method: 'POST', body: input });
   return saved(projectId, run);
+}
+
+const test = (projectId: string, number: number, testCaseId: string) =>
+  `${runs(projectId)}/${String(number)}/tests/${encodeURIComponent(testCaseId)}`;
+
+export const runTestQuery = (projectId: string, number: number, testCaseId: string) =>
+  queryOptions({
+    queryKey: [...keys.project(projectId), 'runs', number, testCaseId],
+    queryFn: () => request(test(projectId, number, testCaseId), RunTest),
+  });
+
+export async function saveResult(
+  projectId: string,
+  number: number,
+  testCaseId: string,
+  input: ResultInput,
+) {
+  const result = await request(`${test(projectId, number, testCaseId)}/result`, RunTest, {
+    method: 'PUT',
+    body: input,
+  });
+  queryClient.setQueryData(runTestQuery(projectId, number, testCaseId).queryKey, result);
+  await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
+  return result;
 }
