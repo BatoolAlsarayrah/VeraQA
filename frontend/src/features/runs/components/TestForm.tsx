@@ -120,7 +120,7 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
         <FormError message={error} />
         <div className="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
           <div className="max-desktop:contents desktop:sticky desktop:top-20 desktop:col-start-2 desktop:row-start-1 desktop:flex desktop:flex-col desktop:gap-5">
-            <TestSide test={test} editing={editing} />
+            <TestSide projectId={projectId} test={test} editing={editing} active={active} />
             <ResultPanel
               className="max-desktop:order-3"
               result={result ?? 'not-run'}

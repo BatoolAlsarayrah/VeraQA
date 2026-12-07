@@ -4,12 +4,16 @@ import { TestDataList } from '@/components/domain';
 import { Field, Panel, Select } from '@/components/ui';
 import type { ResultInput, RunTest } from '@/types';
 
+import { Evidence } from './Evidence';
+
 type Props = {
+  projectId: string;
   test: RunTest;
   editing: boolean;
+  active: boolean;
 };
 
-export function TestSide({ test, editing }: Props) {
+export function TestSide({ projectId, test, editing, active }: Props) {
   const { register, formState } = useFormContext<ResultInput>();
   const { precondition, testData } = test.testCase;
   const environments = test.environments.includes(test.run.environment)
@@ -32,6 +36,7 @@ export function TestSide({ test, editing }: Props) {
           <p className="text-body text-text-2">{test.environment ?? test.run.environment}</p>
         </section>
       )}
+      <Evidence projectId={projectId} test={test} active={active} />
       {precondition && (
         <section className="flex flex-col gap-1">
           <h3 className="text-body-strong text-text">Precondition</h3>

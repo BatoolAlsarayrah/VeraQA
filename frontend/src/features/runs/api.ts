@@ -1,7 +1,15 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { keys, queryClient, request } from '@/lib';
-import { list, type ResultInput, Run, type RunInput, RunSummary, RunTest } from '@/types';
+import { keys, none, queryClient, request } from '@/lib';
+import {
+  Attachment,
+  list,
+  type ResultInput,
+  Run,
+  type RunInput,
+  RunSummary,
+  RunTest,
+} from '@/types';
 
 const runs = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/runs`;
 
@@ -80,4 +88,45 @@ export async function saveResult(
   queryClient.setQueryData(runTestQuery(projectId, number, testCaseId).queryKey, result);
   await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
   return result;
+}
+
+function setEvidence(
+  projectId: string,
+  number: number,
+  testCaseId: string,
+  change: (evidence: Attachment[]) => Attachment[],
+) {
+  queryClient.setQueryData(runTestQuery(projectId, number, testCaseId).queryKey, (test) =>
+    test ? { ...test, evidence: change(test.evidence) } : test,
+  );
+}
+
+export async function attachEvidence(
+  projectId: string,
+  number: number,
+  testCaseId: string,
+  file: File,
+) {
+  const form = new FormData();
+  form.append('file', file);
+  const attachment = await request(`${test(projectId, number, testCaseId)}/evidence`, Attachment, {
+    method: 'POST',
+    form,
+  });
+  setEvidence(projectId, number, testCaseId, (evidence) => [...evidence, attachment]);
+  return attachment;
+}
+
+export async function removeEvidence(
+  projectId: string,
+  number: number,
+  testCaseId: string,
+  id: string,
+) {
+  await request(`${test(projectId, number, testCaseId)}/evidence/${encodeURIComponent(id)}`, none, {
+    method: 'DELETE',
+  });
+  setEvidence(projectId, number, testCaseId, (evidence) =>
+    evidence.filter((item) => item.id !== id),
+  );
 }

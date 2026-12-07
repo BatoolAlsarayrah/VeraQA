@@ -82,6 +82,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Runs             | `PATCH /projects/{p}/runs/{run}`                            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Core  |
 | Runs             | `POST /projects/{p}/runs/{run}/tests/{tc}/evidence`         | Later |
+| Runs             | `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}`  | Later |
 | Defects          | `GET /projects/{p}/defects`                                 | Core  |
 | Defects          | `GET /projects/{p}/defects/{id}`                            | Core  |
 | Defects          | `POST /projects/{p}/defects`                                | Core  |
@@ -977,7 +978,9 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
     { "n": 3, "result": "failed", "actual": "The account stayed active after the 5th attempt." }
   ],
   "blocked": null,
-  "evidence": [{ "id": "…", "name": "TC-031-step-3.png", "size": 253952, "type": "image/png" }],
+  "evidence": [
+    { "id": "…", "name": "TC-031-step-3.png", "size": 253952, "type": "image/png", "url": "…" }
+  ],
   "defect": { "id": "BUG-007", "title": "…", "status": "fixed" },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
   "recordedBy": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
@@ -985,7 +988,7 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 }
 ```
 
-`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from.
+`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from. Each `evidence` item's `url` is where the image can be loaded for its thumbnail, or `null` when it can't be shown; Run a test then shows the file type instead.
 
 #### `PUT /projects/{p}/runs/{run}/tests/{tc}/result` · Core
 
@@ -1016,7 +1019,11 @@ Errors:
 
 #### `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` · Later
 
-`test`. Run a test, Evidence. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment (`{ "id", "name", "size", "type" }`). Errors: `422 validation` with `fields.file`, and `409` for a closed run.
+`test`. Run a test, Evidence. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment (`{ "id", "name", "size", "type", "url" }`). Errors: `422 validation` with `fields.file`, and `409` for a closed run.
+
+#### `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` · Later
+
+`test`. Run a test, Evidence, Remove. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
 
 ### Defects
 
@@ -1482,6 +1489,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.
 - **2026-12-07 · Run a test:** a blocked result with the reason `other` now needs `details` (`fields["blocked.details"]`), as the Details field says on Run a test.
 - **2026-12-07 · New test run:** `GET /projects/{p}/settings` moved to Core, so New test run can offer the project's `environments`. Saving settings stays Later.
 - **2026-12-07 · Test runs:** `PATCH /projects/{p}/runs/{run}` (close a run) and `PATCH /projects/{p}/runs/{run}/entries/{tc}` (reassign a test) moved to Core, for Close run and the Assigned to select on Test runs.

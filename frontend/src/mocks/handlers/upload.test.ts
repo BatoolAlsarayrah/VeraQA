@@ -2,7 +2,7 @@
 // jsdom swaps in its own FormData and File, which Node's fetch can't send, so uploads are tested in Node.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { request } from '@/lib';
+import { none, request } from '@/lib';
 import { Attachment, Job, JobStart, list, RequirementSummary, RunTest } from '@/types';
 
 import { getDb } from '../db';
@@ -82,6 +82,38 @@ describe('evidence', () => {
     expect(attachment).toMatchObject({ name: 'TC-047-step-2.png', size: 2048, type: 'image/png' });
     const test = await request('/projects/e-commerce-portal-v2/runs/12/tests/TC-047', RunTest);
     expect(test.evidence.map((entry) => entry.name)).toEqual(['TC-047-step-2.png']);
+  });
+
+  it('gives each screenshot a URL for its thumbnail', async () => {
+    const attachment = await attach('TC-047-step-1.jpg', 512, 'image/jpeg');
+    expect(attachment.url).toEqual(expect.any(String));
+  });
+
+  it('removes a screenshot from the test', async () => {
+    const attachment = await attach('TC-047-step-2.png', 2048, 'image/png');
+
+    await request(`${path}/${attachment.id}`, none, { method: 'DELETE' });
+    const test = await request('/projects/e-commerce-portal-v2/runs/12/tests/TC-047', RunTest);
+    expect(test.evidence).toEqual([]);
+    await expect(
+      request(`${path}/${attachment.id}`, none, { method: 'DELETE' }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('keeps a closed run’s evidence as it is', async () => {
+    const closed = '/projects/e-commerce-portal-v2/runs/11/tests/TC-001/evidence';
+    getDb()
+      .entries.find((item) => item.run === 11 && item.testCaseId === 'TC-001')
+      ?.evidence.push({
+        id: 'ev-old',
+        name: 'old.png',
+        size: 10,
+        type: 'image/png',
+        url: null,
+      });
+    await expect(request(`${closed}/ev-old`, none, { method: 'DELETE' })).rejects.toMatchObject({
+      status: 409,
+    });
   });
 
   it('takes PNG or JPG images only', async () => {

@@ -403,8 +403,20 @@ export const runHandlers = [
       name: file.name,
       size: file.size,
       type: file.type || 'image/png',
+      url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
     };
     entry.evidence.push(attachment);
     return created(attachment);
+  }),
+
+  api.delete(`${BASE}/:run/tests/:testCaseId/evidence/:evidenceId`, (context) => {
+    const { run, entry } = loadEntry(context, 'test');
+    active(run);
+    const id = context.params.evidenceId ?? '';
+    const attachment = found(
+      entry.evidence.find((item) => item.id === id),
+      'That screenshot',
+    );
+    entry.evidence = entry.evidence.filter((item) => item !== attachment);
   }),
 ];

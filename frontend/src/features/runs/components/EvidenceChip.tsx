@@ -1,0 +1,64 @@
+import { Button } from '@/components/ui';
+import { fileSize } from '@/lib';
+import type { Attachment } from '@/types';
+
+type Props = {
+  file: Attachment;
+  busy: boolean;
+  onRemove?: () => void;
+};
+
+const kind = (type: string) => (type === 'image/jpeg' ? 'JPG' : 'PNG');
+
+export function EvidenceChip({ file, busy, onRemove }: Props) {
+  return (
+    <li
+      aria-busy={busy || undefined}
+      className="flex min-h-10 min-w-0 animate-settle items-center gap-2.5 rounded-control border border-border-2 bg-surface py-1.5 pr-1.5 pl-2 transition-theme"
+    >
+      {file.url ? (
+        <img
+          src={file.url}
+          alt=""
+          className="h-7 w-10 shrink-0 animate-fade-in rounded-sm bg-subtle object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="grid h-6 w-9 shrink-0 place-items-center rounded-sm bg-neutral-bg text-caption font-bold text-text-2"
+        >
+          {kind(file.type)}
+        </span>
+      )}
+      {file.url ? (
+        <a
+          href={file.url}
+          target="_blank"
+          rel="noreferrer"
+          title={file.name}
+          className="min-w-0 flex-1 truncate text-body-sm font-medium text-text no-underline hover:underline"
+        >
+          {file.name}
+        </a>
+      ) : (
+        <span
+          title={file.name}
+          className="min-w-0 flex-1 truncate text-body-sm font-medium text-text"
+        >
+          {file.name}
+        </span>
+      )}
+      <span className="shrink-0 text-caption text-text-3 tabular-nums">{fileSize(file.size)}</span>
+      {onRemove && (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="x"
+          aria-label={`Remove ${file.name}`}
+          disabled={busy}
+          onClick={onRemove}
+        />
+      )}
+    </li>
+  );
+}

@@ -153,7 +153,13 @@ export function runs(t: Clock, cases: TestCaseRecord[]) {
         step: 3,
         actual: 'The account stayed active after the 5th attempt and locked after the 6th.',
         evidence: [
-          { id: 'ev-tc031-r12', name: 'TC-031-step-3.png', size: 253_952, type: 'image/png' },
+          {
+            id: 'ev-tc031-r12',
+            name: 'TC-031-step-3.png',
+            size: 253_952,
+            type: 'image/png',
+            url: null,
+          },
         ],
       },
     ],
