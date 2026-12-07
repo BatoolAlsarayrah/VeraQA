@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 
 import { Button, Dialog, Field, FormError, Select, useToast } from '@/components/ui';
-import { addToRun } from '@/features/runs';
+import { addToRun, runName } from '@/features/runs';
 import { counted, errorMessage } from '@/lib';
 import type { RunSummary } from '@/types';
 
@@ -15,8 +15,6 @@ type Props = {
   open: boolean;
   onClose: () => void;
 };
-
-const runName = ({ number, name }: RunSummary) => `Run ${String(number)} · ${name}`;
 
 export function AddToRun({ projectId, title, choices, single, open, onClose }: Props) {
   const toast = useToast();

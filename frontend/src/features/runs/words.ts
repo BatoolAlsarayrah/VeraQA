@@ -1,4 +1,4 @@
-import type { RunSummary } from '@/types';
+import type { ResultCounts, RunSummary } from '@/types';
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
@@ -14,3 +14,6 @@ export function onDay(iso: string, now = Date.now()) {
   if (at.toDateString() === yesterday.toDateString()) return 'yesterday';
   return day.format(at);
 }
+
+export const total = ({ passed, failed, blocked, notRun }: ResultCounts) =>
+  passed + failed + blocked + notRun;

@@ -4,17 +4,18 @@ import { useParams } from 'react-router';
 import { PageHeader } from '@/components/layout';
 import { EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
 import { useCan } from '@/hooks';
-import { paths } from '@/lib';
+import { currentRun, paths } from '@/lib';
 
 import { runsQuery } from '../api';
 import { RunView } from '../components/RunView';
+import { total } from '../words';
 
 export function RunsPage() {
   const { projectId = '' } = useParams();
   const canManage = useCan('manage');
   const query = useQuery(runsQuery(projectId));
   const runs = query.data?.items ?? [];
-  const current = runs.find((run) => run.status === 'active') ?? runs[0];
+  const current = currentRun(runs, ({ counts }) => total(counts)) ?? runs[0];
 
   if (current)
     return <RunView key={current.number} projectId={projectId} number={current.number} />;

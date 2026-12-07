@@ -32,14 +32,25 @@ const shows = (run: number, count: number) =>
   });
 
 describe('Test runs', () => {
-  it('opens the newest active run, with its counts and every test', async () => {
+  it('opens the current run: the active one with the most tests', async () => {
+    visit(`/projects/${ECOM}/runs`);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Run 12 · Sprint 4 regression' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^34 approved test cases on Staging, Chrome 130\./),
+    ).toBeInTheDocument();
+    await shows(12, 34);
+  });
+
+  it('opens the newest run when none is active', async () => {
+    for (const run of getDb().runs) if (run.projectId === ECOM) run.status = 'closed';
     visit(`/projects/${ECOM}/runs`);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Run 13 · Sprint 4 retest' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^3 approved test cases on Staging, Chrome 130\./)).toBeInTheDocument();
-    await shows(13, 3);
     expect(
       screen.getByRole('img', { name: '0 passed, 0 failed, 0 blocked, 3 not run' }),
     ).toBeVisible();

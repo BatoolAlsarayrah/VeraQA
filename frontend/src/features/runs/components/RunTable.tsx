@@ -1,4 +1,4 @@
-import type { RunEntry } from '@/types';
+import type { Person, RunEntry } from '@/types';
 
 import { RunRow } from './RunRow';
 
@@ -8,9 +8,10 @@ type Props = {
   entries: RunEntry[];
   active: boolean;
   canTest: boolean;
+  people?: Person[];
 };
 
-export function RunTable({ projectId, run, entries, active, canTest }: Props) {
+export function RunTable({ projectId, run, entries, active, canTest, people }: Props) {
   return (
     <section
       aria-label={`Tests in Run ${String(run)}`}
@@ -18,7 +19,7 @@ export function RunTable({ projectId, run, entries, active, canTest }: Props) {
     >
       <div
         aria-hidden="true"
-        className="hidden grid-cols-[minmax(0,1fr)_5.5rem_9.5rem_11rem_7.5rem] gap-x-4 px-6 py-2.5 text-caption font-semibold text-text @min-[46rem]:grid"
+        className="hidden grid-cols-[minmax(0,1fr)_5.5rem_11rem_11rem_7.5rem] gap-x-4 px-6 py-2.5 text-caption font-semibold text-text @min-[46rem]:grid"
       >
         <span>Test case</span>
         <span>Scenario</span>
@@ -34,6 +35,7 @@ export function RunTable({ projectId, run, entries, active, canTest }: Props) {
             entry={entry}
             active={active}
             canTest={canTest}
+            people={people}
           />
         ))}
       </ul>

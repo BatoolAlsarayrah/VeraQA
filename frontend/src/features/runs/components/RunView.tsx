@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { Button, EmptyState, Panel, Skeleton } from '@/components/ui';
+import { membersQuery } from '@/features/members';
 import { useCan, useSession } from '@/hooks';
 import { HttpError } from '@/lib';
 
@@ -24,10 +25,12 @@ const isShow = (value: string | null): value is Show =>
 
 export function RunView({ projectId, number }: Props) {
   const canTest = useCan('test');
+  const canManage = useCan('manage');
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
   const query = useQuery(runQuery(projectId, number));
   const runs = useQuery(runsQuery(projectId));
+  const members = useQuery({ ...membersQuery(projectId), enabled: canManage });
   const run = query.data;
   const raw = params.get('result');
   const show = isShow(raw) ? raw : '';
@@ -70,6 +73,12 @@ export function RunView({ projectId, number }: Props) {
 
   const shown = run.entries.filter((entry) => matches(entry, show, who));
   const active = run.status === 'active';
+  const people =
+    canManage && active && members.data
+      ? members.data
+          .filter((member) => member.capabilities.includes('test'))
+          .map(({ id, name }) => ({ id, name }))
+      : undefined;
 
   return (
     <div className="flex flex-col gap-5">
@@ -91,6 +100,7 @@ export function RunView({ projectId, number }: Props) {
             entries={shown}
             active={active}
             canTest={canTest}
+            people={people}
           />
         ) : (
           <Panel>

@@ -79,8 +79,8 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Runs             | `POST /projects/{p}/runs/{run}/entries`                     | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}/tests/{tc}`                   | Core  |
 | Runs             | `PUT /projects/{p}/runs/{run}/tests/{tc}/result`            | Core  |
-| Runs             | `PATCH /projects/{p}/runs/{run}`                            | Later |
-| Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Later |
+| Runs             | `PATCH /projects/{p}/runs/{run}`                            | Core  |
+| Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Core  |
 | Runs             | `POST /projects/{p}/runs/{run}/tests/{tc}/evidence`         | Later |
 | Defects          | `GET /projects/{p}/defects`                                 | Core  |
 | Defects          | `GET /projects/{p}/defects/{id}`                            | Core  |
@@ -888,7 +888,7 @@ A run is a set of approved test cases run by hand in one environment, named like
 
 #### `GET /projects/{p}/runs` · Core
 
-`workspace`. Test runs. Response `200`: `{ "items": [RunSummary] }`, newest first.
+`workspace`. Test runs. Response `200`: `{ "items": [RunSummary] }`, newest first. Test runs opens the current run, the same one the dashboard shows: the active run with the most tests (the newest one on a tie). With no active run, it opens the newest run.
 
 ```json
 {
@@ -952,13 +952,13 @@ Errors: `422 validation` with `fields["entries.0.testCaseId"]` for a test case t
 
 Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0"]` for a test case that isn't approved or is already in the run, or `fields.assigneeId` for someone who can't run tests.
 
-#### `PATCH /projects/{p}/runs/{run}` · Later
+#### `PATCH /projects/{p}/runs/{run}` · Core
 
-`manage`. Close a run: request `{ "status": "closed" }`. Response `200`: the run. Errors: `409` when it's already closed.
+`manage`. Test runs, Close run. Close a run: request `{ "status": "closed" }`. Response `200`: the run. Errors: `409` when it's already closed.
 
-#### `PATCH /projects/{p}/runs/{run}/entries/{tc}` · Later
+#### `PATCH /projects/{p}/runs/{run}/entries/{tc}` · Core
 
-`manage`. Reassign one test: request `{ "assigneeId": "batool-hani" }` (or `null`). Response `200`: the run. Errors: `409` for a closed run, `422` for someone who can't run tests.
+`manage`. Test runs, the Assigned to select on each test of an active run. Reassign one test: request `{ "assigneeId": "batool-hani" }` (or `null`). Response `200`: the run. Errors: `409` for a closed run, `422` for someone who can't run tests.
 
 #### `GET /projects/{p}/runs/{run}/tests/{tc}` · Core
 
@@ -1482,6 +1482,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-07 · Test runs:** `PATCH /projects/{p}/runs/{run}` (close a run) and `PATCH /projects/{p}/runs/{run}/entries/{tc}` (reassign a test) moved to Core, for Close run and the Assigned to select on Test runs.
 - **2026-12-04 · Edit test case:** `PATCH /projects/{p}/test-cases/{id}/priority` moved to Core for the Priority field in Edit on Test cases, shown to people with `approve`.
 - **2026-12-04 · Add to run:** `POST /projects/{p}/runs/{run}/entries` was added (Core), so anyone with `test` can add approved test cases to an active run from Test cases. Creating and closing runs stays with `manage`.
 - **2026-12-04 · Run history:** each entry in a test case's `runs` carries `ranBy` (`{ "id", "name" }`, or `null` while it isn't run yet), for the name in Run history on Test cases.

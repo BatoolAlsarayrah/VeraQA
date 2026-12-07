@@ -8,6 +8,7 @@ import { counted, paths } from '@/lib';
 import type { Run, RunSummary } from '@/types';
 
 import { onDay, runName } from '../words';
+import { CloseRun } from './CloseRun';
 
 type Props = {
   projectId: string;
@@ -32,6 +33,7 @@ export function RunHead({ projectId, run, runs }: Props) {
       lede={`${counted(entries.length, 'approved test case')} on ${environment}. ${closedAt ? `${started}, closed ${onDay(closedAt)}.` : `${started}.`}`}
       actions={
         <>
+          {canManage && run.status === 'active' && <CloseRun projectId={projectId} run={run} />}
           {canManage && (
             <LinkButton variant="primary" to={paths.newRun(projectId)}>
               New test run

@@ -22,7 +22,33 @@ export async function addToRun(projectId: string, number: number, testCaseIds: s
     method: 'POST',
     body: { testCaseIds },
   });
-  queryClient.setQueryData(runQuery(projectId, number).queryKey, run);
+  return saved(projectId, run);
+}
+
+async function saved(projectId: string, run: Run) {
+  queryClient.setQueryData(runQuery(projectId, run.number).queryKey, run);
   await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
   return run;
+}
+
+export async function reassign(
+  projectId: string,
+  number: number,
+  testCaseId: string,
+  assigneeId: string | null,
+) {
+  const run = await request(
+    `${runs(projectId)}/${String(number)}/entries/${encodeURIComponent(testCaseId)}`,
+    Run,
+    { method: 'PATCH', body: { assigneeId } },
+  );
+  return saved(projectId, run);
+}
+
+export async function closeRun(projectId: string, number: number) {
+  const run = await request(`${runs(projectId)}/${String(number)}`, Run, {
+    method: 'PATCH',
+    body: { status: 'closed' },
+  });
+  return saved(projectId, run);
 }
