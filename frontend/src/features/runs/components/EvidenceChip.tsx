@@ -4,18 +4,14 @@ import type { Attachment } from '@/types';
 
 type Props = {
   file: Attachment;
-  busy: boolean;
   onRemove?: () => void;
 };
 
 const kind = (type: string) => (type === 'image/jpeg' ? 'JPG' : 'PNG');
 
-export function EvidenceChip({ file, busy, onRemove }: Props) {
+export function EvidenceChip({ file, onRemove }: Props) {
   return (
-    <li
-      aria-busy={busy || undefined}
-      className="flex min-h-10 min-w-0 animate-settle items-center gap-2.5 rounded-control border border-border-2 bg-surface py-1.5 pr-1.5 pl-2 transition-theme"
-    >
+    <li className="flex min-h-10 min-w-0 animate-settle items-center gap-2.5 rounded-control border border-border-2 bg-surface py-1.5 pr-1.5 pl-2 transition-theme">
       {file.url ? (
         <img
           src={file.url}
@@ -55,7 +51,6 @@ export function EvidenceChip({ file, busy, onRemove }: Props) {
           variant="ghost"
           icon="x"
           aria-label={`Remove ${file.name}`}
-          disabled={busy}
           onClick={onRemove}
         />
       )}

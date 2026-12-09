@@ -66,3 +66,13 @@ export function sentence({ result, steps, blocked, defect }: Sentence) {
 
 export const tally = ({ passed, failed, blocked, notRun }: ResultCounts) =>
   `${String(passed)} passed, ${String(failed)} failed, ${String(blocked)} blocked and ${String(notRun)} not run.`;
+
+export function firstSentence(text: string, max = 100) {
+  const sentence = (/^.*?[.!?](?=\s|$)/.exec(text.trim())?.[0] ?? text.trim()).replace(
+    /[.!?]$/,
+    '',
+  );
+  return sentence.length > max ? `${sentence.slice(0, max - 1).trimEnd()}…` : sentence;
+}
+
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

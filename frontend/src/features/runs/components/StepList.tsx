@@ -10,9 +10,12 @@ type Props = {
   editing: boolean;
   defects: DefectRef[];
   blockedNote?: string;
+  reported: boolean;
+  onReport?: ((n: number, kind: 'failed' | 'blocked') => void) | undefined;
 };
 
-export function StepList({ steps, editing, defects, blockedNote }: Props) {
+export function StepList(props: Props) {
+  const { steps, editing, defects, blockedNote, reported, onReport } = props;
   const { watch, setValue, getValues, formState } = useFormContext<ResultInput>();
   const results = watch('steps');
   const blockedAt = results.find((step) => step.result === 'blocked')?.n ?? null;
@@ -61,10 +64,14 @@ export function StepList({ steps, editing, defects, blockedNote }: Props) {
               editing={editing}
               last={index === steps.length - 1}
               onPick={(verdict) => pick(index, verdict)}
+              onReport={onReport && !reported ? () => onReport(step.n, 'failed') : undefined}
             >
               {result === 'blocked' &&
                 (editing ? (
-                  <BlockedForm defects={defects} />
+                  <BlockedForm
+                    defects={defects}
+                    onReport={onReport && (() => onReport(step.n, 'blocked'))}
+                  />
                 ) : (
                   blockedNote && <p className="text-body-sm text-text">{blockedNote}</p>
                 ))}

@@ -28,6 +28,31 @@ function renderToast(undo?: () => void) {
   fireEvent.click(screen.getByRole('button', { name: 'Move' }));
 }
 
+function Closing({ onClose }: { onClose: () => void }) {
+  const toast = useToast();
+  return (
+    <>
+      <button type="button" onClick={() => toast('a.png removed', { undo: () => {}, onClose })}>
+        Remove
+      </button>
+      <button type="button" onClick={() => toast('Screenshot attached')}>
+        Attach
+      </button>
+    </>
+  );
+}
+
+function renderClosing() {
+  const onClose = vi.fn();
+  render(
+    <ToastProvider>
+      <Closing onClose={onClose} />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+  return onClose;
+}
+
 describe('Toast', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -70,5 +95,30 @@ describe('Toast', () => {
   it('needs a provider', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Trigger />)).toThrow('useToast needs a ToastProvider above it');
+  });
+
+  it('closes when it times out, not before', () => {
+    const onClose = renderClosing();
+
+    wait(5999);
+    expect(onClose).not.toHaveBeenCalled();
+    wait(1);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes when another toast replaces it', () => {
+    const onClose = renderClosing();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toHaveTextContent('Screenshot attached');
+  });
+
+  it('doesn’t close after Undo', () => {
+    const onClose = renderClosing();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    wait(7000);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

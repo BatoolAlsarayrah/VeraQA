@@ -2,9 +2,9 @@ import { useId, useRef, useState } from 'react';
 
 import { Button, useToast } from '@/components/ui';
 import { errorMessage, HttpError } from '@/lib';
-import { EvidenceFile, type RunTest } from '@/types';
+import { type Attachment, EvidenceFile, type RunTest } from '@/types';
 
-import { attachEvidence, removeEvidence } from '../api';
+import { attachEvidence, removeLater } from '../api';
 import { EvidenceChip } from './EvidenceChip';
 
 type Props = {
@@ -16,9 +16,9 @@ type Props = {
 export function Evidence({ projectId, test, active }: Props) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const errorId = useId();
   const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { number } = test.run;
   const { id } = test.testCase;
@@ -45,32 +45,32 @@ export function Evidence({ projectId, test, active }: Props) {
     }
   }
 
-  async function remove(evidenceId: string, name: string) {
+  function remove(file: Attachment) {
     setError(null);
-    setRemoving(evidenceId);
-    try {
-      await removeEvidence(projectId, number, id, evidenceId);
-      toast(`${name} removed`);
-    } catch (failure) {
-      setError(errorMessage(failure));
-    } finally {
-      setRemoving(null);
-    }
+    const pending = removeLater(projectId, number, id, file);
+    heading.current?.focus();
+    toast(`${file.name} removed`, {
+      undo: pending.undo,
+      onClose: () => {
+        pending.send().catch((failure: unknown) => setError(errorMessage(failure)));
+      },
+    });
   }
 
   if (!active && test.evidence.length === 0) return null;
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-body-strong text-text">Evidence</h3>
+      <h3 ref={heading} tabIndex={-1} className="text-body-strong text-text outline-none">
+        Evidence
+      </h3>
       {test.evidence.length > 0 && (
         <ul aria-label={`Evidence for ${id}`} className="flex flex-col gap-2">
           {test.evidence.map((file) => (
             <EvidenceChip
               key={file.id}
               file={file}
-              busy={removing === file.id}
-              onRemove={active ? () => void remove(file.id, file.name) : undefined}
+              onRemove={active ? () => remove(file) : undefined}
             />
           ))}
         </ul>

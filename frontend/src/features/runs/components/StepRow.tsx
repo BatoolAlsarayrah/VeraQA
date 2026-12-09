@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { StatusBadge } from '@/components/domain';
-import { Field, Textarea } from '@/components/ui';
+import { Button, Field, Textarea } from '@/components/ui';
 import { cn } from '@/lib';
 import type { ResultInput, Step, TestResult } from '@/types';
 
@@ -17,6 +17,7 @@ type Props = {
   editing: boolean;
   last: boolean;
   onPick: (result: Exclude<TestResult, 'not-run'>) => void;
+  onReport?: (() => void) | undefined;
   children?: ReactNode;
 };
 
@@ -35,7 +36,8 @@ const rails: Record<TestResult, string> = {
 };
 
 export function StepRow(props: Props) {
-  const { step, index, result, actual, blockedAt, editing, last, onPick, children } = props;
+  const { step, index, result, actual, blockedAt, editing, last, onPick, onReport, children } =
+    props;
   const { register, formState } = useFormContext<ResultInput>();
   const skipped = blockedAt !== null && step.n > blockedAt;
   const error = formState.errors.steps?.[index]?.actual?.message;
@@ -90,6 +92,11 @@ export function StepRow(props: Props) {
           <p className="text-body-sm text-text">
             <span className="font-semibold">What actually happened:</span> {actual}
           </p>
+        )}
+        {result === 'failed' && onReport && (
+          <Button size="sm" variant="primary" onClick={onReport} className="self-start">
+            Report defect
+          </Button>
         )}
         {children}
       </div>

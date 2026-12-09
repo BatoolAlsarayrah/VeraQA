@@ -1,3 +1,3 @@
-export { defectsQuery } from './api';
+export { defectsQuery, reportDefect } from './api';
 export { DefectPage } from './pages/DefectPage';
 export { DefectsPage } from './pages/DefectsPage';

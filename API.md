@@ -1023,7 +1023,7 @@ Errors:
 
 #### `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` · Later
 
-`test`. Run a test, Evidence, Remove. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
+`test`. Run a test, Evidence, Remove. The app sends it once the "removed" toast closes without Undo (about 6 seconds), or when the page is closed, with `keepalive`. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
 
 ### Defects
 
@@ -1118,7 +1118,7 @@ Errors: `404` for a defect that doesn't exist, or that a developer isn't assigne
 
 #### `POST /projects/{p}/defects` · Core
 
-`test`. Run a test, Report defect.
+`test`. Run a test, Report defect: from a failed step, or "Or report a new defect" under a blocked step. Run a test sends `steps` as the actions up to the step it was reported from, and `source.step` as that step.
 
 ```json
 {

@@ -3,16 +3,19 @@ import { useEffect, useRef, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 
 import { ChainStrip, DiscardChanges } from '@/components/domain';
-import { FormError } from '@/components/ui';
+import { FormError, useToast } from '@/components/ui';
 import { defectsQuery } from '@/features/defects';
 import { useApiForm } from '@/hooks';
-import { outcome, ResultInput, type RunTest } from '@/types';
+import { type Defect, outcome, ResultInput, type RunTest } from '@/types';
 
 import { saveResult } from '../api';
 import { clearDraft, readDraft, saveDraft } from '../draft';
+import type { Source } from '../report';
 import { chain } from '../story';
+import { values } from '../values';
 import { reasons, sentence } from '../words';
 import { DraftNote } from './DraftNote';
+import { ReportDefect } from './ReportDefect';
 import { ResultActions } from './ResultActions';
 import { ResultPanel } from './ResultPanel';
 import { StepList } from './StepList';
@@ -27,26 +30,10 @@ type Props = {
 
 const settled = new Set(['closed', 'invalid']);
 
-function values(test: RunTest, fresh: boolean): ResultInput {
-  const recorded = !fresh && test.steps.length > 0;
-  return {
-    environment: test.environment ?? test.run.environment,
-    steps: recorded
-      ? test.steps
-      : test.testCase.steps.map((step) => ({ n: step.n, result: 'not-run', actual: null })),
-    blocked:
-      recorded && test.blocked
-        ? {
-            reason: test.blocked.reason,
-            details: test.blocked.details,
-            defectId: test.blocked.defect?.id ?? null,
-          }
-        : null,
-  };
-}
-
 export function TestForm({ projectId, test, active, onSaved }: Props) {
+  const toast = useToast();
   const later = useRef(false);
+  const [report, setReport] = useState<Source | null>(null);
   const { number } = test.run;
   const { id } = test.testCase;
   const [draft] = useState(() =>
@@ -101,6 +88,16 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
     setEditing(true);
   }
 
+  function reported(created: Defect) {
+    setReport(null);
+    toast(`${created.id} reported. ${created.assignee.name} is notified.`);
+    if (report?.kind !== 'blocked') return;
+    form.setValue('blocked.defectId', created.id, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    });
+  }
+
   function clear() {
     clearDraft(projectId, number, id);
     setRestored(false);
@@ -151,10 +148,27 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
               editing={editing}
               defects={open}
               blockedNote={blockedNote}
+              reported={test.defect !== null}
+              onReport={active ? (n, kind) => setReport({ n, kind }) : undefined}
             />
           </div>
         </div>
       </form>
+      {report && (
+        <ReportDefect
+          projectId={projectId}
+          test={test}
+          source={report}
+          actual={
+            report.kind === 'failed'
+              ? (steps.find((step) => step.n === report.n)?.actual ?? '')
+              : (blocked?.details ?? '')
+          }
+          environment={input.environment}
+          onClose={() => setReport(null)}
+          onReported={reported}
+        />
+      )}
       <DiscardChanges
         title={
           <>

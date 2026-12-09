@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
@@ -32,6 +32,10 @@ const entry = (run: number, id: string) =>
 const png = (name: string) => new File(['x'.repeat(2048)], name, { type: 'image/png' });
 
 describe('Evidence on Run a test', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the screenshots already attached', async () => {
     visit(12, 'TC-031');
 
@@ -70,16 +74,51 @@ describe('Evidence on Run a test', () => {
     expect(entry(12, 'TC-032')?.evidence).toEqual([]);
   });
 
-  it('removes a screenshot', async () => {
-    const user = userEvent.setup();
+  it('removes a screenshot once the Undo toast closes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     visit(12, 'TC-031');
 
     await user.click(await screen.findByRole('button', { name: 'Remove TC-031-step-3.png' }));
 
     expect(await screen.findByText('TC-031-step-3.png removed')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Evidence' })).toHaveFocus();
     expect(screen.queryByRole('list', { name: 'Evidence for TC-031' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Attach a screenshot' })).toBeVisible();
-    expect(entry(12, 'TC-031')?.evidence).toEqual([]);
+    expect(entry(12, 'TC-031')?.evidence).toHaveLength(1);
+
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+    await waitFor(() => expect(entry(12, 'TC-031')?.evidence).toEqual([]));
+    vi.useRealTimers();
+  });
+
+  it('puts the screenshot back on Undo and never removes it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    visit(12, 'TC-031');
+
+    await user.click(await screen.findByRole('button', { name: 'Remove TC-031-step-3.png' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+
+    expect(screen.getByRole('list', { name: 'Evidence for TC-031' })).toHaveTextContent(
+      'TC-031-step-3.png',
+    );
+    act(() => {
+      vi.advanceTimersByTime(7000);
+    });
+    expect(entry(12, 'TC-031')?.evidence).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it('still removes it when the person leaves the page', async () => {
+    const user = userEvent.setup();
+    visit(12, 'TC-031');
+
+    await user.click(await screen.findByRole('button', { name: 'Remove TC-031-step-3.png' }));
+    window.dispatchEvent(new Event('pagehide'));
+
+    await waitFor(() => expect(entry(12, 'TC-031')?.evidence).toEqual([]));
   });
 
   it('keeps a closed run’s screenshots as they are', async () => {

@@ -1,0 +1,149 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { describe, expect, it } from 'vitest';
+
+import { Providers } from '@/app/providers';
+import { routes } from '@/app/routes';
+import { getDb } from '@/mocks/db';
+import { mockServer } from '@/mocks/server';
+
+mockServer();
+
+const ECOM = 'e-commerce-portal-v2';
+const CLINIC = 'clinic-booking-app';
+
+function visit(projectId: string, run: number, testCaseId: string) {
+  const router = createMemoryRouter(routes, {
+    initialEntries: [`/projects/${projectId}/runs/${String(run)}/${testCaseId}`],
+  });
+  render(
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>,
+  );
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const mark = async (user: User, n: number, label: string) => {
+  const group = await screen.findByRole('group', { name: `Result of step ${String(n)}` });
+  await user.click(within(group).getByRole('button', { name: label }));
+};
+const dialog = () => screen.findByRole('dialog', { name: 'Report defect' });
+const newest = () => getDb().defects.at(-1);
+const chainState = () => screen.getByRole('list', { name: /^Where TC-\d+ is in the workflow/ });
+
+describe('Report defect on Run a test', () => {
+  it('reports a failed step with what the test already knows', async () => {
+    const user = userEvent.setup();
+    visit(ECOM, 12, 'TC-032');
+
+    await mark(user, 1, 'Pass');
+    await mark(user, 2, 'Fail');
+    await user.type(
+      screen.getByLabelText('What actually happened?'),
+      'The count stayed at 4 after signing in. It reset an hour later.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Report defect' }));
+
+    const form = await dialog();
+    expect(within(form).getByText('Linked to', { exact: false }).parentElement).toHaveTextContent(
+      'REQ-014SC-007TC-032Run 12 step 2',
+    );
+    expect(within(form).getByLabelText('Title')).toHaveValue(
+      'The count stayed at 4 after signing in',
+    );
+    expect(within(form).getByLabelText('Severity')).toHaveValue('high');
+    expect(within(form).getByLabelText('Expected')).toHaveValue(
+      '“Incorrect password” each time, and the account stays active.',
+    );
+    expect(within(form).getByLabelText('Environment')).toHaveValue('Staging, Chrome 130');
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+
+    const toast = await screen.findByText(/^BUG-\d+ reported\. .+ is notified\.$/);
+    const defect = newest();
+    expect(toast).toHaveTextContent(`${defect?.id ?? ''} reported.`);
+    expect(defect).toMatchObject({
+      source: { run: 12, testCaseId: 'TC-032', step: 2 },
+      actual: 'The count stayed at 4 after signing in. It reset an hour later.',
+    });
+    expect(defect?.steps).toHaveLength(2);
+    await waitFor(() => expect(chainState()).toHaveTextContent(`${defect?.id ?? ''}Open`));
+    expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'Result of step 1' })).getByRole('button', {
+        name: 'Pass',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('offers only people who can fix defects as the developer', async () => {
+    const user = userEvent.setup();
+    visit(ECOM, 12, 'TC-032');
+
+    await mark(user, 1, 'Fail');
+    await user.click(screen.getByRole('button', { name: 'Report defect' }));
+
+    const select = within(await dialog()).getByLabelText('Assigned developer');
+    const people = getDb().memberships.filter((item) => item.projectId === ECOM);
+    const names = within(select)
+      .getAllByRole('option')
+      .slice(1)
+      .map((option) => option.textContent);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).not.toContain('Batool Hani');
+    expect(people.length).toBeGreaterThan(names.length);
+  });
+
+  it('reports the defect that blocks a step and chooses it in Blocked by', async () => {
+    const user = userEvent.setup();
+    visit(ECOM, 12, 'TC-032');
+
+    await mark(user, 1, 'Blocked');
+    await user.selectOptions(screen.getByLabelText('Why is it blocked?'), 'Blocked by a defect');
+    await user.click(screen.getByRole('button', { name: 'Or report a new defect' }));
+
+    const form = await dialog();
+    expect(within(form).getByText(/step 1, blocked$/)).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+    expect(await within(form).findByText('Give the defect a title.')).toBeInTheDocument();
+
+    await user.type(within(form).getByLabelText('Title'), 'Sign-in page doesn’t load');
+    await user.type(within(form).getByLabelText('Actual'), 'A blank page.');
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+
+    await screen.findByText(/^BUG-\d+ reported\./);
+    const id = newest()?.id ?? '';
+    await waitFor(() => expect(screen.getByLabelText('Blocked by')).toHaveValue(id));
+    expect(screen.getByText(new RegExp(`^Blocked at step 1 by ${id} \\(Open\\)`))).toBeVisible();
+  });
+
+  it('shows the server’s answer when QA engineers can’t report defects', async () => {
+    const user = userEvent.setup();
+    const project = getDb().projects.find((item) => item.id === CLINIC);
+    if (project) {
+      project.settings.rules = { ...project.settings.rules, engineersReportDefects: false };
+    }
+    visit(CLINIC, 3, 'TC-004');
+
+    await mark(user, 1, 'Fail');
+    await user.type(screen.getByLabelText('What actually happened?'), 'Double booked.');
+    await user.click(screen.getByRole('button', { name: 'Report defect' }));
+    const form = await dialog();
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+
+    expect(
+      await within(form).findByText(
+        'In this project, a QA lead reports defects. Ask your QA lead to report it.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('doesn’t offer a second report once one exists', async () => {
+    visit(ECOM, 12, 'TC-031');
+    expect(await screen.findByText(/^What actually happened:/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
+  });
+});

@@ -117,16 +117,58 @@ export async function attachEvidence(
   return attachment;
 }
 
-export async function removeEvidence(
+async function removeEvidence(projectId: string, number: number, testCaseId: string, id: string) {
+  await request(`${test(projectId, number, testCaseId)}/evidence/${encodeURIComponent(id)}`, none, {
+    method: 'DELETE',
+    keepalive: true,
+  });
+}
+
+// The screenshot leaves the list at once, but the DELETE waits for the Undo toast to close, so
+// Undo needs no restore endpoint. Closing the tab sends it too; keepalive lets it outlive the page.
+export function removeLater(
   projectId: string,
   number: number,
   testCaseId: string,
-  id: string,
+  file: Attachment,
 ) {
-  await request(`${test(projectId, number, testCaseId)}/evidence/${encodeURIComponent(id)}`, none, {
-    method: 'DELETE',
-  });
+  const key = runTestQuery(projectId, number, testCaseId).queryKey;
+  const at = queryClient.getQueryData(key)?.evidence.findIndex((item) => item.id === file.id) ?? -1;
+  let waiting = true;
+
+  const settle = () => {
+    waiting = false;
+    window.removeEventListener('pagehide', flush);
+  };
+
+  async function send() {
+    if (!waiting) return;
+    settle();
+    try {
+      await removeEvidence(projectId, number, testCaseId, file.id);
+    } catch (failure) {
+      await queryClient.invalidateQueries({ queryKey: key });
+      throw failure;
+    }
+  }
+
+  function flush() {
+    send().catch(() => undefined);
+  }
+
+  function undo() {
+    if (!waiting) return;
+    settle();
+    setEvidence(projectId, number, testCaseId, (evidence) => {
+      const next = [...evidence];
+      next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, file);
+      return next;
+    });
+  }
+
   setEvidence(projectId, number, testCaseId, (evidence) =>
-    evidence.filter((item) => item.id !== id),
+    evidence.filter((item) => item.id !== file.id),
   );
+  window.addEventListener('pagehide', flush);
+  return { send, undo };
 }
