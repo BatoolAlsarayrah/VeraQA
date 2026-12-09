@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { keys, none, queryClient, request } from '@/lib';
+import { hold, keys, none, queryClient, request } from '@/lib';
 import {
   Attachment,
   list,
@@ -124,9 +124,8 @@ async function removeEvidence(projectId: string, number: number, testCaseId: str
   });
 }
 
-// The screenshot leaves the list at once, but the DELETE waits for the Undo toast to close, so
-// Undo needs no restore endpoint. Hiding or closing the tab sends it at once; keepalive lets it
-// outlive the page.
+// The screenshot leaves the list at once and comes back on Undo; the DELETE is held until the
+// toast closes.
 export function removeLater(
   projectId: string,
   number: number,
@@ -136,17 +135,8 @@ export function removeLater(
 ) {
   const key = runTestQuery(projectId, number, testCaseId).queryKey;
   const at = queryClient.getQueryData(key)?.evidence.findIndex((item) => item.id === file.id) ?? -1;
-  let waiting = true;
 
-  const settle = () => {
-    waiting = false;
-    window.removeEventListener('pagehide', flush);
-    document.removeEventListener('visibilitychange', hidden);
-  };
-
-  async function send() {
-    if (!waiting) return;
-    settle();
+  async function remove() {
     try {
       await removeEvidence(projectId, number, testCaseId, file.id);
     } catch (failure) {
@@ -155,17 +145,12 @@ export function removeLater(
     }
   }
 
-  function flush() {
-    if (waiting) onFlush(send());
-  }
-
-  function hidden() {
-    if (document.visibilityState === 'hidden') flush();
-  }
+  const held = hold(`evidence-${file.id}`, remove, (sending) =>
+    onFlush(sending.then(() => undefined)),
+  );
 
   function undo() {
-    if (!waiting) return;
-    settle();
+    if (!held.cancel()) return;
     setEvidence(projectId, number, testCaseId, (evidence) => {
       const next = [...evidence];
       next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, file);
@@ -176,7 +161,5 @@ export function removeLater(
   setEvidence(projectId, number, testCaseId, (evidence) =>
     evidence.filter((item) => item.id !== file.id),
   );
-  window.addEventListener('pagehide', flush);
-  document.addEventListener('visibilitychange', hidden);
-  return { send, undo };
+  return { send: () => held.send().then(() => undefined), undo };
 }

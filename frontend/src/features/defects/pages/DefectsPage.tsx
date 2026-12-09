@@ -10,7 +10,9 @@ import { defectsQuery } from '../api';
 import { Board } from '../components/Board';
 import { BoardFilters } from '../components/BoardFilters';
 import { Cards } from '../components/Cards';
+import { Moves } from '../components/Moves';
 import { StatusTabs } from '../components/StatusTabs';
+import { useHeld } from '../held';
 import { inStatus, isStatus, label, lede, panelId, STATUSES, tabId } from '../words';
 
 function developers(defects: DefectSummary[]) {
@@ -26,12 +28,13 @@ export function DefectsPage() {
   const wide = useMediaQuery('(min-width: 901px)');
   const [params, setParams] = useSearchParams();
   const query = useQuery(defectsQuery(projectId));
+  const held = useHeld(projectId);
 
   const severity = params.get('severity') ?? '';
   const developer = workspace ? (params.get('developer') ?? '') : null;
   const asked = params.get('status');
   const status: DefectStatus = isStatus(asked) ? asked : 'open';
-  const all = query.data?.items ?? [];
+  const all = (query.data?.items ?? []).map(held);
   const defects = all.filter(
     (defect) =>
       (!severity || defect.severity === severity) &&
@@ -83,22 +86,29 @@ export function DefectsPage() {
           </p>
         </Panel>
       )}
-      {query.isSuccess &&
-        (wide ? (
-          <Board projectId={projectId} defects={defects} />
-        ) : (
-          <div className="flex flex-col gap-4">
-            {filters}
-            <StatusTabs value={status} counts={counts} onChange={(next) => pick('status', next)} />
-            <div id={panelId} role="tabpanel" aria-labelledby={tabId(status)}>
-              <Cards
-                projectId={projectId}
-                defects={inStatus(defects, status)}
-                label={label(status)}
+      {query.isSuccess && (
+        <Moves projectId={projectId}>
+          {wide ? (
+            <Board projectId={projectId} defects={defects} />
+          ) : (
+            <div className="flex flex-col gap-4">
+              {filters}
+              <StatusTabs
+                value={status}
+                counts={counts}
+                onChange={(next) => pick('status', next)}
               />
+              <div id={panelId} role="tabpanel" aria-labelledby={tabId(status)}>
+                <Cards
+                  projectId={projectId}
+                  defects={inStatus(defects, status)}
+                  label={label(status)}
+                />
+              </div>
             </div>
-          </div>
-        ))}
+          )}
+        </Moves>
+      )}
     </>
   );
 }
