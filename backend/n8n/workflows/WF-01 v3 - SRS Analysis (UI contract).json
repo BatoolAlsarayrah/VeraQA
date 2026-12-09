@@ -1,0 +1,592 @@
+{
+  "name": "WF-01 v3 - SRS Analysis (UI contract)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa-agent/v3/analysis",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "eb610aba-b9d9-4cc8-87d2-235ab5c77c52",
+      "name": "Receive Analysis Job",
+      "webhookId": "c64d09e8-6aa4-4dd8-bfd3-910a9c901ac0"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nif (!body || typeof body !== \"object\" || Array.isArray(body)) throw new Error(\"Invalid request body.\");\n\nconst str = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst jobId = str(body.jobId);\nif (!jobId) throw new Error(\"jobId is required.\");\nconst callbackUrl = str(body.callbackUrl);\nif (!callbackUrl || !/^https?:\\/\\//i.test(callbackUrl)) throw new Error(\"callbackUrl must be an http(s) URL.\");\nconst callbackToken = str(body.callbackToken);\nif (!callbackToken) throw new Error(\"callbackToken is required.\");\nconst projectId = str(body.projectId);\nif (!projectId) throw new Error(\"projectId is required.\");\n\nconst language = body.language === \"ar\" ? \"ar\" : \"en\";\nconst aiIn = body.ai && typeof body.ai === \"object\" ? body.ai : {};\nconst ai = {\n  flagVague: aiIn.flagVague !== false,\n  flagMissing: aiIn.flagMissing !== false,\n  flagContradictions: aiIn.flagContradictions !== false,\n  suggestRewrites: aiIn.suggestRewrites !== false\n};\n\nif (!Array.isArray(body.documents) || body.documents.length === 0) throw new Error(\"documents must be a non-empty array.\");\n\nconst MAX = 1000; // characters per chunk\n\nfunction splitLong(text, max) {\n  if (text.length <= max) return [text];\n  const parts = [];\n  let cur = \"\";\n  for (const sentence of text.split(/(?<=[.!?؟])\\s+/)) {\n    if (sentence.length > max) {\n      if (cur) { parts.push(cur); cur = \"\"; }\n      for (let i = 0; i < sentence.length; i += max) parts.push(sentence.slice(i, i + max));\n      continue;\n    }\n    if (cur && cur.length + 1 + sentence.length > max) { parts.push(cur); cur = sentence; }\n    else cur = cur ? cur + \" \" + sentence : sentence;\n  }\n  if (cur) parts.push(cur);\n  return parts;\n}\n\nconst units = [];\nlet pages = 0, words = 0, files = 0;\nbody.documents.forEach((doc, di) => {\n  if (!doc || !Array.isArray(doc.pages) || doc.pages.length === 0) throw new Error(`documents[${di}].pages must be a non-empty array.`);\n  const file = str(doc.file);\n  if (file) files++;\n  let heading = null; // current numbered section heading, e.g. \"2. Account management\"\n  doc.pages.forEach((pg, pi) => {\n    if (!pg || typeof pg.text !== \"string\") throw new Error(`documents[${di}].pages[${pi}].text must be a string.`);\n    const page = Number.isInteger(pg.page) ? pg.page : pi + 1;\n    pages++;\n    words += (pg.text.match(/\\S+/g) || []).length;\n    let paras = pg.text.split(/\\r?\\n[ \\t]*\\r?\\n/);\n    if (!file) paras = paras.flatMap((p) => p.split(/\\r?\\n/)); // typed requirements: one per line\n    for (const raw of paras) {\n      const t = raw.replace(/[ \\t]+/g, \" \").trim();\n      if (!t) continue;\n      if (file) {\n        const hm = t.match(/^\\d+\\.\\s+(.{2,60})$/);\n        if (hm && !/[.:،؛]$/.test(t) && !/يجب|shall|should|must/i.test(t)) heading = hm[1].trim();\n      }\n      for (const piece of splitLong(t, MAX)) units.push({ file, page, heading, text: piece });\n    }\n  });\n});\nif (units.length === 0) throw new Error(\"No text found in the documents.\");\n\nconst norm = (s) => String(s || \"\").toLowerCase().replace(/\\s+/g, \" \").trim();\nconst chunks = [];\nlet cur = null;\nfor (const u of units) {\n  if (cur && cur.text.length + 2 + u.text.length <= MAX) { cur.text += \"\\n\\n\" + u.text; cur.segments.push(u); }\n  else { cur = { text: u.text, segments: [u] }; chunks.push(cur); }\n}\n\nreturn [{\n  json: {\n    jobId, callbackUrl, callbackToken, projectId, language, ai,\n    stats: { files, pages, words },\n    total_chunks: chunks.length,\n    chunks: chunks.map((c, i) => ({\n      chunk_index: i + 1,\n      text: c.text,\n      segments: c.segments.map((s) => ({ file: s.file, page: s.page, heading: s.heading || null, norm: norm(s.text) }))\n    }))\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "a6e64bb5-d1b8-46e6-9ef8-fec11a920d64",
+      "name": "Validate and Chunk"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, jobId: $json.jobId, totalChunks: $json.total_chunks } }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        440,
+        -160
+      ],
+      "id": "2063d5de-2d99-4e6f-b456-3ad00a7ac96b",
+      "name": "Respond Accepted"
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $input.first().json;\nreturn m.chunks.map((c) => ({\n  json: {\n    jobId: m.jobId, callbackUrl: m.callbackUrl, callbackToken: m.callbackToken, projectId: m.projectId,\n    language: m.language, ai: m.ai, stats: m.stats, total_chunks: m.total_chunks,\n    chunk_index: c.chunk_index, text: c.text, segments: c.segments\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "52c4b7ed-ce55-47de-b01f-22f9b8eb4fea",
+      "name": "Create Chunk Items"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ],
+      "id": "1b5ecddd-9726-4cc0-8978-61fbdb5166ac",
+      "name": "Loop Over Chunks"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst lang = data.language === \"ar\" ? \"Arabic\" : \"English\";\nconst ai = data.ai;\n\nconst fields = [\n  '\"title\": \"4-6 word headline\"',\n  '\"section\": \"feature/module name, or General\"',\n  '\"text\": \"the requirement, copied exactly from the SRS\"',\n  '\"type\": \"functional or non-functional\"',\n  '\"priority\": \"critical|high|medium|low only if the SRS states it, else null\"'\n];\nif (ai.flagVague) fields.push('\"ambiguous\": [{\"phrase\": \"exact vague words from the text\", \"why\": \"one short sentence\"}]');\nif (ai.flagMissing) fields.push('\"missing\": [{\"phrase\": \"exact words from the text that the gap relates to\", \"what\": \"one short missing detail needed to implement or test it\"}]');\nif (ai.suggestRewrites) fields.push('\"rewrite\": \"clear, measurable, testable rewrite, or null if already clear\"');\n\nconst rules = [\n  \"Extract every distinct, explicitly stated requirement. Do not invent, infer or merge requirements.\",\n  \"Headings, introductions, background and examples are NOT requirements.\",\n  '\"text\" must be copied from the SRS word for word (only fix line-wrap whitespace). Never translate it.',\n  `Write title, section${ai.flagVague ? \", why\" : \"\"}${ai.flagMissing ? \", missing\" : \"\"}${ai.suggestRewrites ? \" and rewrite\" : \"\"} in ${lang}.`,\n  \"Constraints and quality attributes (speed, security, compatibility, limits on the system) are non-functional.\",\n  \"Keep every field to one short sentence. Never repeat the requirement text in another field.\"\n];\nif (ai.flagVague) rules.push('Flag only genuinely unmeasurable words such as \"fast\", \"easy\", \"appropriate\", \"sufficient\", \"at any time\", \"large number\". A requirement with concrete numbers, clear behaviour, or a checkable relative value (for example \"the last two versions\") has an empty \"ambiguous\" array.');\nif (ai.flagMissing) rules.push(\"List missing information only when something essential is absent (an amount, a duration, a role, a condition) AND it is not already covered by an ambiguous item. Never say the same thing in both \\\"ambiguous\\\" and \\\"missing\\\". Empty array if nothing is missing.\");\nif (ai.suggestRewrites) rules.push(`The rewrite must NOT invent numbers, amounts, durations, versions, standards, currencies or tools that the SRS does not state. Where a value is missing, put a placeholder in square brackets (for example ${data.language === \"ar\" ? \"[المدة] أو [العدد]\" : \"[duration] or [number]\"}) and keep the rest of the sentence clear and testable.`);\nrules.push(\"If the chunk has no complete requirement, return an empty array.\", \"Return valid JSON only. No Markdown, no code fences, no commentary.\");\n\nconst prompt = `You are a senior software requirements and QA analyst.\nAnalyze ONLY the SRS chunk below (chunk ${data.chunk_index} of ${data.total_chunks}).\n\nRULES:\n${rules.map((r, i) => `${i + 1}. ${r}`).join(\"\\n\")}\n\nOUTPUT FORMAT:\n{ \"requirements\": [ {\n  ${fields.join(\",\\n  \")}\n} ] }\n\nSRS CHUNK:\n${data.text}\n`;\nreturn [{ json: { ...data, prompt } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ],
+      "id": "0d5acce0-9aea-4942-b76b-bb373b39c3dc",
+      "name": "Build Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1120,
+        200
+      ],
+      "id": "ecbe21dd-7149-42f5-a017-f6a3f8e764f3",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 20000,
+      "maxTries": 3,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 5500,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        420
+      ],
+      "id": "7ad107f4-7d87-49fc-8016-8782d1ca4966",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "ezvKVUjn95DDghxM",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst normWS = (s) => String(s || \"\").toLowerCase().replace(/\\s+/g, \" \").trim();\nfunction stepsPayload(stats, idx, details) {\n  const labels = [\n    stats.files > 0 ? `Reading ${stats.files} file${stats.files === 1 ? \"\" : \"s\"}` : \"Reading your requirements\",\n    \"Splitting them into requirements\",\n    \"Checking each one\",\n    \"Drafting suggested rewrites\"\n  ];\n  return labels.map((label, i) => ({\n    label,\n    detail: i < idx ? (details[i] ?? null) : null,\n    status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\")\n  }));\n}\nfunction readingDetail(stats) {\n  return `${stats.pages} page${stats.pages === 1 ? \"\" : \"s\"}, ${Number(stats.words).toLocaleString(\"en-US\")} words`;\n}\n\nconst result = $input.first().json;\nconst src = $(\"Build Prompt\").first().json;\nconst raw = result.text;\n\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvage(text) {\n  const arrStart = text.indexOf(\"[\", text.indexOf('\"requirements\"'));\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n  }\n  return found;\n}\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\n// A highlight phrase is kept only if it really appears in the requirement text.\nconst inText = (phrase, text) => {\n  const p = cleanStr(phrase);\n  return p && normWS(text).includes(normWS(p)) ? p : null;\n};\nconst PRIORITIES = [\"critical\", \"high\", \"medium\", \"low\"];\n\nconst warnings = [];\nlet failed = false;\nlet list = [];\ntry {\n  if (result.error) throw new Error(typeof result.error === \"string\" ? result.error : (result.error.message || \"model call failed\"));\n  if (typeof raw !== \"string\" || !raw.trim()) throw new Error(\"empty response from model\");\n  try {\n    const parsed = JSON.parse(extractJSONObject(raw));\n    if (!Array.isArray(parsed.requirements)) throw new Error(\"missing requirements array\");\n    list = parsed.requirements;\n  } catch (e) {\n    list = salvage(raw);\n    if (list.length === 0) throw e;\n    warnings.push(`Chunk ${src.chunk_index}: response was cut off, recovered ${list.length} complete requirements.`);\n  }\n} catch (e) {\n  failed = true;\n  warnings.push(`Chunk ${src.chunk_index}: ${e.message}`);\n}\n\nfunction locate(text) {\n  const key = normWS(text).slice(0, 60);\n  const seg = src.segments.find((s) => s.norm.includes(key)) || src.segments[0];\n  return { file: seg.file || null, page: seg.page ?? null, heading: seg.heading || null };\n}\n\nconst requirements = [];\nfor (const r of list) {\n  const text = r && cleanStr(r.text || r.description);\n  if (!text) continue;\n  const where = locate(text);\n  const section = where.heading || cleanStr(r.section || r.module) || \"General\";\n  const findings = [];\n  if (src.ai.flagVague && Array.isArray(r.ambiguous)) {\n    for (const a of r.ambiguous) {\n      const why = cleanStr(typeof a === \"string\" ? a : a && a.why);\n      if (why) findings.push({ kind: \"ambiguous\", text: why, related: null, phrase: inText(a && a.phrase, text) });\n    }\n  }\n  if (src.ai.flagMissing && Array.isArray(r.missing)) {\n    for (const m of r.missing) {\n      const t = cleanStr(typeof m === \"string\" ? m : m && (m.what || m.text));\n      if (t) findings.push({ kind: \"missing-information\", text: t, related: null, phrase: inText(m && typeof m === \"object\" ? m.phrase : null, text) });\n    }\n  }\n  const rewrite = src.ai.suggestRewrites ? cleanStr(r.rewrite) : null;\n  requirements.push({\n    title: cleanStr(r.title) || text.slice(0, 55),\n    text,\n    section,\n    type: /non/i.test(String(r.type || \"\")) || /constraint/i.test(String(r.type || \"\")) ? \"non-functional\" : \"functional\",\n    priority: PRIORITIES.includes(String(r.priority || \"\").toLowerCase()) ? String(r.priority).toLowerCase() : null,\n    origin: \"ai\",\n    source: { file: where.file, section, page: where.page },\n    findings,\n    rewrite: rewrite ? { text: rewrite } : null\n  });\n}\n\nconst done = src.chunk_index;\nconst total = src.total_chunks;\nconst callback = {\n  jobId: src.jobId,\n  event: \"progress\",\n  status: \"running\",\n  step: 1,\n  progress: Math.round((0.1 + 0.6 * (done / total)) * 100) / 100,\n  steps: stepsPayload(src.stats, 1, { 0: readingDetail(src.stats) }).map((s, i) => i === 1 ? { ...s, detail: `Chunk ${done} of ${total}` } : s)\n};\n\nreturn [{\n  json: {\n    jobId: src.jobId, callbackUrl: src.callbackUrl, callbackToken: src.callbackToken, projectId: src.projectId,\n    language: src.language, ai: src.ai, stats: src.stats, total_chunks: total, chunk_index: done,\n    failed, warnings, requirements, callback\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        200
+      ],
+      "id": "d39d1159-6dfe-4feb-8e3e-f3aa58c7f65e",
+      "name": "Parse Chunk"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.callbackToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callback) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        200
+      ],
+      "id": "ecc0f7ba-f492-4ff7-bc45-830eadf474df",
+      "name": "Report Progress",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $(\"Parse Chunk\").first().json;\nconst { callback, ...rest } = r;\nreturn [{ json: rest }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        200
+      ],
+      "id": "2a7a836b-2adc-447f-8f07-c6918e3d57b4",
+      "name": "Collect Chunk Result"
+    },
+    {
+      "parameters": {
+        "amount": 15,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        200
+      ],
+      "id": "ccdcfdc5-8924-465f-90da-d75904f67607",
+      "name": "Wait Between Chunks",
+      "webhookId": "c388b5a5-c1f2-4614-8a40-f3c8b69c5881"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst normWS = (s) => String(s || \"\").toLowerCase().replace(/\\s+/g, \" \").trim();\nfunction stepsPayload(stats, idx, details) {\n  const labels = [\n    stats.files > 0 ? `Reading ${stats.files} file${stats.files === 1 ? \"\" : \"s\"}` : \"Reading your requirements\",\n    \"Splitting them into requirements\",\n    \"Checking each one\",\n    \"Drafting suggested rewrites\"\n  ];\n  return labels.map((label, i) => ({\n    label,\n    detail: i < idx ? (details[i] ?? null) : null,\n    status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\")\n  }));\n}\nfunction readingDetail(stats) {\n  return `${stats.pages} page${stats.pages === 1 ? \"\" : \"s\"}, ${Number(stats.words).toLocaleString(\"en-US\")} words`;\n}\n\nconst items = $input.all().map((i) => i.json);\nif (items.length === 0) throw new Error(\"No chunk results.\");\nconst meta = items[0];\n\nconst warnings = items.flatMap((i) => i.warnings || []);\nconst failedChunks = items.filter((i) => i.failed).length;\nconst seen = new Set();\nconst requirements = [];\nfor (const item of items) {\n  for (const r of item.requirements || []) {\n    const key = normWS(r.text);\n    if (seen.has(key)) continue;\n    seen.add(key);\n    requirements.push({ tempId: `N-${String(requirements.length + 1).padStart(3, \"0\")}`, ...r });\n  }\n}\nconst allFailed = failedChunks === items.length || requirements.length === 0 && failedChunks > 0;\nconst runContradictions = !allFailed && meta.ai.flagContradictions && requirements.length >= 2;\n\nreturn [{\n  json: {\n    jobId: meta.jobId, callbackUrl: meta.callbackUrl, callbackToken: meta.callbackToken, projectId: meta.projectId,\n    language: meta.language, ai: meta.ai, stats: meta.stats,\n    requirements, warnings, failedChunks, totalChunks: items.length, allFailed,\n    run_contradictions: runContradictions,\n    wf06_request: {\n      action: \"detect_duplicates\",\n      project_id: meta.projectId,\n      language: meta.language,\n      requirements: requirements.map((r) => ({ id: r.tempId, description: r.text, original_text: r.text }))\n    },\n    callback: {\n      jobId: meta.jobId, event: \"progress\", status: \"running\", step: 2, progress: 0.75,\n      steps: stepsPayload(meta.stats, 2, { 0: readingDetail(meta.stats), 1: `${requirements.length} requirements found` })\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        -200
+      ],
+      "id": "6dfb3bcf-6f60-4227-a170-6d62afb0a931",
+      "name": "Aggregate Requirements"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d2a08935-52f8-4dc3-9e0a-d8b34072c038",
+              "leftValue": "={{ $json.run_contradictions }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -200
+      ],
+      "id": "151f553b-a56e-47f8-952a-1cf904958c94",
+      "name": "Check for Contradictions?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.callbackToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callback) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        -300
+      ],
+      "id": "9d8f0b0e-c80e-4171-9667-b6c99bb6c7a1",
+      "name": "Report Checking Step",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/qa-agent/v1/detect-duplicates",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($(\"Aggregate Requirements\").first().json.wf06_request) }}",
+        "options": {
+          "timeout": 900000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        -300
+      ],
+      "id": "ec7c3520-61cc-423b-a735-c4340eb15bdc",
+      "name": "Find Contradictions",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst normWS = (s) => String(s || \"\").toLowerCase().replace(/\\s+/g, \" \").trim();\nfunction stepsPayload(stats, idx, details) {\n  const labels = [\n    stats.files > 0 ? `Reading ${stats.files} file${stats.files === 1 ? \"\" : \"s\"}` : \"Reading your requirements\",\n    \"Splitting them into requirements\",\n    \"Checking each one\",\n    \"Drafting suggested rewrites\"\n  ];\n  return labels.map((label, i) => ({\n    label,\n    detail: i < idx ? (details[i] ?? null) : null,\n    status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\")\n  }));\n}\nfunction readingDetail(stats) {\n  return `${stats.pages} page${stats.pages === 1 ? \"\" : \"s\"}, ${Number(stats.words).toLocaleString(\"en-US\")} words`;\n}\n\nconst agg = $(\"Aggregate Requirements\").first().json;\nlet wf6 = null;\ntry { wf6 = $(\"Find Contradictions\").first().json; } catch (e) { wf6 = null; }\n\nconst warnings = [...agg.warnings];\nlet reqs = agg.requirements.map((r) => ({ ...r, findings: [...r.findings] }));\nconst byId = new Map(reqs.map((r) => [r.tempId, r]));\nlet duplicates = [];\n\nif (agg.run_contradictions) {\n  if (!wf6 || wf6.error || !Array.isArray(wf6.pairs)) {\n    warnings.push(\"Contradiction check could not run: \" + (wf6 && wf6.error ? (wf6.error.message || JSON.stringify(wf6.error)) : \"no response from the duplicate/contradiction workflow (is WF-06 active?)\"));\n  } else {\n    if (wf6.partial) warnings.push(\"Contradiction check finished with some failed batches.\");\n    for (const p of wf6.pairs) {\n      if (p.classification !== \"contradictory\") continue;\n      const a = byId.get(p.a_id), b = byId.get(p.b_id);\n      if (!a || !b) continue;\n      a.findings.push({ kind: \"contradiction\", text: p.reason, related: b.tempId, phrase: null });\n      b.findings.push({ kind: \"contradiction\", text: p.reason, related: a.tempId, phrase: null });\n    }\n    duplicates = (wf6.duplicate_groups || [])\n      .filter((g) => g.classification === \"exact_duplicate\" || g.classification === \"semantic_duplicate\")\n      .map((g) => ({ requirementIds: g.requirement_ids, classification: g.classification, reason: g.reason }));\n  }\n}\n\nreqs = reqs.map((r) => ({\n  ...r,\n  confidence: Math.max(0.4, Math.round((0.95 - 0.1 * r.findings.length) * 100) / 100)\n}));\n\nconst count = (kind) => reqs.reduce((n, r) => n + r.findings.filter((f) => f.kind === kind).length, 0);\nconst contradictionPairs = count(\"contradiction\") / 2;\nconst summary = {\n  requirements: reqs.length,\n  sections: new Set(reqs.map((r) => r.section)).size,\n  ambiguous: count(\"ambiguous\"),\n  missingInformation: count(\"missing-information\"),\n  contradictions: contradictionPairs,\n  rewrites: reqs.filter((r) => r.rewrite).length\n};\n\nlet callback;\nif (agg.allFailed) {\n  callback = {\n    jobId: agg.jobId, event: \"failed\", status: \"failed\",\n    error: { code: \"ai_failed\", message: \"The AI could not analyze this document. Try again in a few minutes. \" + (warnings[0] || \"\") }\n  };\n} else {\n  const issues = summary.ambiguous + summary.missingInformation + summary.contradictions;\n  callback = {\n    jobId: agg.jobId, event: \"done\", status: \"done\", step: 3, progress: 1,\n    steps: stepsPayload(agg.stats, 4, {\n      0: readingDetail(agg.stats),\n      1: `${reqs.length} requirements found`,\n      2: `${issues} issue${issues === 1 ? \"\" : \"s\"} flagged`,\n      3: `${summary.rewrites} rewrite${summary.rewrites === 1 ? \"\" : \"s\"} drafted`\n    }),\n    result: { engine: \"wf01-v2.2\", summary, requirements: reqs, duplicates, warnings }\n  };\n}\nreturn [{ json: { callbackUrl: agg.callbackUrl, callbackToken: agg.callbackToken, callback } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        -200
+      ],
+      "id": "da71754c-9c17-4d94-9bb5-cc292f3b6fd1",
+      "name": "Build Final Result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\nconst escRe = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\");\nconst cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : null);\nfunction diffHtml(a, b) {\n  const A = String(a || \"\").split(/(\\s+)/), B = String(b || \"\").split(/(\\s+)/);\n  const n = A.length, m = B.length;\n  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));\n  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)\n    dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);\n  let i = 0, j = 0, html = \"\";\n  while (i < n && j < m) {\n    if (A[i] === B[j]) { html += esc(A[i]); i++; j++; }\n    else if (dp[i + 1][j] >= dp[i][j + 1]) { html += \"<del>\" + esc(A[i]) + \"</del>\"; i++; }\n    else { html += \"<ins>\" + esc(B[j]) + \"</ins>\"; j++; }\n  }\n  while (i < n) html += \"<del>\" + esc(A[i++]) + \"</del>\";\n  while (j < m) html += \"<ins>\" + esc(B[j++]) + \"</ins>\";\n  return html.replace(/<\\/del>(\\s*)<del>/g, \"$1\").replace(/<\\/ins>(\\s*)<ins>/g, \"$1\").replace(/\\s+/g, \" \").trim();\n}\nconst KIND = { \"ambiguous\": \"Ambiguous\", \"missing-information\": \"Missing information\", \"contradiction\": \"Possible contradiction\" };\nconst REQ_STATUS = { \"draft\": \"review\", \"approved\": \"approved\", \"rejected\": \"rejected\" };\nconst REQ_TYPE = { \"functional\": \"Functional\", \"non-functional\": \"Non-functional\" };\nfunction mapRequirement(r) {\n  const findings = Array.isArray(r.findings) ? r.findings : [];\n  const flags = findings.map((f, i) => ({ n: i + 1, k: KIND[f.kind] || \"Ambiguous\", t: f.text || \"\", w: f.kind === \"contradiction\" ? 1 : 0, phrase: f.phrase || null, related: f.related || null }));\n  let html = esc(r.text);\n  for (const f of flags) {\n    if (!f.phrase) continue;\n    const re = new RegExp(escRe(esc(f.phrase)), \"i\");\n    if (re.test(html)) html = html.replace(re, (m) => '<mark data-f=\"' + f.n + '\">' + m + '<sup>' + f.n + '</sup></mark>');\n  }\n  const rewriteText = r.rewrite && r.rewrite.text ? r.rewrite.text : null;\n  return {\n    id: r.tempId || r.id || null,\n    section: r.section || \"General\",\n    text: r.text,\n    html,\n    status: REQ_STATUS[r.status] || \"review\",\n    type: REQ_TYPE[r.type] || cap(r.type) || \"Functional\",\n    confidence: Math.round((Number(r.confidence) || 0.8) * 100),\n    flags,\n    rewrite: rewriteText ? { html: diffHtml(r.text, rewriteText), clean: rewriteText } : null\n  };\n}\nfunction reqSummary(reqs) {\n  const c = (k) => reqs.reduce((n, r) => n + r.flags.filter((f) => f.k === k).length, 0);\n  return { requirements: reqs.length, review: reqs.filter((r) => r.status === \"review\").length,\n    ambiguous: c(\"Ambiguous\"), missing: c(\"Missing information\"), contradictions: c(\"Possible contradiction\") / 2,\n    rewrites: reqs.filter((r) => r.rewrite).length };\n}\n\nconst item = $json;\nconst out = JSON.parse(JSON.stringify(item));\nconst cb = item.callback || {};\nif (cb.result && Array.isArray(cb.result.requirements)) {\n  const reqs = cb.result.requirements.map(mapRequirement);\n  out.callback.result.ui = { version: \"vera.requirements/1.0\", requirements: reqs, summary: reqSummary(reqs) };\n}\nreturn [{ json: out }];"
+      },
+      "id": "ui-map-wf-01",
+      "name": "Map to UI Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.callbackToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callback) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        -200
+      ],
+      "id": "0151dc97-10f5-4437-b6e8-3d9b4195a03e",
+      "name": "Report Final Result",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Receive Analysis Job": {
+      "main": [
+        [
+          {
+            "node": "Validate and Chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Chunk": {
+      "main": [
+        [
+          {
+            "node": "Respond Accepted",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Chunk Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Chunk Items": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Chunks": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Requirements",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse Chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Chunk": {
+      "main": [
+        [
+          {
+            "node": "Report Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Progress": {
+      "main": [
+        [
+          {
+            "node": "Collect Chunk Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Chunk Result": {
+      "main": [
+        [
+          {
+            "node": "Wait Between Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Chunks": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Requirements": {
+      "main": [
+        [
+          {
+            "node": "Check for Contradictions?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Contradictions?": {
+      "main": [
+        [
+          {
+            "node": "Report Checking Step",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Checking Step": {
+      "main": [
+        [
+          {
+            "node": "Find Contradictions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contradictions": {
+      "main": [
+        [
+          {
+            "node": "Build Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Result": {
+      "main": [
+        [
+          {
+            "node": "Map to UI Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to UI Contract": {
+      "main": [
+        [
+          {
+            "node": "Report Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

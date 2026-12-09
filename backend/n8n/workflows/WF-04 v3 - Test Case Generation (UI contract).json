@@ -1,0 +1,436 @@
+{
+  "name": "WF-04 v3 - Test Case Generation (UI contract)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa-agent/v3/test-cases",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d81055f2-3fcf-419b-94b9-ebd99b571671",
+      "name": "Receive Job",
+      "webhookId": "3fad1716-e8ba-4a12-8cc9-fe6af21a04e2"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\n\nconst body = $input.first().json.body;\nif (!body || typeof body !== \"object\" || Array.isArray(body)) throw new Error(\"Invalid request body.\");\nconst jobId = cleanStr(body.jobId); if (!jobId) throw new Error(\"jobId is required.\");\nconst callbackUrl = cleanStr(body.callbackUrl); if (!callbackUrl || !/^https?:\\/\\//i.test(callbackUrl)) throw new Error(\"callbackUrl must be an http(s) URL.\");\nconst callbackToken = cleanStr(body.callbackToken); if (!callbackToken) throw new Error(\"callbackToken is required.\");\nconst projectId = cleanStr(body.projectId); if (!projectId) throw new Error(\"projectId is required.\");\nconst language = body.language === \"ar\" ? \"ar\" : \"en\";\n\nif (!Array.isArray(body.scenarios) || body.scenarios.length === 0) throw new Error(\"scenarios must be a non-empty array.\");\nconst items = body.scenarios.map((s, i) => {\n  if (!s || !/^SC-\\d{3,}$/.test(String(s.id))) throw new Error(`scenarios[${i}].id must look like SC-007.`);\n  const title = cleanStr(s.title); if (!title) throw new Error(`scenarios[${i}].title is required.`);\n  const rq = s.requirement && typeof s.requirement === \"object\" ? s.requirement : {};\n  return {\n    id: s.id, title, type: s.type === \"negative\" ? \"negative\" : \"positive\",\n    description: cleanStr(s.description) || title, precondition: cleanStr(s.precondition),\n    testData: cleanTestData(s.testData),\n    requirement: { id: cleanStr(rq.id), title: cleanStr(rq.title), text: cleanStr(rq.text) }\n  };\n});\nconst BATCH = 2; // scenarios per AI call\nconst batches = [];\nfor (let i = 0; i < items.length; i += BATCH) batches.push({ batch_index: batches.length + 1, batch: items.slice(i, i + BATCH) });\nreturn [{ json: { jobId, callbackUrl, callbackToken, projectId, language, items, total_batches: batches.length, batches } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "28b130a8-c815-424d-97df-0fad4a4a073a",
+      "name": "Validate and Batch"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, jobId: $json.jobId, totalBatches: $json.total_batches } }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        440,
+        -160
+      ],
+      "id": "fb952a1e-01bb-4764-803d-17143b4f4d45",
+      "name": "Respond Accepted"
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $input.first().json;\nreturn m.batches.map((b) => ({ json: { jobId: m.jobId, callbackUrl: m.callbackUrl, callbackToken: m.callbackToken, projectId: m.projectId, language: m.language, batch_index: b.batch_index, total_batches: m.total_batches, batch: b.batch } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "d481d4b5-8fd8-41dc-bea0-c6c7d9bd0c0b",
+      "name": "Create Batch Items"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ],
+      "id": "c33e6eb0-3d61-4e57-9769-405d21ee7e79",
+      "name": "Loop Over Batches"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\nconst data = $input.first().json;\nconst lang = data.language === \"ar\" ? \"Arabic\" : \"English\";\nconst scen = JSON.stringify(data.batch.map((s) => ({\n  scenario_id: s.id, title: s.title, type: s.type, description: s.description, precondition: s.precondition, test_data: s.testData,\n  requirement_text: s.requirement.text\n})), null, 2);\nconst prompt = `You are a senior QA engineer. Write manual TEST CASES for each approved scenario below.\n\nSCENARIOS:\n${scen}\n\nRULES:\n1. Use scenario_id exactly as written. Test only what the scenario and its requirement_text say.\n2. Per scenario write 1 to 4 test cases. \"type\" is \"normal\" (valid input, expected flow), \"wrong-input\" (invalid or missing input, unauthorized action) or \"limit\" (exactly at, just under or just over a stated limit). Use \"limit\" only when the requirement states a limit.\n3. \"steps\": 2 to 8 numbered-in-order steps. Each has an \"action\" (what the tester does, one sentence) and an \"expected\" (what the tester should see after that step, one sentence). Every step needs an expected result.\n4. \"test_data\": the values the steps use, as {label, value}. Reuse the scenario's test_data values exactly. You may add harmless sample inputs such as an email address or a wrong password. NEVER invent business rules, limits, amounts, durations or thresholds that the scenario or requirement does not state.\n5. \"precondition\": the state before step 1, or null.\n6. If a scenario depends on data or system state that its test_data does not provide and a tester cannot create inside the test (for example an account that is already registered, an existing order, a specific user role), do NOT guess. Put the scenario in \"needs_test_data\" with one sentence saying exactly what to add, and write no test cases for it.\n7. Write titles, steps, expected results, labels and reasons in ${lang}.\n8. Return valid JSON only. No Markdown, no code fences, no commentary.\n\nOUTPUT FORMAT:\n{\n  \"test_cases\": [ { \"scenario_id\": \"SC-007\", \"title\": \"...\", \"type\": \"limit\", \"precondition\": null,\n    \"test_data\": [ { \"label\": \"Email\", \"value\": \"test.user@shop.com\" } ],\n    \"steps\": [ { \"action\": \"...\", \"expected\": \"...\" } ] } ],\n  \"needs_test_data\": [ { \"scenario_id\": \"SC-002\", \"reason\": \"...\" } ]\n}\n`;\nreturn [{ json: { ...data, prompt } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ],
+      "id": "0ea1b0d3-aa99-41d1-a673-4dffeeb6d9c9",
+      "name": "Build Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1120,
+        200
+      ],
+      "id": "304ef231-7f55-45a3-9789-8d1ffe9f8ad4",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 20000,
+      "maxTries": 3,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 5500,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        420
+      ],
+      "id": "e27b5fe6-a037-4f2d-aa36-04dc5d896043",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "ezvKVUjn95DDghxM",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\nconst result = $input.first().json;\nconst src = $(\"Build Prompt\").first().json;\nconst LABELS = [\"Reading the approved scenarios\",\"Writing steps and test data\",\"Linking each test case to its scenario\",\"Saving them as AI drafts\"];\nconst ids = new Set(src.batch.map((s) => s.id));\nconst warnings = [];\nlet failed = false, tcs = [], needs = [];\ntry {\n  if (result.error) throw new Error(typeof result.error === \"string\" ? result.error : (result.error.message || \"model call failed\"));\n  if (typeof result.text !== \"string\" || !result.text.trim()) throw new Error(\"empty response from model\");\n  try {\n    const parsed = JSON.parse(extractJSONObject(result.text));\n    if (!Array.isArray(parsed.test_cases)) throw new Error(\"missing test_cases array\");\n    tcs = parsed.test_cases; needs = Array.isArray(parsed.needs_test_data) ? parsed.needs_test_data : [];\n  } catch (e) {\n    tcs = salvageArray(result.text, \"test_cases\");\n    if (tcs.length === 0) throw e;\n    needs = salvageArray(result.text, \"needs_test_data\");\n    warnings.push(`Batch ${src.batch_index}: response was cut off, kept ${tcs.length} complete test cases; scenarios without test cases will need another run.`);\n  }\n} catch (e) { failed = true; warnings.push(`Batch ${src.batch_index}: ${e.message}`); }\n\nconst drafts = [], seen = new Set();\nfor (const t of tcs) {\n  if (!t || !ids.has(t.scenario_id)) continue;\n  const title = cleanStr(t.title); if (!title) continue;\n  const steps = (Array.isArray(t.steps) ? t.steps : [])\n    .map((s) => ({ action: cleanStr(s && s.action), expected: cleanStr(s && s.expected) }))\n    .filter((s) => s.action && s.expected)\n    .map((s, i) => ({ n: i + 1, ...s }));\n  if (steps.length === 0) continue;\n  const key = t.scenario_id + \"|\" + title.toLowerCase();\n  if (seen.has(key)) continue; seen.add(key);\n  const ty = String(t.type || \"\").toLowerCase();\n  drafts.push({\n    scenarioId: t.scenario_id, title,\n    type: /wrong|invalid|neg/.test(ty) ? \"wrong-input\" : (/limit|bound/.test(ty) ? \"limit\" : \"normal\"),\n    precondition: cleanStr(t.precondition),\n    testData: cleanTestData(t.test_data),\n    steps\n  });\n}\nconst has = new Set(drafts.map((d) => d.scenarioId));\nconst needsTestData = [];\nif (!failed) {\n  for (const n of needs) {\n    if (!n || !ids.has(n.scenario_id) || has.has(n.scenario_id) || needsTestData.some((x) => x.scenarioId === n.scenario_id)) continue;\n    needsTestData.push({ scenarioId: n.scenario_id, reason: cleanStr(n.reason) || \"The AI needs more test data to write this. Add it to the scenario, then generate again.\" });\n  }\n  for (const s of src.batch) {\n    if (!has.has(s.id) && !needsTestData.some((x) => x.scenarioId === s.id)) {\n      needsTestData.push({ scenarioId: s.id, reason: \"The AI couldn't write test cases for this. Check its description and test data, then generate again.\" });\n    }\n  }\n}\nconst failedIds = failed ? src.batch.map((s) => s.id) : [];\n\nconst val = $(\"Validate and Batch\").first().json;\nconst sd = $getWorkflowStaticData(\"global\");\nsd.jobs = sd.jobs || {};\nconst st = (sd.jobs[src.jobId] = sd.jobs[src.jobId] || { drafted: {}, done: [] });\nfor (const s of src.batch) { st.done.push(s.id); st.drafted[s.id] = drafts.filter((d) => d.scenarioId === s.id).length; }\nconst nextIds = new Set(src.batch_index < src.total_batches ? val.batches[src.batch_index].batch.map((s) => s.id) : []);\nconst items = val.items.map((s) => ({ id: s.id, title: s.title, progress: st.done.includes(s.id) ? \"done\" : (nextIds.has(s.id) ? \"running\" : \"waiting\"), drafted: st.drafted[s.id] || 0 }));\nconst callback = {\n  jobId: src.jobId, event: \"progress\", status: \"running\", step: 1,\n  progress: Math.round((0.1 + 0.7 * (src.batch_index / src.total_batches)) * 100) / 100,\n  steps: mkSteps(LABELS, 1, { 0: `${val.items.length} scenario${val.items.length === 1 ? \"\" : \"s\"}` }).map((s, i) => i === 1 ? { ...s, detail: `${st.done.length} of ${val.items.length} scenarios read` } : s),\n  items\n};\nreturn [{ json: { jobId: src.jobId, callbackUrl: src.callbackUrl, callbackToken: src.callbackToken, failed, warnings, drafts, needsTestData, failedIds, batch_index: src.batch_index, callback } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        200
+      ],
+      "id": "d3460ad0-eafc-4fc4-9c88-fc58201cd7fd",
+      "name": "Parse Batch"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.callbackToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callback) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        200
+      ],
+      "id": "275e9b31-9541-4d85-85d1-427251bc390e",
+      "name": "Report Progress",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $(\"Parse Batch\").first().json;\nconst { callback, ...rest } = r;\nreturn [{ json: rest }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        200
+      ],
+      "id": "d6030d50-a611-45ac-b71f-e784938a617f",
+      "name": "Collect Batch Result"
+    },
+    {
+      "parameters": {
+        "amount": 15,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        200
+      ],
+      "id": "093c6f2c-0c5b-439b-88af-63c98c1433b5",
+      "name": "Wait Between Chunks",
+      "webhookId": "c388b5a5-c1f2-4614-8a40-f3c8b69c5881"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\nconst results = $input.all().map((i) => i.json);\nconst val = $(\"Validate and Batch\").first().json;\nconst LABELS = [\"Reading the approved scenarios\",\"Writing steps and test data\",\"Linking each test case to its scenario\",\"Saving them as AI drafts\"];\nconst sd = $getWorkflowStaticData(\"global\");\nif (sd.jobs) delete sd.jobs[val.jobId];\n\nconst warnings = results.flatMap((r) => r.warnings || []);\nconst allFailed = results.length === 0 || results.filter((r) => r.failed).length === results.length;\nconst titleOf = new Map(val.items.map((s) => [s.id, s.title]));\n\nconst drafts = [];\nfor (const r of results) for (const d of r.drafts || []) drafts.push({ tempId: `T-${String(drafts.length + 1).padStart(3, \"0\")}`, ...d });\nconst needsTestData = results.flatMap((r) => r.needsTestData || []).map((n) => ({ scenario: { id: n.scenarioId, title: titleOf.get(n.scenarioId) || n.scenarioId }, reason: n.reason }));\nconst notProcessed = results.flatMap((r) => r.failedIds || []);\n\nconst groups = [];\nfor (const item of val.items) {\n  const list = drafts.filter((d) => d.scenarioId === item.id);\n  if (list.length) groups.push({ scenario: { id: item.id, title: item.title }, testCases: list.map((d) => ({ id: d.tempId, title: d.title, type: d.type })) });\n}\nconst covered = groups.length;\nlet callback;\nif (allFailed) {\n  callback = { jobId: val.jobId, event: \"failed\", status: \"failed\", error: { code: \"ai_failed\", message: \"The AI could not write test cases right now. Try again in a few minutes. \" + (warnings[0] || \"\") } };\n} else {\n  callback = {\n    jobId: val.jobId, event: \"done\", status: \"done\", step: 3, progress: 1,\n    steps: mkSteps(LABELS, 4, { 0: `${val.items.length} scenario${val.items.length === 1 ? \"\" : \"s\"}`, 1: `${drafts.length} test case${drafts.length === 1 ? \"\" : \"s\"} written`, 2: `${covered} scenario${covered === 1 ? \"\" : \"s\"} covered`, 3: null }),\n    items: val.items.map((s) => ({ id: s.id, title: s.title, progress: \"done\", drafted: drafts.filter((d) => d.scenarioId === s.id).length })),\n    result: { engine: \"wf04-v2.0\", drafted: drafts.length, read: val.items.length - notProcessed.length, covered, needsTestData, groups, drafts, notProcessed, warnings }\n  };\n}\nreturn [{ json: { callbackUrl: val.callbackUrl, callbackToken: val.callbackToken, callback } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        -200
+      ],
+      "id": "b8c87aaa-ffef-44e4-bf92-b16666f51fc6",
+      "name": "Build Final Result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\nconst escRe = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\");\nconst cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : null);\nfunction diffHtml(a, b) {\n  const A = String(a || \"\").split(/(\\s+)/), B = String(b || \"\").split(/(\\s+)/);\n  const n = A.length, m = B.length;\n  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));\n  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)\n    dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);\n  let i = 0, j = 0, html = \"\";\n  while (i < n && j < m) {\n    if (A[i] === B[j]) { html += esc(A[i]); i++; j++; }\n    else if (dp[i + 1][j] >= dp[i][j + 1]) { html += \"<del>\" + esc(A[i]) + \"</del>\"; i++; }\n    else { html += \"<ins>\" + esc(B[j]) + \"</ins>\"; j++; }\n  }\n  while (i < n) html += \"<del>\" + esc(A[i++]) + \"</del>\";\n  while (j < m) html += \"<ins>\" + esc(B[j++]) + \"</ins>\";\n  return html.replace(/<\\/del>(\\s*)<del>/g, \"$1\").replace(/<\\/ins>(\\s*)<ins>/g, \"$1\").replace(/\\s+/g, \" \").trim();\n}\nconst KIND = { \"ambiguous\": \"Ambiguous\", \"missing-information\": \"Missing information\", \"contradiction\": \"Possible contradiction\" };\nconst REQ_STATUS = { \"draft\": \"review\", \"approved\": \"approved\", \"rejected\": \"rejected\" };\nconst REQ_TYPE = { \"functional\": \"Functional\", \"non-functional\": \"Non-functional\" };\nfunction mapRequirement(r) {\n  const findings = Array.isArray(r.findings) ? r.findings : [];\n  const flags = findings.map((f, i) => ({ n: i + 1, k: KIND[f.kind] || \"Ambiguous\", t: f.text || \"\", w: f.kind === \"contradiction\" ? 1 : 0, phrase: f.phrase || null, related: f.related || null }));\n  let html = esc(r.text);\n  for (const f of flags) {\n    if (!f.phrase) continue;\n    const re = new RegExp(escRe(esc(f.phrase)), \"i\");\n    if (re.test(html)) html = html.replace(re, (m) => '<mark data-f=\"' + f.n + '\">' + m + '<sup>' + f.n + '</sup></mark>');\n  }\n  const rewriteText = r.rewrite && r.rewrite.text ? r.rewrite.text : null;\n  return {\n    id: r.tempId || r.id || null,\n    section: r.section || \"General\",\n    text: r.text,\n    html,\n    status: REQ_STATUS[r.status] || \"review\",\n    type: REQ_TYPE[r.type] || cap(r.type) || \"Functional\",\n    confidence: Math.round((Number(r.confidence) || 0.8) * 100),\n    flags,\n    rewrite: rewriteText ? { html: diffHtml(r.text, rewriteText), clean: rewriteText } : null\n  };\n}\nfunction reqSummary(reqs) {\n  const c = (k) => reqs.reduce((n, r) => n + r.flags.filter((f) => f.k === k).length, 0);\n  return { requirements: reqs.length, review: reqs.filter((r) => r.status === \"review\").length,\n    ambiguous: c(\"Ambiguous\"), missing: c(\"Missing information\"), contradictions: c(\"Possible contradiction\") / 2,\n    rewrites: reqs.filter((r) => r.rewrite).length };\n}\n\nconst item = $json;\nconst out = JSON.parse(JSON.stringify(item));\nconst cb = item.callback || {};\nconst PRIO = { \"critical\": \"Critical\", \"high\": \"High\", \"medium\": \"Medium\", \"low\": \"Low\" };\nconst TC_STATUS = { \"draft\": \"review\", \"approved\": \"approved\", \"rejected\": \"rejected\" };\nif (cb.result && Array.isArray(cb.result.drafts)) {\n  const tcs = cb.result.drafts.map((d) => ({\n    id: d.tempId, scenarioId: d.scenarioId, requirementId: d.requirementId, title: d.title,\n    status: TC_STATUS[d.status] || \"review\",\n    type: cap(d.type) || \"Functional\",\n    priority: PRIO[String(d.priority || \"\").toLowerCase()] || \"Medium\",\n    precondition: d.precondition || \"\", testData: d.testData || [],\n    steps: (d.steps || []).map((s) => ({ n: s.n, action: s.action, expected: s.expected }))\n  }));\n  out.callback.result.ui = { version: \"vera.testcases/1.0\", testCases: tcs,\n    summary: { testCases: tcs.length, review: tcs.filter((t) => t.status === \"review\").length, steps: tcs.reduce((n, t) => n + t.steps.length, 0) } };\n}\nreturn [{ json: out }];"
+      },
+      "id": "ui-map-wf-04",
+      "name": "Map to UI Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.callbackToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callback) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        -200
+      ],
+      "id": "b5db4c59-29a5-41d4-be0a-329430449155",
+      "name": "Report Final Result",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Receive Job": {
+      "main": [
+        [
+          {
+            "node": "Validate and Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Batch": {
+      "main": [
+        [
+          {
+            "node": "Respond Accepted",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Batch Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Batch Items": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Batches": {
+      "main": [
+        [
+          {
+            "node": "Build Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Batch": {
+      "main": [
+        [
+          {
+            "node": "Report Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Progress": {
+      "main": [
+        [
+          {
+            "node": "Collect Batch Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Batch Result": {
+      "main": [
+        [
+          {
+            "node": "Wait Between Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Chunks": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Result": {
+      "main": [
+        [
+          {
+            "node": "Map to UI Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to UI Contract": {
+      "main": [
+        [
+          {
+            "node": "Report Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
