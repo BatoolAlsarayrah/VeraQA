@@ -1,6 +1,6 @@
 export { BackButton } from './BackButton';
 export { Badge, type Tone } from './Badge';
-export { Button, LinkButton } from './Button';
+export { Button, buttonClass, LinkButton } from './Button';
 export { Checkbox } from './Checkbox';
 export { ChoiceCard } from './ChoiceCard';
 export { ConfirmDialog, Dialog } from './Dialog';

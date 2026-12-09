@@ -76,4 +76,79 @@ describe('Dialog', () => {
 
     expect(trigger).toHaveFocus();
   });
+
+  it('returns focus to the trigger when it goes away while open', async () => {
+    const user = userEvent.setup();
+    function Unmounting() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Report defect
+          </button>
+          {open && (
+            <Dialog
+              open
+              onClose={() => setOpen(false)}
+              title="Report defect"
+              actions={
+                <button type="button" onClick={() => setOpen(false)}>
+                  Cancel
+                </button>
+              }
+            >
+              Body
+            </Dialog>
+          )}
+        </>
+      );
+    }
+    render(<Unmounting />);
+    const trigger = screen.getByRole('button', { name: 'Report defect' });
+    await user.click(trigger);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('leaves focus where the page put it while closing', async () => {
+    const user = userEvent.setup();
+    function Moving() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <h1 tabIndex={-1}>Run 12</h1>
+          <button type="button" onClick={() => setOpen(true)}>
+            Close run
+          </button>
+          <Dialog
+            open={open}
+            onClose={() => setOpen(false)}
+            title="Close Run 12?"
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  document.querySelector('h1')?.focus();
+                  setOpen(false);
+                }}
+              >
+                Close run now
+              </button>
+            }
+          >
+            Body
+          </Dialog>
+        </>
+      );
+    }
+    render(<Moving />);
+    await user.click(screen.getByRole('button', { name: 'Close run' }));
+
+    await user.click(screen.getByRole('button', { name: 'Close run now' }));
+
+    expect(screen.getByRole('heading', { name: 'Run 12' })).toHaveFocus();
+  });
 });

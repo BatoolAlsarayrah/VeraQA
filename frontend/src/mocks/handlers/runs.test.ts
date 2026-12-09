@@ -200,7 +200,7 @@ describe('running a test', () => {
         blocked: null,
       }),
     ).rejects.toMatchObject({
-      fields: { steps: 'Finish every step, or mark the step that failed or is blocked.' },
+      fields: { steps: 'Mark every step, or the step that failed or is blocked.' },
     });
   });
 

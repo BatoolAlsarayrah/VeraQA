@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Member, RunHistoryEntry, User, WorkItem } from '@/types';
+import { Attachment, Member, RunHistoryEntry, User, WorkItem } from '@/types';
 
 import contract from '../../../../API.md?raw';
 import { handlers } from '.';
@@ -47,6 +47,7 @@ describe('API.md', () => {
   });
 
   it.each([
+    ['Attachment', Attachment],
     ['Member', Member],
     ['RunHistoryEntry', RunHistoryEntry],
     ['User', User],

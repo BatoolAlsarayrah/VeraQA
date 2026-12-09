@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 export type Link = {
   label: string;
   state: string;
-  mark: 'draft' | 'done' | 'stopped' | 'none';
+  mark: 'draft' | 'done' | 'stopped' | 'failed' | 'blocked' | 'none';
   id?: boolean;
 };
 
@@ -18,6 +18,8 @@ const marks: Record<Link['mark'], string> = {
   draft: 'border-2 border-ai bg-surface',
   done: 'border-2 border-primary bg-primary',
   stopped: 'border-4 border-bad bg-surface',
+  failed: 'border-2 border-bad-fill bg-bad-fill',
+  blocked: 'border-2 border-warn-fill bg-warn-fill',
   none: 'border-2 border-border-2 bg-surface',
 };
 

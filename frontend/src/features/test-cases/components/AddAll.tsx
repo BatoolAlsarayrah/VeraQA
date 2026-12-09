@@ -2,10 +2,10 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui';
+import { runQuery, runsQuery } from '@/features/runs';
 import { useCan } from '@/hooks';
 import type { TestCaseSummary } from '@/types';
 
-import { runQuery, runsQuery } from '../api';
 import { AddToRun } from './AddToRun';
 
 type Props = {

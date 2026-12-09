@@ -24,7 +24,7 @@ const bug = {
   expected: 'The account locks for 15 minutes.',
   actual: 'The account stays active. It locks only after the 6th attempt.',
   environment: 'Staging, Chrome 130',
-  evidence: [{ id: 'ev-1', name: 'TC-031-step-3.png', size: 253952, type: 'image/png' }],
+  evidence: [{ id: 'ev-1', name: 'TC-031-step-3.png', size: 253952, type: 'image/png', url: null }],
   source: {
     run: { number: 12, name: 'Sprint 4 regression' },
     testCase: { id: 'TC-031', title: 'Lock the account after 5 consecutive failed logins' },

@@ -2,6 +2,7 @@ import {
   EntriesInput,
   EntryInput,
   EvidenceFile,
+  outcome,
   ResultInput,
   type Run,
   RunInput,
@@ -167,13 +168,6 @@ function tester(db: Db, projectId: string, personId: string | null, field: strin
     throw fail(422, 'validation', invalid, {
       [field]: 'Choose someone in this project who can run tests.',
     });
-}
-
-function overall(steps: { result: TestResult }[]): 'passed' | 'failed' | 'blocked' | null {
-  if (steps.some((step) => step.result === 'failed')) return 'failed';
-  if (steps.some((step) => step.result === 'blocked')) return 'blocked';
-  if (steps.every((step) => step.result === 'passed')) return 'passed';
-  return null;
 }
 
 export const runHandlers = [
@@ -345,10 +339,10 @@ export const runHandlers = [
     if (input.steps.length !== testCase.steps.length) {
       throw fail(422, 'validation', invalid, { steps: 'Record a result for every step.' });
     }
-    const result = overall(input.steps);
+    const result = outcome(input.steps);
     if (!result) {
       throw fail(422, 'validation', invalid, {
-        steps: 'Finish every step, or mark the step that failed or is blocked.',
+        steps: 'Mark every step, or the step that failed or is blocked.',
       });
     }
     if (input.blocked?.defectId) {
@@ -409,8 +403,20 @@ export const runHandlers = [
       name: file.name,
       size: file.size,
       type: file.type || 'image/png',
+      url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
     };
     entry.evidence.push(attachment);
     return created(attachment);
+  }),
+
+  api.delete(`${BASE}/:run/tests/:testCaseId/evidence/:evidenceId`, (context) => {
+    const { run, entry } = loadEntry(context, 'test');
+    active(run);
+    const id = context.params.evidenceId ?? '';
+    const attachment = found(
+      entry.evidence.find((item) => item.id === id),
+      'That screenshot',
+    );
+    entry.evidence = entry.evidence.filter((item) => item !== attachment);
   }),
 ];

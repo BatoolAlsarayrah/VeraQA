@@ -30,7 +30,9 @@ export function useApiForm<Input extends FieldValues, Output, Result>({
     const known = Object.keys(form.getValues());
     const fields =
       reason instanceof HttpError && reason.status === 422
-        ? Object.entries(reason.fields).filter(([name]) => known.includes(name))
+        ? Object.entries(reason.fields).filter(([name]) =>
+            known.includes(name.split('.')[0] ?? name),
+          )
         : [];
     if (fields.length === 0) {
       const unplaced = reason instanceof HttpError ? Object.values(reason.fields)[0] : undefined;

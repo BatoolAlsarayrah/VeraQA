@@ -1,4 +1,5 @@
 import { capabilitiesFor } from '@/lib/permissions';
+import { currentRun as pickRun } from '@/lib/runs';
 import type { TestResult } from '@/types';
 
 import type { Db, DefectRecord } from './db';
@@ -94,11 +95,12 @@ export function lastResult(db: Db, projectId: string, testCaseId: string): TestR
 }
 
 export function currentRun(db: Db, projectId: string) {
-  const size = (number: number) =>
-    db.entries.filter((entry) => entry.projectId === projectId && entry.run === number).length;
-  return db.runs
-    .filter((run) => run.projectId === projectId && run.status === 'active')
-    .sort((a, b) => size(b.number) - size(a.number) || b.number - a.number)[0];
+  return pickRun(
+    db.runs.filter((run) => run.projectId === projectId),
+    (run) =>
+      db.entries.filter((entry) => entry.projectId === projectId && entry.run === run.number)
+        .length,
+  );
 }
 
 export function bySeverity(defects: DefectRecord[]) {

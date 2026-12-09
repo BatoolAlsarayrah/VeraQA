@@ -10,6 +10,7 @@ import { setCurrentProject } from '@/lib';
 import { setFlags } from '@/mocks/api';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
+import { slowJob, slowNextJob } from '@/test/jobs';
 import type { ScenarioGenerationResult } from '@/types';
 
 import { generateScenarios } from '../api';
@@ -60,18 +61,12 @@ function ready() {
   ).length;
 }
 
-function slowDown(jobId: string, done: number) {
-  const job = getDb().jobs.find((entry) => entry.id === jobId);
-  if (!job) return;
-  job.duration = 600_000;
-  job.startedAt = new Date(Date.now() - job.duration * done).toISOString();
-}
-
 describe('Generate scenarios', () => {
   it('starts from Requirements and shows the drafting progress', async () => {
     setFlags({ instantJobs: false });
     approvePending();
     const total = ready();
+    slowNextJob(0.5);
     const router = visit('/requirements');
 
     const [start] = await screen.findAllByRole('button', {
@@ -80,8 +75,6 @@ describe('Generate scenarios', () => {
     if (start) await userEvent.click(start);
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/scenarios/generate`));
-    const jobId = new URLSearchParams(router.state.location.search).get('job') ?? '';
-    slowDown(jobId, 0.5);
 
     expect(
       await screen.findByRole('heading', { name: 'Generating test scenarios' }),
@@ -190,7 +183,7 @@ describe('Generate scenarios', () => {
     setFlags({ instantJobs: false });
     approvePending();
     const jobId = await generateScenarios(ECOM);
-    slowDown(jobId, 0.2);
+    slowJob(jobId, 0.2);
     const router = visit(`/scenarios/generate?job=${jobId}`);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
@@ -202,7 +195,7 @@ describe('Generate scenarios', () => {
   it('says so when scenarios are already being drafted', async () => {
     setFlags({ instantJobs: false });
     approvePending();
-    slowDown(await generateScenarios(ECOM), 0.2);
+    slowJob(await generateScenarios(ECOM), 0.2);
     visit('/requirements');
 
     const [start] = await screen.findAllByRole('button', { name: /^Generate scenarios from/ });
