@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
@@ -7,6 +7,7 @@ import { useCan } from '@/hooks';
 import { counted, paths } from '@/lib';
 import type { Run, RunSummary } from '@/types';
 
+import { useArrived } from '../arrived';
 import { onDay, runName } from '../words';
 import { CloseRun } from './CloseRun';
 
@@ -20,11 +21,15 @@ export function RunHead({ projectId, run, runs }: Props) {
   const canManage = useCan('manage');
   const navigate = useNavigate();
   const id = useId();
+  const arrived = useArrived();
+  // Close run leaves with its button, so focus goes to the title rather than the page.
+  const [closed, setClosed] = useState(false);
   const { number, name, environment, startedAt, closedAt, entries } = run;
   const started = `Started ${onDay(startedAt)}`;
 
   return (
     <PageHeader
+      focusKey={closed ? 'closed' : arrived}
       title={
         <>
           <span className="font-mono">{`Run ${String(number)}`}</span> · {name}
@@ -33,7 +38,9 @@ export function RunHead({ projectId, run, runs }: Props) {
       lede={`${counted(entries.length, 'approved test case')} on ${environment}. ${closedAt ? `${started}, closed ${onDay(closedAt)}.` : `${started}.`}`}
       actions={
         <>
-          {canManage && run.status === 'active' && <CloseRun projectId={projectId} run={run} />}
+          {canManage && run.status === 'active' && (
+            <CloseRun projectId={projectId} run={run} onClosed={() => setClosed(true)} />
+          )}
           {canManage && (
             <LinkButton variant="primary" to={paths.newRun(projectId)}>
               New test run

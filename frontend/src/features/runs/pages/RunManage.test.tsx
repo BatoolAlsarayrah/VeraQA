@@ -9,6 +9,7 @@ import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { getDb } from '@/mocks/db';
 import { mockServer, server } from '@/mocks/server';
+import { focusedTitle } from '@/test/focus';
 
 mockServer();
 
@@ -91,6 +92,7 @@ describe('Managing a test run', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Close run' })).not.toBeInTheDocument();
     });
+    await waitFor(() => expect(focusedTitle()).toBe('Run 12 · Sprint 4 regression'));
     expect(getDb().runs.find((run) => run.projectId === ECOM && run.number === 12)?.status).toBe(
       'closed',
     );

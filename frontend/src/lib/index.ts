@@ -32,6 +32,7 @@ export {
   onForgetSession,
   sessionQuery,
   setCurrentProject,
+  signingOut,
   signOut,
   subscribeCurrentProject,
 } from './session';

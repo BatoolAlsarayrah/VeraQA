@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
+import { keys, queryClient } from '@/lib';
 import { getDb } from '@/mocks/db';
 import { DEMO_PASSWORD } from '@/mocks/seed/people';
 import { mockServer } from '@/mocks/server';
@@ -123,6 +124,9 @@ describe('Account settings', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/signin'));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(getDb().signedIn).toBeNull();
+    await waitFor(() => expect(queryClient.getQueryData(keys.session)).toBeUndefined());
+    expect(router.state.location.pathname).toBe('/signin');
   });
 });

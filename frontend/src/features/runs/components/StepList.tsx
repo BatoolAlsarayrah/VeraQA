@@ -42,7 +42,7 @@ export function StepList(props: Props) {
 
   return (
     <section aria-labelledby="steps-title" className="flex flex-col gap-4">
-      <h2 id="steps-title" className="text-title text-text">
+      <h2 id="steps-title" tabIndex={-1} className="text-title text-text outline-none">
         Steps
       </h2>
       {listError && (

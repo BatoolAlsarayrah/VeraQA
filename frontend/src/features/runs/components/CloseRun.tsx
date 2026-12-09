@@ -10,9 +10,10 @@ import { runName } from '../words';
 type Props = {
   projectId: string;
   run: Run;
+  onClosed: () => void;
 };
 
-export function CloseRun({ projectId, run }: Props) {
+export function CloseRun({ projectId, run, onClosed }: Props) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export function CloseRun({ projectId, run }: Props) {
     setError(null);
     try {
       await closeRun(projectId, run.number);
+      onClosed();
       setOpen(false);
       toast(`${name} closed`);
     } catch (reason) {

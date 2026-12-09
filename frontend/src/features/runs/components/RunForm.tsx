@@ -17,6 +17,7 @@ import { paths } from '@/lib';
 import { type Person, RunInput, type TestCaseSummary } from '@/types';
 
 import { startRun } from '../api';
+import { saved } from '../arrived';
 import { runName } from '../words';
 import { PickTests } from './PickTests';
 
@@ -44,7 +45,7 @@ export function RunForm({ projectId, cases, people, environments }: Props) {
     submit: (values) => startRun(projectId, values),
     onSuccess: async (run) => {
       toast(`${runName(run)} started`);
-      await navigate(paths.run(projectId, String(run.number)));
+      await navigate(paths.run(projectId, String(run.number)), saved);
     },
   });
   const { register, formState, watch, setValue } = form;

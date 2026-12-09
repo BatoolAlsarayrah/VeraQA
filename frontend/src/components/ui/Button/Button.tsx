@@ -51,7 +51,7 @@ export function Button({
       onClick={handleClick}
       className={buttonClass({ variant, size, iconOnly, disabled, className })}
     >
-      <span className={cn('inline-flex items-center gap-2', loading && 'invisible')}>
+      <span className={cn('inline-flex items-center gap-2', loading && 'opacity-0')}>
         {approved ? (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path

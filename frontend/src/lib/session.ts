@@ -13,9 +13,14 @@ export const sessionQuery = queryOptions({
   staleTime: 5 * 60_000,
 });
 
+let leaving = false;
+
+// Between sign-out and forgetSession, the cached session belongs to someone already signed out.
+export const signingOut = () => leaving;
+
 export async function signOut() {
   await request('/auth/sign-out', none, { method: 'POST', unauthorized: 'throw' });
-  forgetSession();
+  leaving = true;
 }
 
 const KEY = 'veraqa-project';
@@ -72,6 +77,7 @@ export function onForgetSession(forget: () => void) {
 // The tab can switch people (sign out, then someone else signs in), so nothing the last person
 // chose or saw running may carry over.
 export function forgetSession() {
+  leaving = false;
   queryClient.clear();
   clearCurrentProject();
   forgetters.forEach((forget) => forget());

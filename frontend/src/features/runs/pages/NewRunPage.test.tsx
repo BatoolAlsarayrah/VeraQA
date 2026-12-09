@@ -9,6 +9,7 @@ import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { getDb } from '@/mocks/db';
 import { mockServer, server } from '@/mocks/server';
+import { focusedTitle } from '@/test/focus';
 
 mockServer();
 
@@ -79,6 +80,7 @@ describe('New test run', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/projects/${ECOM}/runs/14`);
     });
+    await waitFor(() => expect(focusedTitle()).toBe('Run 14 · Sprint 5 lockout'));
     const run = getDb().runs.find((item) => item.projectId === ECOM && item.number === 14);
     expect(run?.environment).toBe('Staging, Firefox 132');
     const entries = getDb().entries.filter((item) => item.projectId === ECOM && item.run === 14);

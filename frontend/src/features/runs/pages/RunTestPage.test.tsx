@@ -8,6 +8,7 @@ import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
+import { focusedTitle } from '@/test/focus';
 
 mockServer();
 
@@ -85,9 +86,7 @@ describe('Run a test', () => {
     expect(mine().find((item) => item.testCaseId === next)?.result).toBe('not-run');
     expect(entry(12, 'TC-032')?.result).toBe('passed');
     expect(entry(12, 'TC-032')?.recordedBy).toBe('batool-hani');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: new RegExp(`^${next} `) }),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(focusedTitle()).toMatch(new RegExp(`^${next} `)));
   });
 
   it('says you’re done when nothing assigned to you is left', async () => {
@@ -248,6 +247,7 @@ describe('Run a test', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/projects/${ECOM}/runs/12`);
     });
+    await waitFor(() => expect(focusedTitle()).toBe('Run 12 · Sprint 4 regression'));
     expect(entry(12, 'TC-032')?.blocked).toMatchObject({
       step: 2,
       reason: 'blocked-by-defect',

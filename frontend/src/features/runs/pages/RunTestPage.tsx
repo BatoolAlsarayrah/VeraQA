@@ -10,6 +10,7 @@ import { HttpError, paths } from '@/lib';
 import type { RunTest } from '@/types';
 
 import { runQuery, runTestQuery } from '../api';
+import { saved as savedState, useArrived } from '../arrived';
 import { Done } from '../components/Done';
 import { TestForm } from '../components/TestForm';
 import { nextTest } from '../next';
@@ -28,20 +29,21 @@ export function RunTestPage() {
   const test = query.data;
   const wide = useMediaQuery('(min-width: 901px)');
   usePhoneDetail(!wide);
+  const arrived = useArrived();
   const back = { to: paths.run(projectId, runId), label: `Run ${runId}` };
 
   async function saved(result: RunTest, later: boolean) {
     const said = `${testCaseId} ${statuses[result.result].label.toLowerCase()}`;
     if (later) {
       toast(said);
-      await navigate(back.to);
+      await navigate(back.to, savedState);
       return;
     }
     const fresh = await queryClient.fetchQuery(runQuery(projectId, number));
     const next = nextTest(fresh.entries, user.id, testCaseId);
     if (next) {
       toast(`${said}. Next: ${next}`);
-      await navigate(paths.runTest(projectId, runId, next));
+      await navigate(paths.runTest(projectId, runId, next), savedState);
     } else {
       toast(said);
       setDone(`${runId}/${testCaseId}`);
@@ -52,7 +54,7 @@ export function RunTestPage() {
     const missing = query.error instanceof HttpError && query.error.status === 404;
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title={testCaseId} back={back} />
+        <PageHeader title={testCaseId} back={back} focusKey={arrived} />
         <Panel>
           {query.isPending && <Skeleton lines={8} />}
           {missing && (
@@ -84,6 +86,7 @@ export function RunTestPage() {
         }
         lede={`${runName(test.run)}.${place}${assignee}`}
         back={back}
+        focusKey={arrived}
       />
       {done === `${runId}/${testCaseId}` && run.data ? (
         <Done projectId={projectId} run={run.data} />

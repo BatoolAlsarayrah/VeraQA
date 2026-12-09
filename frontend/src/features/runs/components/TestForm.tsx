@@ -10,6 +10,7 @@ import { type Defect, outcome, ResultInput, type RunTest } from '@/types';
 
 import { saveResult } from '../api';
 import { clearDraft, readDraft, saveDraft } from '../draft';
+import { useStepFocus } from '../focus';
 import type { Source } from '../report';
 import { chain } from '../story';
 import { values } from '../values';
@@ -72,6 +73,10 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
     else clearDraft(projectId, number, id);
   }, [busy, editing, unsaved, snapshot, projectId, number, id]);
 
+  const refocus = useStepFocus(report !== null, editing, (n) =>
+    form.setFocus(`steps.${n - 1}.actual`),
+  );
+
   const result = editing ? outcome(steps) : test.result === 'not-run' ? null : test.result;
   const blocking =
     blocked?.defectId != null
@@ -108,7 +113,10 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
   function reported(created: Defect) {
     setReport(null);
     toast(`${created.id} reported. ${created.assignee.name} is notified.`);
-    if (report?.kind !== 'blocked') return;
+    if (report?.kind !== 'blocked') {
+      if (report) refocus(report.n);
+      return;
+    }
     form.setValue('blocked.defectId', created.id, {
       shouldDirty: true,
       shouldValidate: form.formState.isSubmitted,

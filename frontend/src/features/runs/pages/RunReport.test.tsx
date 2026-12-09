@@ -46,7 +46,12 @@ describe('Report defect on Run a test', () => {
       screen.getByLabelText('What actually happened?'),
       'The count stayed at 4 after signing in. It reset an hour later.',
     );
-    await user.click(screen.getByRole('button', { name: 'Report defect' }));
+    const report = screen.getByRole('button', { name: 'Report defect' });
+    await user.click(report);
+    await user.click(within(await dialog()).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(report).toHaveFocus();
+    await user.click(report);
 
     const form = await dialog();
     expect(within(form).getByText('Linked to', { exact: false }).parentElement).toHaveTextContent(
@@ -72,6 +77,7 @@ describe('Report defect on Run a test', () => {
     expect(defect?.steps).toHaveLength(2);
     await waitFor(() => expect(chainState()).toHaveTextContent(`${defect?.id ?? ''}Open`));
     expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('What actually happened?')).toHaveFocus();
     expect(
       within(screen.getByRole('group', { name: 'Result of step 1' })).getByRole('button', {
         name: 'Pass',
