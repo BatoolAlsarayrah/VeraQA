@@ -41,7 +41,7 @@ export function Verdicts({ n, value, onPick }: Props) {
             onClick={() => onPick(verdict.value)}
             className={cn(
               buttonClass({ variant: 'secondary', size: 'sm', iconOnly: false }),
-              'max-tablet:min-h-11 max-tablet:min-w-16',
+              'max-tablet:min-h-11 max-tablet:min-w-16 max-tablet:flex-1 max-tablet:px-2',
               pressed && verdict.on,
             )}
           >

@@ -1023,7 +1023,7 @@ Errors:
 
 #### `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` · Later
 
-`test`. Run a test, Evidence, Remove. The app sends it once the "removed" toast closes without Undo (about 6 seconds), or when the page is closed, with `keepalive`. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
+`test`. Run a test, Evidence, Remove. The app sends it once the "removed" toast closes without Undo (about 6 seconds), or at once when the tab is hidden or closed (the toast then closes too), with `keepalive`. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
 
 ### Defects
 

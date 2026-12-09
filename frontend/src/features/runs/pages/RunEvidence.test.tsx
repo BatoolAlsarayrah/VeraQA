@@ -121,6 +121,23 @@ describe('Evidence on Run a test', () => {
     await waitFor(() => expect(entry(12, 'TC-031')?.evidence).toEqual([]));
   });
 
+  it('closes the toast once a tab switch sends the removal, so Undo isn’t offered', async () => {
+    const user = userEvent.setup();
+    visit(12, 'TC-031');
+
+    await user.click(await screen.findByRole('button', { name: 'Remove TC-031-step-3.png' }));
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeVisible();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    visibility.mockRestore();
+
+    await waitFor(() => expect(entry(12, 'TC-031')?.evidence).toEqual([]));
+    expect(screen.queryByText('TC-031-step-3.png removed')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
   it('keeps a closed run’s screenshots as they are', async () => {
     entry(11, 'TC-001')?.evidence.push({
       id: 'ev-old',

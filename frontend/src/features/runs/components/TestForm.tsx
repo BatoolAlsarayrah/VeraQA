@@ -5,7 +5,7 @@ import { FormProvider } from 'react-hook-form';
 import { ChainStrip, DiscardChanges } from '@/components/domain';
 import { FormError, useToast } from '@/components/ui';
 import { defectsQuery } from '@/features/defects';
-import { useApiForm } from '@/hooks';
+import { useApiForm, useMediaQuery } from '@/hooks';
 import { type Defect, outcome, ResultInput, type RunTest } from '@/types';
 
 import { saveResult } from '../api';
@@ -17,6 +17,7 @@ import { reasons, sentence } from '../words';
 import { DraftNote } from './DraftNote';
 import { ReportDefect } from './ReportDefect';
 import { ResultActions } from './ResultActions';
+import { ResultBar } from './ResultBar';
 import { ResultPanel } from './ResultPanel';
 import { StepList } from './StepList';
 import { TestSide } from './TestSide';
@@ -32,6 +33,7 @@ const settled = new Set(['closed', 'invalid']);
 
 export function TestForm({ projectId, test, active, onSaved }: Props) {
   const toast = useToast();
+  const wide = useMediaQuery('(min-width: 901px)');
   const later = useRef(false);
   const [report, setReport] = useState<Source | null>(null);
   const { number } = test.run;
@@ -82,6 +84,21 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
     ? [reasons[blocked.reason], blocking?.id, blocked.details].filter(Boolean).join(' · ')
     : undefined;
 
+  const pinned = editing && !wide;
+  const actions = (size: 'md' | 'lg') => (
+    <ResultActions
+      test={test}
+      editing={editing}
+      active={active}
+      blocked={result === 'blocked'}
+      busy={busy}
+      size={size}
+      onLater={() => (later.current = true)}
+      onSave={() => (later.current = false)}
+      onAgain={again}
+    />
+  );
+
   function again() {
     later.current = false;
     form.reset(values(test, true));
@@ -128,18 +145,7 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
                 defect,
               })}
               note={!active ? `Run ${String(number)} is closed.` : undefined}
-              actions={
-                <ResultActions
-                  test={test}
-                  editing={editing}
-                  active={active}
-                  blocked={result === 'blocked'}
-                  busy={busy}
-                  onLater={() => (later.current = true)}
-                  onSave={() => (later.current = false)}
-                  onAgain={again}
-                />
-              }
+              actions={pinned ? undefined : actions('md')}
             />
           </div>
           <div className="rounded-panel border border-border bg-surface px-4 py-5 transition-theme max-desktop:order-2 tablet:px-6 desktop:col-start-1 desktop:row-start-1">
@@ -153,6 +159,7 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
             />
           </div>
         </div>
+        {pinned && <ResultBar result={result ?? 'not-run'}>{actions('lg')}</ResultBar>}
       </form>
       {report && (
         <ReportDefect

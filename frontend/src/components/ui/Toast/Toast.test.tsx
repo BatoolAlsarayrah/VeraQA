@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from './ToastProvider';
@@ -30,10 +31,17 @@ function renderToast(undo?: () => void) {
 
 function Closing({ onClose }: { onClose: () => void }) {
   const toast = useToast();
+  const close = useRef(() => {});
   return (
     <>
-      <button type="button" onClick={() => toast('a.png removed', { undo: () => {}, onClose })}>
+      <button
+        type="button"
+        onClick={() => (close.current = toast('a.png removed', { undo: () => {}, onClose }))}
+      >
         Remove
+      </button>
+      <button type="button" onClick={() => close.current()}>
+        Close
       </button>
       <button type="button" onClick={() => toast('Screenshot attached')}>
         Attach
@@ -120,5 +128,21 @@ describe('Toast', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     wait(7000);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes when its caller closes it', () => {
+    const onClose = renderClosing();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('leaves the next toast alone when an old one is closed', () => {
+    renderClosing();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Screenshot attached');
   });
 });

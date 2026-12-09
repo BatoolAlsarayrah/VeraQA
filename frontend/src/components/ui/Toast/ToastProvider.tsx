@@ -13,6 +13,7 @@ type Current = {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState<Current | null>(null);
   const live = useRef<Current | null>(null);
+  const count = useRef(0);
 
   // onClose runs whenever a toast goes without Undo: it timed out, or another toast replaced it.
   const show = useCallback((next: Current | null) => {
@@ -23,8 +24,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    (message: string, options?: ToastOptions) =>
-      show({ id: Date.now(), message, undo: options?.undo, onClose: options?.onClose }),
+    (message: string, options?: ToastOptions) => {
+      const id = ++count.current;
+      show({ id, message, undo: options?.undo, onClose: options?.onClose });
+      return () => {
+        if (live.current?.id === id) show(null);
+      };
+    },
     [show],
   );
 

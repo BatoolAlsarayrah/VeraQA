@@ -8,22 +8,23 @@ type Props = {
   active: boolean;
   blocked: boolean;
   busy: boolean;
+  size?: 'md' | 'lg';
   onSave: () => void;
   onLater: () => void;
   onAgain: () => void;
 };
 
 export function ResultActions(props: Props) {
-  const { test, editing, active, blocked, busy, onSave, onLater, onAgain } = props;
+  const { test, editing, active, blocked, busy, size = 'md', onSave, onLater, onAgain } = props;
 
   if (editing) {
     return (
       <>
-        <Button type="submit" variant="primary" loading={busy} onClick={onSave}>
+        <Button type="submit" variant="primary" size={size} loading={busy} onClick={onSave}>
           Save result
         </Button>
         {blocked && (
-          <Button type="submit" disabled={busy} onClick={onLater}>
+          <Button type="submit" size={size} disabled={busy} onClick={onLater}>
             Run again later
           </Button>
         )}

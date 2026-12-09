@@ -47,12 +47,18 @@ export function Evidence({ projectId, test, active }: Props) {
 
   function remove(file: Attachment) {
     setError(null);
-    const pending = removeLater(projectId, number, id, file);
+    const failed = (failure: unknown) => setError(errorMessage(failure));
+    let close: () => void = () => undefined;
+    // Once the DELETE goes out early, Undo can't bring the file back, so the toast goes too.
+    const pending = removeLater(projectId, number, id, file, (sending) => {
+      close();
+      sending.catch(failed);
+    });
     heading.current?.focus();
-    toast(`${file.name} removed`, {
+    close = toast(`${file.name} removed`, {
       undo: pending.undo,
       onClose: () => {
-        pending.send().catch((failure: unknown) => setError(errorMessage(failure)));
+        pending.send().catch(failed);
       },
     });
   }

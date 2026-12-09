@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { statuses } from '@/components/domain';
-import { PageHeader } from '@/components/layout';
+import { PageHeader, usePhoneDetail } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
-import { useSession } from '@/hooks';
+import { useMediaQuery, useSession } from '@/hooks';
 import { HttpError, paths } from '@/lib';
 import type { RunTest } from '@/types';
 
@@ -26,6 +26,8 @@ export function RunTestPage() {
   const query = useQuery(runTestQuery(projectId, number, testCaseId));
   const run = useQuery(runQuery(projectId, number));
   const test = query.data;
+  const wide = useMediaQuery('(min-width: 901px)');
+  usePhoneDetail(!wide);
   const back = { to: paths.run(projectId, runId), label: `Run ${runId}` };
 
   async function saved(result: RunTest, later: boolean) {

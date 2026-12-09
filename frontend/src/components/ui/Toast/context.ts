@@ -6,5 +6,5 @@ export type ToastOptions = {
 };
 
 export const ToastContext = createContext<
-  ((message: string, options?: ToastOptions) => void) | null
+  ((message: string, options?: ToastOptions) => () => void) | null
 >(null);

@@ -125,12 +125,14 @@ async function removeEvidence(projectId: string, number: number, testCaseId: str
 }
 
 // The screenshot leaves the list at once, but the DELETE waits for the Undo toast to close, so
-// Undo needs no restore endpoint. Closing the tab sends it too; keepalive lets it outlive the page.
+// Undo needs no restore endpoint. Hiding or closing the tab sends it at once; keepalive lets it
+// outlive the page.
 export function removeLater(
   projectId: string,
   number: number,
   testCaseId: string,
   file: Attachment,
+  onFlush: (sending: Promise<void>) => void,
 ) {
   const key = runTestQuery(projectId, number, testCaseId).queryKey;
   const at = queryClient.getQueryData(key)?.evidence.findIndex((item) => item.id === file.id) ?? -1;
@@ -139,6 +141,7 @@ export function removeLater(
   const settle = () => {
     waiting = false;
     window.removeEventListener('pagehide', flush);
+    document.removeEventListener('visibilitychange', hidden);
   };
 
   async function send() {
@@ -153,7 +156,11 @@ export function removeLater(
   }
 
   function flush() {
-    send().catch(() => undefined);
+    if (waiting) onFlush(send());
+  }
+
+  function hidden() {
+    if (document.visibilityState === 'hidden') flush();
   }
 
   function undo() {
@@ -170,5 +177,6 @@ export function removeLater(
     evidence.filter((item) => item.id !== file.id),
   );
   window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', hidden);
   return { send, undo };
 }
