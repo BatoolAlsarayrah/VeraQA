@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
-import { Panel, Skeleton } from '@/components/ui';
+import { EmptyState, Panel, Skeleton } from '@/components/ui';
 import { useCan, useMediaQuery, useSession } from '@/hooks';
 import type { DefectStatus, DefectSummary, Person } from '@/types';
 
@@ -53,6 +53,8 @@ export function DefectsPage() {
     );
   }
 
+  const empty = !workspace && query.isSuccess && all.length === 0;
+
   const counts = Object.fromEntries(
     STATUSES.map((each) => [each, inStatus(defects, each).length]),
   ) as Record<DefectStatus, number>;
@@ -71,8 +73,8 @@ export function DefectsPage() {
     <>
       <PageHeader
         title={workspace ? 'Defects' : 'Your defects'}
-        lede={query.isSuccess ? lede(all, !workspace) : undefined}
-        actions={wide && query.isSuccess ? filters : undefined}
+        lede={query.isSuccess && !empty ? lede(all, !workspace) : undefined}
+        actions={wide && query.isSuccess && !empty ? filters : undefined}
       />
       {query.isPending && (
         <Panel>
@@ -86,7 +88,14 @@ export function DefectsPage() {
           </p>
         </Panel>
       )}
-      {query.isSuccess && (
+      {empty && (
+        <Panel>
+          <EmptyState title="Nothing assigned to you">
+            Defects assigned to you show up here, and you’re notified when one is.
+          </EmptyState>
+        </Panel>
+      )}
+      {query.isSuccess && !empty && (
         <Moves projectId={projectId}>
           {wide ? (
             <Board projectId={projectId} defects={defects} />

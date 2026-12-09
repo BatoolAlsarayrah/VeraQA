@@ -18,17 +18,25 @@ type Plan = {
   undone: string;
 };
 
-export function useMove(projectId: string, onMoved: (id: string, status: DefectStatus) => void) {
+// onFailed may take a failure over, for one the page answers better than with a message in place.
+export function useMove(
+  projectId: string,
+  onMoved: (id: string, status: DefectStatus) => void,
+  onFailed?: (defect: DefectSummary, failure: unknown) => boolean,
+) {
   const toast = useToast();
   const [asking, setAsking] = useState<Asking | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const live = useRef(new Set<Held<unknown>>());
+  const open = useRef(true);
 
   // Leaving the page sends whatever is still held, and the toast goes with it.
   useEffect(() => {
     const held = live.current;
+    open.current = true;
     return () => {
+      open.current = false;
       for (const each of held) each.flush();
     };
   }, []);
@@ -41,6 +49,7 @@ export function useMove(projectId: string, onMoved: (id: string, status: DefectS
 
     const failed = (failure: unknown) => {
       release();
+      if (open.current && onFailed?.(defect, failure)) return;
       setError(errorMessage(failure));
     };
     const settle = (sending: Promise<unknown>) => {

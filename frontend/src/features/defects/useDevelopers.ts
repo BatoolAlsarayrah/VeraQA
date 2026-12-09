@@ -15,5 +15,9 @@ export function useDevelopers(projectId: string, enabled: boolean): Developer[] 
 
   return (members.data ?? [])
     .filter((member) => member.status !== 'invited' && member.capabilities.includes('fix'))
+    .sort(
+      (a, b) =>
+        Number(a.capabilities.includes('manage')) - Number(b.capabilities.includes('manage')),
+    )
     .map((member) => ({ person: { id: member.id, name: member.name }, open: open(member.id) }));
 }

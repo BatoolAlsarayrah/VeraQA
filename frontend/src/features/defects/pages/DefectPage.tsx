@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 import { PriorityBadge, StatusBadge } from '@/components/domain';
 import { PageHeader } from '@/components/layout';
-import { EmptyState, Panel, Skeleton } from '@/components/ui';
+import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
 import { useCan, useProject, useSession } from '@/hooks';
 import { cn, HttpError, paths } from '@/lib';
+import type { DefectSummary } from '@/types';
 
 import { defectQuery } from '../api';
 import { ChangeDeveloper } from '../components/ChangeDeveloper';
@@ -24,6 +25,9 @@ import { useMove } from '../useMove';
 
 const REASSIGNABLE = ['open', 'in-progress', 'reopened'];
 
+const lost = (failure: unknown) =>
+  failure instanceof HttpError && (failure.status === 403 || failure.status === 404);
+
 export function DefectPage() {
   const { projectId = '', defectId = '' } = useParams();
   const workspace = useCan('workspace');
@@ -33,7 +37,20 @@ export function DefectPage() {
   const { user } = useSession();
   const query = useQuery(defectQuery(projectId, defectId));
   const held = useHeld(projectId);
-  const move = useMove(projectId, () => undefined);
+  const navigate = useNavigate();
+  const toast = useToast();
+  // A developer only sees their own defects, so one given to someone else while their action was
+  // held is gone from their list; the page would only say it doesn't exist.
+  const move = useMove(
+    projectId,
+    () => undefined,
+    (failed: DefectSummary, failure) => {
+      if (workspace || !lost(failure)) return false;
+      toast(`${failed.id} is now assigned to someone else, so it’s off your list.`);
+      void navigate(paths.defects(projectId), { replace: true });
+      return true;
+    },
+  );
   const developers = useDevelopers(projectId, canManage);
   const back = { to: paths.defects(projectId), label: workspace ? 'Defects' : 'Your defects' };
   const defect = query.data && held(query.data);

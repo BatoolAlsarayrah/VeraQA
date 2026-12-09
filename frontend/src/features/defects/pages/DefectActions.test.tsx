@@ -189,6 +189,11 @@ describe('Changing the developer', () => {
     await user.click(trigger);
     const people = within(element).getAllByRole('button', { hidden: true });
     await waitFor(() => expect(people.length).toBeGreaterThan(0));
+    expect(people.map((person) => person.querySelector('.font-semibold')?.textContent)).toEqual([
+      'Qays Kaled',
+      'Lina Saeed',
+      'Maria Ayman',
+    ]);
     const lina = within(element).getByRole('button', { name: /Lina Saeed/, hidden: true });
     expect(lina).toHaveAttribute('aria-current', 'true');
     expect(lina).toHaveTextContent('Assigned');
