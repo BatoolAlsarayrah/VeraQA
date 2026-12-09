@@ -87,6 +87,10 @@
   :root:has([data-shell][data-detail]) {
     --toast-offset: 6rem;
   }
+
+  :root:has([data-pinned]) {
+    scroll-padding-bottom: 6rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

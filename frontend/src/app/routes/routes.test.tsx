@@ -70,7 +70,7 @@ describe('routes', () => {
     [`${lead}/scenarios/SC-007`, 'SC-007'],
     [`${lead}/test-cases/TC-031`, 'Lock the account after 5 consecutive failed logins'],
     [`${lead}/runs/12`, 'Run 12'],
-    [`${lead}/runs/12/TC-031`, 'Run a test · TC-031'],
+    [`${lead}/runs/12/TC-031`, 'TC-031 Lock the account after 5 consecutive failed logins'],
     [`${lead}/defects/BUG-007`, 'BUG-007'],
     [`${lead}/requirements/new`, 'Add requirements'],
     [`${lead}/scenarios/generate`, 'Generate test scenarios'],

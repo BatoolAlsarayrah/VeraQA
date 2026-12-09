@@ -36,13 +36,10 @@ export const RunSummary = z.object({
 });
 export type RunSummary = z.infer<typeof RunSummary>;
 
-export const BlockedReason = z.enum([
-  'environment-down',
-  'test-data-missing',
-  'blocked-by-defect',
-  'depends-on-test',
-  'other',
-]);
+export const BlockedReason = z.enum(
+  ['environment-down', 'test-data-missing', 'blocked-by-defect', 'depends-on-test', 'other'],
+  { error: 'Choose why it’s blocked.' },
+);
 export type BlockedReason = z.infer<typeof BlockedReason>;
 
 export const Blocked = z.object({
@@ -95,6 +92,13 @@ export const RunTest = z.object({
 });
 export type RunTest = z.infer<typeof RunTest>;
 
+export function outcome(steps: { result: TestResult }[]) {
+  if (steps.some((step) => step.result === 'failed')) return 'failed';
+  if (steps.some((step) => step.result === 'blocked')) return 'blocked';
+  if (steps.every((step) => step.result === 'passed')) return 'passed';
+  return null;
+}
+
 export const ResultInput = z
   .object({
     environment: z.string().min(1, 'Choose where you ran it.'),
@@ -135,6 +139,20 @@ export const ResultInput = z
         code: 'custom',
         path: ['steps'],
         message: 'Steps after a blocked step stay not run.',
+      });
+    }
+    if (input.blocked?.reason === 'other' && !input.blocked.details) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['blocked', 'details'],
+        message: 'Say what’s blocking it.',
+      });
+    }
+    if (!outcome(input.steps)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['steps'],
+        message: 'Mark every step, or the step that failed or is blocked.',
       });
     }
     if (input.blocked?.reason === 'blocked-by-defect' && !input.blocked.defectId) {

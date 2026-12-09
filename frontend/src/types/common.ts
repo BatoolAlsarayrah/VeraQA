@@ -100,6 +100,7 @@ export const Attachment = z.object({
   name: z.string().min(1),
   size: z.number().int().nonnegative(),
   type: z.string().min(1),
+  url: z.string().min(1).nullable(),
 });
 export type Attachment = z.infer<typeof Attachment>;
 

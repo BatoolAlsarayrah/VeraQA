@@ -20,6 +20,7 @@
   --animate-ring-in: ring-in 0.5s var(--ease) both;
   --animate-arrive: fade 0.24s var(--ease) both;
   --animate-line-fill: line-fill 0.7s var(--ease) both;
+  --animate-bar-fill: bar-fill 0.7s var(--ease) both;
 
   @keyframes settle {
     from {
@@ -125,6 +126,12 @@
   @keyframes line-fill {
     from {
       transform: scaleY(0);
+    }
+  }
+
+  @keyframes bar-fill {
+    from {
+      transform: scaleX(0);
     }
   }
 

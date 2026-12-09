@@ -9,6 +9,12 @@ export function useModal(
   const close = useEffectEvent(() => onClose());
   const isOpen = useEffectEvent(() => open);
 
+  // Only when nothing else has taken focus meanwhile, such as a page title the close moved to.
+  function restore(dialog: HTMLDialogElement) {
+    const active = document.activeElement;
+    if (!active || active === document.body || dialog.contains(active)) returnTo.current?.focus();
+  }
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -23,6 +29,14 @@ export function useModal(
 
   useEffect(() => {
     const dialog = ref.current;
+    // An open dialog that unmounts never fires close, so focus would fall back to the page.
+    return () => {
+      if (dialog?.open) restore(dialog);
+    };
+  }, [ref]);
+
+  useEffect(() => {
+    const dialog = ref.current;
     if (!dialog) return;
 
     function onCancel(event: Event) {
@@ -30,7 +44,7 @@ export function useModal(
       close();
     }
     function onClosed() {
-      returnTo.current?.focus();
+      if (dialog) restore(dialog);
       if (isOpen()) close();
     }
     function onClick(event: MouseEvent) {

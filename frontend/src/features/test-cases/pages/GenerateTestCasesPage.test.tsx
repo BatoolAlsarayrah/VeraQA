@@ -10,6 +10,7 @@ import { setCurrentProject } from '@/lib';
 import { setFlags } from '@/mocks/api';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
+import { slowJob, slowNextJob } from '@/test/jobs';
 import type { TestCaseGenerationResult } from '@/types';
 
 import { generateTestCases } from '../api';
@@ -57,13 +58,6 @@ function ready() {
   ).length;
 }
 
-function slowDown(jobId: string, done: number) {
-  const job = getDb().jobs.find((entry) => entry.id === jobId);
-  if (!job) return;
-  job.duration = 600_000;
-  job.startedAt = new Date(Date.now() - job.duration * done).toISOString();
-}
-
 const resultOf = (jobId: string) =>
   getDb().jobs.find((entry) => entry.id === jobId)?.result as TestCaseGenerationResult;
 
@@ -72,6 +66,7 @@ describe('Generate test cases', () => {
     setFlags({ instantJobs: false });
     approvePending();
     const total = ready();
+    slowNextJob(0.5);
     const router = visit('/scenarios');
 
     await userEvent.click(
@@ -81,8 +76,6 @@ describe('Generate test cases', () => {
     );
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/test-cases/generate`));
-    const jobId = new URLSearchParams(router.state.location.search).get('job') ?? '';
-    slowDown(jobId, 0.5);
 
     expect(
       await screen.findByRole('heading', { name: 'Generating test cases' }),
@@ -196,7 +189,7 @@ describe('Generate test cases', () => {
     setFlags({ instantJobs: false });
     approvePending();
     const jobId = await generateTestCases(ECOM);
-    slowDown(jobId, 0.2);
+    slowJob(jobId, 0.2);
     const router = visit(`/test-cases/generate?job=${jobId}`);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));

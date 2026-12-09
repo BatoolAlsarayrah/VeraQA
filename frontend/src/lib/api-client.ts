@@ -10,6 +10,7 @@ type Options = {
   form?: FormData;
   query?: Query;
   signal?: AbortSignal;
+  keepalive?: boolean;
   unauthorized?: 'redirect' | 'throw';
 };
 
@@ -129,6 +130,7 @@ export async function request<T extends z.ZodType>(
       body,
       credentials: 'include',
       signal: options.signal ?? null,
+      keepalive: options.keepalive ?? false,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;

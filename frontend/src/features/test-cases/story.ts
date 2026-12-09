@@ -17,7 +17,7 @@ function lastRun({ status, runs }: TestCase): ChainLink {
   if (run.result === 'not-run') return { label, state: 'Not run yet', mark: 'none', id: true };
   if (run.result === 'passed') return { label, state: 'Passed', mark: 'done', id: true };
   const at = run.failedStep ? ` at step ${String(run.failedStep)}` : '';
-  return { label, state: `${statuses[run.result].label}${at}`, mark: 'stopped', id: true };
+  return { label, state: `${statuses[run.result].label}${at}`, mark: run.result, id: true };
 }
 
 const settled = new Set(['closed', 'invalid']);
@@ -29,7 +29,7 @@ function defects({ defects }: TestCase): ChainLink {
   return {
     label: defect.id,
     state: `${statuses[defect.status].label}${more}`,
-    mark: settled.has(defect.status) ? 'done' : 'stopped',
+    mark: settled.has(defect.status) ? 'done' : 'failed',
     id: true,
   };
 }

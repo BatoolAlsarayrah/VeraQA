@@ -29,7 +29,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Invitations      | `GET /invitations`                                          | Core  |
 | Invitations      | `POST /invitations/{id}/accept`                             | Core  |
 | Invitations      | `POST /invitations/{id}/decline`                            | Core  |
-| Project settings | `GET /projects/{p}/settings`                                | Later |
+| Project settings | `GET /projects/{p}/settings`                                | Core  |
 | Project settings | `PATCH /projects/{p}/settings`                              | Later |
 | Project settings | `POST /projects/{p}/transfer`                               | Later |
 | Project settings | `DELETE /projects/{p}`                                      | Later |
@@ -80,9 +80,10 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Runs             | `POST /projects/{p}/runs/{run}/entries`                     | Core  |
 | Runs             | `GET /projects/{p}/runs/{run}/tests/{tc}`                   | Core  |
 | Runs             | `PUT /projects/{p}/runs/{run}/tests/{tc}/result`            | Core  |
-| Runs             | `PATCH /projects/{p}/runs/{run}`                            | Later |
-| Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Later |
+| Runs             | `PATCH /projects/{p}/runs/{run}`                            | Core  |
+| Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Core  |
 | Runs             | `POST /projects/{p}/runs/{run}/tests/{tc}/evidence`         | Later |
+| Runs             | `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}`  | Later |
 | Defects          | `GET /projects/{p}/defects`                                 | Core  |
 | Defects          | `GET /projects/{p}/defects/{id}`                            | Core  |
 | Defects          | `POST /projects/{p}/defects`                                | Core  |
@@ -358,9 +359,9 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
 
 ### Project settings
 
-#### `GET /projects/{p}/settings` · Later
+#### `GET /projects/{p}/settings` · Core
 
-`manage`. Project settings.
+`manage`. Project settings, and New test run, which offers `environments` as the run's environment.
 
 ```json
 {
@@ -890,7 +891,7 @@ A run is a set of approved test cases run by hand in one environment, named like
 
 #### `GET /projects/{p}/runs` · Core
 
-`workspace`. Test runs. Response `200`: `{ "items": [RunSummary] }`, newest first.
+`workspace`. Test runs. Response `200`: `{ "items": [RunSummary] }`, newest first. Test runs opens the current run, the same one the dashboard shows: the active run with the most tests (the newest one on a tie). With no active run, it opens the newest run.
 
 ```json
 {
@@ -954,13 +955,13 @@ Errors: `422 validation` with `fields["entries.0.testCaseId"]` for a test case t
 
 Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0"]` for a test case that isn't approved or is already in the run, or `fields.assigneeId` for someone who can't run tests.
 
-#### `PATCH /projects/{p}/runs/{run}` · Later
+#### `PATCH /projects/{p}/runs/{run}` · Core
 
-`manage`. Close a run: request `{ "status": "closed" }`. Response `200`: the run. Errors: `409` when it's already closed.
+`manage`. Test runs, Close run. Close a run: request `{ "status": "closed" }`. Response `200`: the run. Errors: `409` when it's already closed.
 
-#### `PATCH /projects/{p}/runs/{run}/entries/{tc}` · Later
+#### `PATCH /projects/{p}/runs/{run}/entries/{tc}` · Core
 
-`manage`. Reassign one test: request `{ "assigneeId": "batool-hani" }` (or `null`). Response `200`: the run. Errors: `409` for a closed run, `422` for someone who can't run tests.
+`manage`. Test runs, the Assigned to select on each test of an active run. Reassign one test: request `{ "assigneeId": "batool-hani" }` (or `null`). Response `200`: the run. Errors: `409` for a closed run, `422` for someone who can't run tests.
 
 #### `GET /projects/{p}/runs/{run}/tests/{tc}` · Core
 
@@ -979,7 +980,9 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
     { "n": 3, "result": "failed", "actual": "The account stayed active after the 5th attempt." }
   ],
   "blocked": null,
-  "evidence": [{ "id": "…", "name": "TC-031-step-3.png", "size": 253952, "type": "image/png" }],
+  "evidence": [
+    { "id": "…", "name": "TC-031-step-3.png", "size": 253952, "type": "image/png", "url": "…" }
+  ],
   "defect": { "id": "BUG-007", "title": "…", "status": "fixed" },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
   "recordedBy": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
@@ -987,11 +990,11 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 }
 ```
 
-`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from.
+`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from. Each `evidence` item's `url` is where the image can be loaded for its thumbnail, or `null` when it can't be shown; Run a test then shows the file type instead.
 
 #### `PUT /projects/{p}/runs/{run}/tests/{tc}/result` · Core
 
-`test`. Run a test, Save result.
+`test`. Run a test, Save result and Run again later.
 
 ```json
 {
@@ -1006,19 +1009,23 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 ```
 
 - There's a result for every step. A failed step needs `actual` (what happened instead).
-- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one). The steps after a blocked step are `not-run`.
-- The test's result is `failed` if any step failed, `blocked` if one is blocked, and `passed` only if every step passed.
+- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one), and `other` needs `details`. The steps after a blocked step are `not-run`.
+- The test's result is `failed` if any step failed, `blocked` if one is blocked, and `passed` only if every step passed. Any other mix (some steps still `not-run` and none failed or blocked) isn't finished and is refused.
 
 Response `200`: the Run a test view.
 
 Errors:
 
-- `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
+- `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, `fields["blocked.details"]` when the reason is `other` without details, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
 - `409` for a closed run.
 
 #### `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` · Later
 
-`test`. Run a test, Evidence. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment (`{ "id", "name", "size", "type" }`). Errors: `422 validation` with `fields.file`, and `409` for a closed run.
+`test`. Run a test, Evidence. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment (`{ "id", "name", "size", "type", "url" }`). Errors: `422 validation` with `fields.file`, and `409` for a closed run.
+
+#### `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` · Later
+
+`test`. Run a test, Evidence, Remove. The app sends it once the "removed" toast closes without Undo (about 6 seconds), or at once when the tab is hidden or closed (the toast then closes too), with `keepalive`. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
 
 ### Defects
 
@@ -1038,7 +1045,7 @@ A defect follows a fixed lifecycle:
 
 #### `GET /projects/{p}/defects` · Core
 
-Any member. Defects (the board) and Your defects. Developers (`fix` without `workspace`) only get the defects assigned to them.
+Any member. Defects (the board), Your defects, and Blocked by on Run a test (the defects that aren't closed or invalid). Developers (`fix` without `workspace`) only get the defects assigned to them.
 
 Query, all optional: `status`, `severity`, `assignee` (a person ID or `me`) and `search` (ID or title). Response `200`: `{ "items": [DefectSummary] }`.
 
@@ -1113,7 +1120,7 @@ Errors: `404` for a defect that doesn't exist, or that a developer isn't assigne
 
 #### `POST /projects/{p}/defects` · Core
 
-`test`. Run a test, Report defect.
+`test`. Run a test, Report defect: from a failed step, or "Or report a new defect" under a blocked step. Run a test sends `steps` as the actions up to the step it was reported from, and `source.step` as that step.
 
 ```json
 {
@@ -1484,6 +1491,10 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.
+- **2026-12-07 · Run a test:** a blocked result with the reason `other` now needs `details` (`fields["blocked.details"]`), as the Details field says on Run a test.
+- **2026-12-07 · New test run:** `GET /projects/{p}/settings` moved to Core, so New test run can offer the project's `environments`. Saving settings stays Later.
+- **2026-12-07 · Test runs:** `PATCH /projects/{p}/runs/{run}` (close a run) and `PATCH /projects/{p}/runs/{run}/entries/{tc}` (reassign a test) moved to Core, for Close run and the Assigned to select on Test runs.
 - **2026-12-04 · Edit test case:** `PATCH /projects/{p}/test-cases/{id}/priority` moved to Core for the Priority field in Edit on Test cases, shown to people with `approve`.
 - **2026-12-04 · Add to run:** `POST /projects/{p}/runs/{run}/entries` was added (Core), so anyone with `test` can add approved test cases to an active run from Test cases. Creating and closing runs stays with `manage`.
 - **2026-12-04 · Run history:** each entry in a test case's `runs` carries `ranBy` (`{ "id", "name" }`, or `null` while it isn't run yet), for the name in Run history on Test cases.
