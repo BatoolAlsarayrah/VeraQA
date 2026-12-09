@@ -96,7 +96,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Dashboard        | `GET /projects/{p}/dashboard`                               | Core  |
 | My work          | `GET /projects/{p}/my-work`                                 | Core  |
 | My work          | `POST /projects/{p}/assignments`                            | Later |
-| Traceability     | `GET /projects/{p}/traceability`                            | Later |
+| Traceability     | `GET /projects/{p}/traceability`                            | Core  |
 | Reports          | `GET /projects/{p}/reports`                                 | Later |
 | Reports          | `GET /projects/{p}/reports/export.csv`                      | Later |
 | Activity         | `GET /projects/{p}/activity`                                | Later |
@@ -1368,9 +1368,9 @@ Errors: `422 validation` when an item doesn't exist, an item in Pending review g
 
 ### Traceability
 
-#### `GET /projects/{p}/traceability` · Later
+#### `GET /projects/{p}/traceability` · Core
 
-`trace`. Traceability. Developers never get it.
+`trace`. Traceability: the map, the requirement summary and Coverage gaps. Developers never get it.
 
 Response `200`:
 
@@ -1392,6 +1392,11 @@ Response `200`:
               "title": "…",
               "status": "approved",
               "lastResult": "failed",
+              "lastRun": {
+                "number": 12,
+                "name": "Sprint 4 regression",
+                "step": 3
+              },
               "defects": [{ "id": "BUG-007", "title": "…", "status": "fixed" }]
             }
           ]
@@ -1418,6 +1423,7 @@ Response `200`:
 ```
 
 - `requirements` holds approved requirements only; pending ones can't be traced until they're approved.
+- `lastRun` is the run that recorded `lastResult`, with `step`, the step that failed or was blocked (`null` when it passed or the step isn't known). It's `null` while the test case has never been run. The map uses it for the Test runs column ("Run 12", "Failed at step 3").
 - **`gaps`:**
   - `failedOrBlocked`: approved test cases whose last result is Failed or Blocked
   - `scenariosWithoutTests`: approved scenarios with no test cases
@@ -1604,6 +1610,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-09 · Traceability:** `GET /projects/{p}/traceability` moved to Core, and each test case carries `lastRun` (`{ "number", "name", "step" }` or `null`) for the Test runs column of the map.
 - **2026-12-09 · Defect detail:** `POST /projects/{p}/defects/{id}/assign` moved to Core for Change next to Assigned developer. Lifecycle actions and `assign` are held until their Undo toast closes, then sent in order with `keepalive`; the contract itself is unchanged.
 - **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.
 - **2026-12-07 · Run a test:** a blocked result with the reason `other` now needs `details` (`fields["blocked.details"]`), as the Details field says on Run a test.

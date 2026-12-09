@@ -2,7 +2,7 @@ import type { Trace } from '@/types';
 
 import { api } from '../api';
 import { inProject } from '../rules';
-import { entriesFor, lastResult } from '../work';
+import { entriesFor, lastResult, lastRun } from '../work';
 
 export const traceHandlers = [
   api.get('/projects/:projectId/traceability', (context): Trace => {
@@ -40,6 +40,7 @@ export const traceHandlers = [
                   title: testCase.title,
                   status: testCase.status,
                   lastResult: lastResult(db, projectId, testCase.id),
+                  lastRun: lastRun(db, projectId, testCase.id),
                   defects: defectsOf(testCase.id),
                 })),
             })),
