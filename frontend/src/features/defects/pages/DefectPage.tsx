@@ -4,27 +4,39 @@ import { useParams } from 'react-router';
 import { PriorityBadge, StatusBadge } from '@/components/domain';
 import { PageHeader } from '@/components/layout';
 import { EmptyState, Panel, Skeleton } from '@/components/ui';
-import { useCan, useSession } from '@/hooks';
+import { useCan, useProject, useSession } from '@/hooks';
 import { cn, HttpError, paths } from '@/lib';
 
 import { defectQuery } from '../api';
+import { ChangeDeveloper } from '../components/ChangeDeveloper';
 import { DefectDetails } from '../components/DefectDetails';
 import { DeveloperNotes } from '../components/DeveloperNotes';
 import { History } from '../components/History';
 import { Lifecycle } from '../components/Lifecycle';
 import { NextStep } from '../components/NextStep';
+import { NoteDialog } from '../components/NoteDialog';
 import { TraceLine } from '../components/TraceLine';
+import { useHeld } from '../held';
+import { allowed } from '../moves';
 import { reopenedCount } from '../next';
+import { useDevelopers } from '../useDevelopers';
+import { useMove } from '../useMove';
+
+const REASSIGNABLE = ['open', 'in-progress', 'reopened'];
 
 export function DefectPage() {
   const { projectId = '', defectId = '' } = useParams();
   const workspace = useCan('workspace');
-  const canFix = useCan('fix');
+  const canManage = useCan('manage');
   const canTrace = useCan('trace');
+  const capabilities = useProject()?.capabilities ?? [];
   const { user } = useSession();
   const query = useQuery(defectQuery(projectId, defectId));
+  const held = useHeld(projectId);
+  const move = useMove(projectId, () => undefined);
+  const developers = useDevelopers(projectId, canManage);
   const back = { to: paths.defects(projectId), label: workspace ? 'Defects' : 'Your defects' };
-  const defect = query.data;
+  const defect = query.data && held(query.data);
 
   if (!defect) {
     const missing = query.error instanceof HttpError && query.error.status === 404;
@@ -48,8 +60,17 @@ export function DefectPage() {
     );
   }
 
-  const fixer = canFix && defect.assignee.id === user.id;
+  const fixer = capabilities.includes('fix') && defect.assignee.id === user.id;
+  const moves = allowed(defect, (capability) => capabilities.includes(capability), user.id);
   const reopened = reopenedCount(defect);
+  const change = canManage && REASSIGNABLE.includes(defect.status) && developers.length > 0 && (
+    <ChangeDeveloper
+      id={defect.id}
+      assignee={defect.assignee}
+      developers={developers}
+      onPick={(person) => move.assign(defect, person)}
+    />
+  );
 
   return (
     <>
@@ -75,13 +96,23 @@ export function DefectPage() {
         )}
       >
         <div className="flex min-w-0 flex-col gap-section-gap">
-          <NextStep defect={defect} fixer={fixer} />
-          <DefectDetails defect={defect} meId={user.id} />
+          <NextStep
+            defect={defect}
+            fixer={fixer}
+            moves={moves}
+            error={move.error}
+            onPick={(next) => move.start(defect, next)}
+          />
+          <DefectDetails defect={defect} meId={user.id} change={change} />
           <DeveloperNotes notes={defect.notes} />
           <History defect={defect} />
         </div>
         {canTrace && <TraceLine projectId={projectId} defect={defect} />}
       </div>
+      <p role="status" className="sr-only">
+        {move.notice}
+      </p>
+      <NoteDialog ask={move.asking?.ask ?? null} onCancel={move.cancel} onConfirm={move.confirm} />
     </>
   );
 }

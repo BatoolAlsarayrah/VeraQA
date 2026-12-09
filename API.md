@@ -92,7 +92,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Defects          | `POST /projects/{p}/defects/{id}/start-retest`              | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/retest`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/reopen`                    | Core  |
-| Defects          | `POST /projects/{p}/defects/{id}/assign`                    | Later |
+| Defects          | `POST /projects/{p}/defects/{id}/assign`                    | Core  |
 | Dashboard        | `GET /projects/{p}/dashboard`                               | Core  |
 | My work          | `GET /projects/{p}/my-work`                                 | Core  |
 | My work          | `POST /projects/{p}/assignments`                            | Later |
@@ -208,7 +208,15 @@ Response `200`:
       "projectId": "e-commerce-portal-v2",
       "projectName": "E-Commerce Portal v2",
       "role": "qa-lead",
-      "capabilities": ["workspace", "upload", "approve", "edit", "test", "trace", "manage"]
+      "capabilities": [
+        "workspace",
+        "upload",
+        "approve",
+        "edit",
+        "test",
+        "trace",
+        "manage"
+      ]
     }
   ]
 }
@@ -340,7 +348,11 @@ Response `200`: `{ "items": [Invitation] }`, the invitations sent to the person'
 ```json
 {
   "id": "inv-mobile-banking",
-  "project": { "id": "mobile-banking-app", "name": "Mobile banking app", "description": "…" },
+  "project": {
+    "id": "mobile-banking-app",
+    "name": "Mobile banking app",
+    "description": "…"
+  },
   "role": "qa-engineer",
   "invitedBy": { "id": "lina-saeed", "name": "Lina Saeed" },
   "at": "2026-11-25T08:00:00.000Z"
@@ -366,9 +378,18 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
   "name": "E-Commerce Portal v2",
   "description": "…",
   "targetDate": "2026-12-20",
-  "prefixes": { "requirement": "REQ", "scenario": "SC", "testCase": "TC", "defect": "BUG" },
+  "prefixes": {
+    "requirement": "REQ",
+    "scenario": "SC",
+    "testCase": "TC",
+    "defect": "BUG"
+  },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
-  "rules": { "bulkApproval": true, "rejectReason": true, "engineersReportDefects": true },
+  "rules": {
+    "bulkApproval": true,
+    "rejectReason": true,
+    "engineersReportDefects": true
+  },
   "ai": {
     "flagVague": true,
     "flagMissing": true,
@@ -419,7 +440,15 @@ Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, r
   "id": "batool-hani",
   "name": "Batool Hani",
   "role": "qa-lead",
-  "capabilities": ["workspace", "upload", "approve", "edit", "test", "trace", "manage"],
+  "capabilities": [
+    "workspace",
+    "upload",
+    "approve",
+    "edit",
+    "test",
+    "trace",
+    "manage"
+  ],
   "email": "batool.hani@shop-team.com",
   "status": "active",
   "workload": { "assigned": 19, "done": 11, "unit": "items" }
@@ -539,9 +568,15 @@ Response `200`: the summary fields plus:
   "decidedBy": null,
   "decidedAt": null,
   "scenarios": [
-    { "id": "SC-007", "title": "Lock on the 5th failed login in a row", "status": "approved" }
+    {
+      "id": "SC-007",
+      "title": "Lock on the 5th failed login in a row",
+      "status": "approved"
+    }
   ],
-  "history": [{ "at": "…", "actor": { "type": "ai" }, "action": "drafted", "note": null }]
+  "history": [
+    { "at": "…", "actor": { "type": "ai" }, "action": "drafted", "note": null }
+  ]
 }
 ```
 
@@ -739,7 +774,11 @@ While it runs, the job also has `items`, one per requirement it reads, for the p
         "title": "Lock the account for 15 minutes after 5 failed logins"
       },
       "scenarios": [
-        { "id": "SC-007", "title": "Lock on the 5th failed login in a row", "type": "negative" }
+        {
+          "id": "SC-007",
+          "title": "Lock on the 5th failed login in a row",
+          "type": "negative"
+        }
       ]
     }
   ]
@@ -769,7 +808,10 @@ Query, all optional: `status`, `result` (the last result), `scenario` (a scenari
   "status": "approved",
   "origin": "ai",
   "lastResult": "failed",
-  "scenario": { "id": "SC-007", "title": "Lock on the 5th failed login in a row" },
+  "scenario": {
+    "id": "SC-007",
+    "title": "Lock on the 5th failed login in a row"
+  },
   "assignee": { "id": "batool-mahmoud", "name": "Batool Mahmoud" }
 }
 ```
@@ -862,13 +904,19 @@ Its `items` are the scenarios it reads, with the same `progress` and `drafted` f
   "covered": 6,
   "needsTestData": [
     {
-      "scenario": { "id": "SC-002", "title": "Refuse an email that is already registered" },
+      "scenario": {
+        "id": "SC-002",
+        "title": "Refuse an email that is already registered"
+      },
       "reason": "The AI needs an account that's already registered to test against. Add it as test data, then generate again."
     }
   ],
   "groups": [
     {
-      "scenario": { "id": "SC-007", "title": "Lock on the 5th failed login in a row" },
+      "scenario": {
+        "id": "SC-007",
+        "title": "Lock on the 5th failed login in a row"
+      },
       "testCases": [
         {
           "id": "TC-031",
@@ -967,19 +1015,39 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 
 ```json
 {
-  "run": { "number": 12, "name": "Sprint 4 regression", "environment": "Staging, Chrome 130" },
-  "testCase": { "id": "TC-031", "title": "…", "precondition": "…", "testData": [], "steps": [] },
+  "run": {
+    "number": 12,
+    "name": "Sprint 4 regression",
+    "environment": "Staging, Chrome 130"
+  },
+  "testCase": {
+    "id": "TC-031",
+    "title": "…",
+    "precondition": "…",
+    "testData": [],
+    "steps": []
+  },
   "scenario": { "id": "SC-007", "title": "…" },
   "requirement": { "id": "REQ-014", "title": "…" },
   "assignee": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
   "result": "failed",
   "environment": "Staging, Chrome 130",
   "steps": [
-    { "n": 3, "result": "failed", "actual": "The account stayed active after the 5th attempt." }
+    {
+      "n": 3,
+      "result": "failed",
+      "actual": "The account stayed active after the 5th attempt."
+    }
   ],
   "blocked": null,
   "evidence": [
-    { "id": "…", "name": "TC-031-step-3.png", "size": 253952, "type": "image/png", "url": "…" }
+    {
+      "id": "…",
+      "name": "TC-031-step-3.png",
+      "size": 253952,
+      "type": "image/png",
+      "url": "…"
+    }
   ],
   "defect": { "id": "BUG-007", "title": "…", "status": "fixed" },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
@@ -1002,7 +1070,11 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
     { "n": 2, "result": "blocked", "actual": null },
     { "n": 3, "result": "not-run", "actual": null }
   ],
-  "blocked": { "reason": "blocked-by-defect", "details": "…", "defectId": "BUG-003" }
+  "blocked": {
+    "reason": "blocked-by-defect",
+    "details": "…",
+    "defectId": "BUG-003"
+  }
 }
 ```
 
@@ -1055,7 +1127,10 @@ Query, all optional: `status`, `severity`, `assignee` (a person ID or `me`) and 
   "status": "fixed",
   "assignee": { "id": "qays-kaled", "name": "Qays Kaled" },
   "reporter": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
-  "testCase": { "id": "TC-031", "title": "Lock the account after 5 consecutive failed logins" },
+  "testCase": {
+    "id": "TC-031",
+    "title": "Lock the account after 5 consecutive failed logins"
+  },
   "reportedAt": "…",
   "updatedAt": "…"
 }
@@ -1071,7 +1146,10 @@ Response `200`: the summary plus:
 
 ```json
 {
-  "steps": ["Open the sign-in page.", "Sign in with the wrong password 4 times."],
+  "steps": [
+    "Open the sign-in page.",
+    "Sign in with the wrong password 4 times."
+  ],
   "expected": "The account locks for 15 minutes.",
   "actual": "The account stays active. It locks only after the 6th attempt.",
   "environment": "Staging, Chrome 130",
@@ -1094,7 +1172,13 @@ Response `200`: the summary plus:
     }
   ],
   "retests": [
-    { "n": 1, "outcome": "failed", "by": { "id": "…", "name": "…" }, "note": "…", "at": "…" }
+    {
+      "n": 1,
+      "outcome": "failed",
+      "by": { "id": "…", "name": "…" },
+      "note": "…",
+      "at": "…"
+    }
   ],
   "history": [
     {
@@ -1150,15 +1234,17 @@ Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defe
 
 Each answers `200` with the full defect and notifies the person the defect now waits on. When a retest passes, every test the defect blocked becomes ready to run again, and its tester is notified ("BUG-003 is closed. TC-040 can be run again.").
 
+Used by the Defects board (drag and Move to…) and by What happens next on the defect's page. The app shows the new status at once and sends the action once its toast closes without Undo (about 6 seconds), or at once when the tab is hidden or closed, with `keepalive`. Actions on one defect are sent in the order they were made, so the server never needs to undo anything.
+
 Errors:
 
 - `403` when the role lacks the capability, or for a `fix` action by someone who isn't the assignee ("BUG-012 is assigned to Lina Saeed, so only Lina Saeed can do that.").
 - `409` when the defect's status doesn't allow the action ("BUG-007 is Fixed, so it can't be marked as invalid now.").
 - `422 validation` for a missing note or reason.
 
-#### `POST /projects/{p}/defects/{id}/assign` · Later
+#### `POST /projects/{p}/defects/{id}/assign` · Core
 
-`manage`. Defect detail, Assign. Request: `{ "assigneeId": "qays-kaled" }`. Response `200`: the full defect; the new developer is notified.
+`manage`. Defect detail, Change next to Assigned developer, offered only while the defect is Open, In progress or Reopened. Like the lifecycle actions, it's sent once its toast closes without Undo. Request: `{ "assigneeId": "qays-kaled" }`. Response `200`: the full defect; the new developer is notified.
 
 Errors: `422` for someone who can't fix defects, and `409` for a defect that's Fixed, in Retest, Closed or Invalid.
 
@@ -1176,15 +1262,30 @@ Errors: `422` for someone who can't fix defects, and `409` for a defect that's F
     "requirements": { "total": 26, "approved": 21, "pending": 5 },
     "scenarios": { "total": 13, "approved": 11, "pending": 2 },
     "testCases": { "total": 35, "approved": 34, "pending": 1 },
-    "run": { "number": 12, "name": "Sprint 4 regression", "total": 34, "ran": 22 },
+    "run": {
+      "number": 12,
+      "name": "Sprint 4 regression",
+      "total": 34,
+      "ran": 22
+    },
     "defects": { "open": 7, "critical": 1 }
   },
   "attention": [
-    { "kind": "review-requirements", "count": 5, "item": null, "run": null, "defect": null },
+    {
+      "kind": "review-requirements",
+      "count": 5,
+      "item": null,
+      "run": null,
+      "defect": null
+    },
     {
       "kind": "blocked-test",
       "count": null,
-      "item": { "type": "test-case", "id": "TC-040", "title": "Pay with a valid Visa card" },
+      "item": {
+        "type": "test-case",
+        "id": "TC-040",
+        "title": "Pay with a valid Visa card"
+      },
       "run": { "number": 12, "name": "Sprint 4 regression" },
       "defect": { "id": "BUG-003", "title": "…", "status": "reopened" }
     }
@@ -1337,7 +1438,9 @@ Response `200`:
   "testCaseCoverage": { "covered": 7, "total": 21 },
   "passRate": { "run": 12, "passed": 18, "ran": 22, "total": 34 },
   "openDefects": { "critical": 1, "high": 3, "medium": 2, "low": 1 },
-  "runs": [{ "number": 12, "passed": 18, "failed": 3, "blocked": 1, "notRun": 12 }],
+  "runs": [
+    { "number": 12, "passed": 18, "failed": 3, "blocked": 1, "notRun": 12 }
+  ],
   "coverage": [
     {
       "requirement": { "id": "REQ-014", "title": "…" },
@@ -1450,10 +1553,22 @@ AI work (SRS analysis, scenario generation and test-case generation) runs as a b
   "status": "running",
   "step": 1,
   "steps": [
-    { "label": "Reading 2 files", "detail": "22 pages, 4,870 words", "status": "done" },
-    { "label": "Splitting them into requirements", "detail": null, "status": "running" },
+    {
+      "label": "Reading 2 files",
+      "detail": "22 pages, 4,870 words",
+      "status": "done"
+    },
+    {
+      "label": "Splitting them into requirements",
+      "detail": null,
+      "status": "running"
+    },
     { "label": "Checking each one", "detail": null, "status": "waiting" },
-    { "label": "Drafting suggested rewrites", "detail": null, "status": "waiting" }
+    {
+      "label": "Drafting suggested rewrites",
+      "detail": null,
+      "status": "waiting"
+    }
   ],
   "progress": 0.35,
   "startedAt": "…",
@@ -1489,6 +1604,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-09 · Defect detail:** `POST /projects/{p}/defects/{id}/assign` moved to Core for Change next to Assigned developer. Lifecycle actions and `assign` are held until their Undo toast closes, then sent in order with `keepalive`; the contract itself is unchanged.
 - **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.
 - **2026-12-07 · Run a test:** a blocked result with the reason `other` now needs `details` (`fields["blocked.details"]`), as the Details field says on Run a test.
 - **2026-12-07 · New test run:** `GET /projects/{p}/settings` moved to Core, so New test run can offer the project's `environments`. Saving settings stays Later.

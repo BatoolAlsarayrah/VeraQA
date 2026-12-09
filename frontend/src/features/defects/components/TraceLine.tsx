@@ -6,6 +6,9 @@ import type { Defect } from '@/types';
 
 type Props = { projectId: string; defect: Defect };
 
+const inSentence = (time: string) =>
+  /^(Today|Yesterday|Just now)/.test(time) ? time[0]?.toLowerCase() + time.slice(1) : time;
+
 type Stop = { id: string; to: string; text: string; failed?: boolean };
 
 function stops(projectId: string, { source, trace, testCase, reportedAt }: Defect): Stop[] {
@@ -17,7 +20,7 @@ function stops(projectId: string, { source, trace, testCase, reportedAt }: Defec
     list.push({
       id: `Run ${run}`,
       to: paths.runTest(projectId, run, source.testCase.id),
-      text: `${step}, ${when(reportedAt).toLowerCase()}`,
+      text: `${step}, ${inSentence(when(reportedAt))}`,
       failed: true,
     });
   }

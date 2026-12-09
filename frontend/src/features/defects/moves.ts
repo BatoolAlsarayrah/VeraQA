@@ -126,3 +126,25 @@ export function choice({ action, to }: Move) {
   if (action === 'retest-failed') return 'Reopened, retest failed';
   return label(to);
 }
+
+type Look = 'primary' | 'secondary' | 'danger';
+
+const buttons: Record<Action, { text: string; look: Look; rank: number }> = {
+  'start-fixing': { text: 'Start fixing', look: 'primary', rank: 0 },
+  'mark-fixed': { text: 'Mark as fixed', look: 'primary', rank: 0 },
+  'mark-invalid': { text: 'Mark as invalid', look: 'secondary', rank: 1 },
+  'start-retest': { text: 'Start retest', look: 'primary', rank: 0 },
+  'retest-failed': { text: 'Retest failed', look: 'danger', rank: 0 },
+  'retest-passed': { text: 'Retest passed', look: 'primary', rank: 1 },
+  reopen: { text: 'Reopen', look: 'secondary', rank: 0 },
+};
+
+export function actions(moves: Move[], status: DefectStatus) {
+  return moves
+    .map((move) => {
+      const { text, look, rank } = buttons[move.action];
+      const again = move.action === 'start-fixing' && status === 'reopened';
+      return { move, text: again ? 'Start fixing again' : text, look, rank };
+    })
+    .sort((a, b) => a.rank - b.rank);
+}

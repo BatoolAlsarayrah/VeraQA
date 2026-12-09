@@ -47,8 +47,8 @@ function call(action: Action, note: string | null) {
   }
 }
 
-export async function act(projectId: string, id: string, action: Action, note: string | null) {
-  const { path, body } = call(action, note);
+// The answer is the whole defect, so the board and the defect's page both take it at once.
+async function send(projectId: string, id: string, path: string, body: unknown) {
   try {
     const defect = await request(`${base(projectId)}/${encodeURIComponent(id)}/${path}`, Defect, {
       method: 'POST',
@@ -60,8 +60,18 @@ export async function act(projectId: string, id: string, action: Action, note: s
       defectsQuery(projectId).queryKey,
       (data) => data && { items: data.items.map((item) => (item.id === id ? summary : item)) },
     );
+    queryClient.setQueryData(defectQuery(projectId, id).queryKey, defect);
     return defect;
   } finally {
     void queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
   }
+}
+
+export function act(projectId: string, id: string, action: Action, note: string | null) {
+  const { path, body } = call(action, note);
+  return send(projectId, id, path, body);
+}
+
+export function assign(projectId: string, id: string, assigneeId: string) {
+  return send(projectId, id, 'assign', { assigneeId });
 }

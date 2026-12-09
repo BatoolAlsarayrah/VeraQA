@@ -134,6 +134,15 @@ describe('Defect details', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps a date’s capitals in the line back from an older run', async () => {
+    visit('defects/BUG-012');
+
+    const line = await panel('Back along the line');
+    const run = within(line).getByRole('link', { name: 'Run 11' }).nextElementSibling;
+    expect(run?.textContent).toMatch(/^Failed at step 1, /);
+    expect(run?.textContent).not.toMatch(/, [a-z]/);
+  });
+
   it('says when a defect doesn’t exist', async () => {
     visit('defects/BUG-404');
 
