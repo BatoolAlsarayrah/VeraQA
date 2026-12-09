@@ -1,4 +1,5 @@
 const queues = new Map<string, Promise<unknown>>();
+const open = new Map<string, Set<Promise<void>>>();
 
 export type Held<T> = {
   send: () => Promise<T | undefined>;
@@ -17,6 +18,14 @@ export function hold<T>(
 ): Held<T> {
   let waiting = true;
   let sending: Promise<T | undefined> | null = null;
+  let finish: () => void = () => undefined;
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  const mine = open.get(key) ?? new Set();
+  open.set(key, mine.add(finished));
+  void finished.then(() => {
+    mine.delete(finished);
+    if (mine.size === 0 && open.get(key) === mine) open.delete(key);
+  });
 
   const settle = () => {
     waiting = false;
@@ -32,6 +41,7 @@ export function hold<T>(
     const current = before ? before.then(run) : new Promise<T>((resolve) => resolve(run()));
     sending = current;
     const done = current.catch(() => undefined);
+    void done.then(finish);
     queues.set(key, done);
     void done.then(() => {
       if (queues.get(key) === done) queues.delete(key);
@@ -42,6 +52,7 @@ export function hold<T>(
   function cancel() {
     if (!waiting) return false;
     settle();
+    finish();
     return true;
   }
 
@@ -56,4 +67,10 @@ export function hold<T>(
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', hidden);
   return { send, cancel, flush };
+}
+
+// Resolves once every request held under this key has been sent and answered, or cancelled, so a
+// fresh read can't overtake a change that's still on its way.
+export async function settled(key: string) {
+  await Promise.all([...(open.get(key) ?? [])]);
 }

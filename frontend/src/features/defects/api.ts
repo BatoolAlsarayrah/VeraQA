@@ -1,8 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { keys, queryClient, request } from '@/lib';
+import { keys, queryClient, request, settled } from '@/lib';
 import { Defect, type DefectInput, DefectSummary, list } from '@/types';
 
+import { heldKey } from './held';
 import type { Action } from './moves';
 
 const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/defects`;
@@ -11,6 +12,17 @@ export const defectsQuery = (projectId: string) =>
   queryOptions({
     queryKey: [...keys.project(projectId), 'defects'],
     queryFn: () => request(base(projectId), list(DefectSummary)),
+  });
+
+// A move made on the board just before opening the defect may still be on its way; reading before
+// it lands would show the old status.
+export const defectQuery = (projectId: string, id: string) =>
+  queryOptions({
+    queryKey: [...keys.project(projectId), 'defects', id],
+    queryFn: async () => {
+      await settled(heldKey(projectId, id));
+      return request(`${base(projectId)}/${encodeURIComponent(id)}`, Defect);
+    },
   });
 
 export async function reportDefect(projectId: string, input: DefectInput) {

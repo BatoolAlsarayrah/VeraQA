@@ -1,9 +1,9 @@
+import { EvidenceChip } from '@/components/domain';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui';
 import { useApiForm } from '@/hooks';
 import type { Defect, RunTest, Severity } from '@/types';
 
 import { ReportForm, type Source } from '../report';
-import { EvidenceChip } from './EvidenceChip';
 import { ReportLinks } from './ReportLinks';
 
 const severities: [Severity, string][] = [

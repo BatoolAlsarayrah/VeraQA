@@ -1,4 +1,4 @@
-import type { DefectStatus, Severity } from '@/types';
+import type { Attachment, DefectStatus, Severity } from '@/types';
 
 import type { DefectRecord } from '../db';
 import type { Clock } from './clock';
@@ -17,6 +17,7 @@ type Spec = {
   expected: string;
   actual: string;
   environment?: string;
+  evidence?: Attachment[];
   events: Event[];
 };
 
@@ -47,7 +48,7 @@ function build(projectId: string, spec: Spec): DefectRecord {
     expected: spec.expected,
     actual: spec.actual,
     environment: spec.environment ?? 'Staging, Chrome 130',
-    evidence: [],
+    evidence: spec.evidence ?? [],
     source: spec.source && {
       run: spec.source[0],
       testCaseId: spec.source[1],
@@ -219,6 +220,9 @@ function ecommerce(t: Clock): Spec[] {
       ],
       expected: 'The account locks for 15 minutes.',
       actual: 'The account stays active. It locks only after the 6th attempt.',
+      evidence: [
+        { id: 'ev-bug007', name: 'TC-031-step-3.png', size: 253_952, type: 'image/png', url: null },
+      ],
       events: [
         ['reported', BM, t.ago(170)],
         ['started-fixing', QK, t.ago(12)],

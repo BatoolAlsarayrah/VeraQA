@@ -1,11 +1,11 @@
 import { useId, useRef, useState } from 'react';
 
+import { EvidenceChip } from '@/components/domain';
 import { Button, useToast } from '@/components/ui';
 import { errorMessage, HttpError } from '@/lib';
 import { type Attachment, EvidenceFile, type RunTest } from '@/types';
 
 import { attachEvidence, removeLater } from '../api';
-import { EvidenceChip } from './EvidenceChip';
 
 type Props = {
   projectId: string;

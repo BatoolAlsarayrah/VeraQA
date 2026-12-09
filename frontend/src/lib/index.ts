@@ -11,7 +11,7 @@ export {
 } from './api-client';
 export { cn } from './cn';
 export { counted, dayGroup, dayLabel, dueLabel, fileSize, timeLeft, when } from './format';
-export { type Held, hold } from './hold';
+export { type Held, hold, settled } from './hold';
 export {
   activeJobsQuery,
   cancelJob,

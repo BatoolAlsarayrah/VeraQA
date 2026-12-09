@@ -12,6 +12,8 @@ const listeners = new Set<() => void>();
 
 const keyOf = (projectId: string, id: string) => `${projectId}/${id}`;
 
+export const heldKey = (projectId: string, id: string) => `defect-${projectId}-${id}`;
+
 function change(next: Map<string, Entry[]>) {
   entries = next;
   for (const listener of listeners) listener();

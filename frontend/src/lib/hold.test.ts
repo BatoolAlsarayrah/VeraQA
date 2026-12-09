@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { hold } from './hold';
+import { hold, settled } from './hold';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -84,5 +84,37 @@ describe('hold', () => {
 
     await expect(first.send()).rejects.toThrow('409');
     await expect(second.send()).resolves.toBe('ok');
+  });
+});
+
+describe('settled', () => {
+  it('waits for requests still held or on their way under the key, and nothing else', async () => {
+    let answer = () => undefined as void;
+    const sent = hold(
+      'f',
+      () => new Promise<void>((resolve) => (answer = resolve)),
+      () => undefined,
+    );
+    const later = hold(
+      'f',
+      () => Promise.resolve(),
+      () => undefined,
+    );
+    const other = hold(
+      'g',
+      () => Promise.resolve(),
+      () => undefined,
+    );
+    let done = false;
+    void settled('f').then(() => (done = true));
+
+    void sent.send();
+    await Promise.resolve();
+    expect(done).toBe(false);
+    answer();
+    later.cancel();
+    await vi.waitFor(() => expect(done).toBe(true));
+    other.cancel();
+    await expect(settled('none')).resolves.toBeUndefined();
   });
 });

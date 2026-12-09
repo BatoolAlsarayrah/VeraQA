@@ -5,7 +5,7 @@ import { errorMessage, type Held, hold } from '@/lib';
 import type { DefectStatus, DefectSummary } from '@/types';
 
 import { act } from './api';
-import { place } from './held';
+import { heldKey, place } from './held';
 import { ask, done, type Move } from './moves';
 import { label } from './words';
 
@@ -42,7 +42,7 @@ export function useMove(projectId: string, onMoved: (id: string, status: DefectS
       sending.then(release, failed).finally(() => live.current.delete(held));
     };
     const held: Held<unknown> = hold(
-      `defect-${projectId}-${defect.id}`,
+      heldKey(projectId, defect.id),
       () => act(projectId, defect.id, move.action, note),
       (sending) => {
         close();
