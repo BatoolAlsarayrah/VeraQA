@@ -7,7 +7,7 @@ VeraQA is an AI-supported web system for software quality assurance. A team uplo
 | Path             | What it holds                                                                                                                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frontend/`      | This app: the React frontend. Every command below runs from here.                                                                                                                         |
-| `backend/`       | The PHP backend, MySQL database, sign-in and the AI jobs through n8n, built by the backend team. The folder isn't in the repo yet: it appears once the backend team adds its first files. |
+| `backend/n8n/`   | n8n workflow exports and backend handoff notes. The PHP/API backend and MySQL database are not included yet.                                                                       |
 | [API.md](API.md) | The contract between them: every endpoint the frontend calls, with its request, response and errors. The backend must follow it.                                                          |
 
 ## Stack

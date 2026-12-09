@@ -40,6 +40,7 @@ describe('API.md', () => {
     const rows = contract
       .slice(start, end)
       .split('\n')
+      .map((line) => line.trimEnd())
       .filter((line) => /^\| .+ \| `/.test(line));
 
     expect(rows.length).toBeGreaterThan(0);

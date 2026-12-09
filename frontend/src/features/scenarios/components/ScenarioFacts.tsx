@@ -12,7 +12,7 @@ function Fact({ label, children }: { label: string; children: string }) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-label text-text">{label}</dt>
-      <dd className="text-body text-text">{children}</dd>
+      <dd className="whitespace-pre-line text-body text-text">{children}</dd>
     </div>
   );
 }

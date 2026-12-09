@@ -1,6 +1,6 @@
 import type { AnalysisResult, Finding } from '@/types';
 
-import type { RequirementRecord, ScenarioRecord, TestCaseRecord } from './db';
+import type { RequirementRecord, ScenarioRecord } from './db';
 import { event } from './log';
 
 // Canned stand-ins for what n8n and the LLM return. The mock never reads the uploaded file.
@@ -150,6 +150,15 @@ export function lines(text: string) {
     .filter(Boolean);
 }
 
+export function normalizeRequirementText(text: string) {
+  return text
+    .normalize('NFKC')
+    .toLocaleLowerCase()
+    .replace(/[\p{P}\p{S}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 type Source = { file: string | null; page: number | null; addedBy: string };
 
 function record(projectId: string, draft: Draft, source: Source): RequirementRecord {
@@ -193,12 +202,29 @@ export function analyze(
   known: string[],
 ) {
   const drafts: { draft: Draft; source: Source }[] = [];
+  const seen = new Set(known.map(normalizeRequirementText));
+  let duplicates = 0;
   if ('text' in input) {
     for (const line of lines(input.text)) {
+      const normalized = normalizeRequirementText(line);
+      if (seen.has(normalized)) {
+        duplicates += 1;
+        continue;
+      }
+      seen.add(normalized);
       drafts.push({ draft: typedDraft(line), source: { file: null, page: null, addedBy } });
     }
   } else {
-    const unused = fromFiles.filter((entry) => !known.includes(entry.text));
+    const candidates = fromFiles.slice(0, input.files.length * 3);
+    const unused = candidates.filter((entry) => {
+      const normalized = normalizeRequirementText(entry.text);
+      if (seen.has(normalized)) {
+        duplicates += 1;
+        return false;
+      }
+      seen.add(normalized);
+      return true;
+    });
     for (const file of input.files) {
       unused.splice(0, 3).forEach((draft, index) => {
         drafts.push({ draft, source: { file: file.name, page: 2 + index * 3, addedBy } });
@@ -209,6 +235,7 @@ export function analyze(
   const findings = pending.flatMap((entry) => entry.findings);
   const result: AnalysisResult = {
     requirements: pending.length,
+    duplicates,
     sections: new Set(pending.map((entry) => entry.section)).size,
     ambiguous: findings.filter((finding) => finding.kind === 'ambiguous').length,
     missingInformation: findings.filter((finding) => finding.kind === 'missing-information').length,
@@ -218,81 +245,152 @@ export function analyze(
   return { pending, result };
 }
 
-const tooVague = /\b(easy|fast|quickly|modern|well|user-friendly|nice|soon)\b/i;
+const tooVague =
+  /\b(easy|easily|fast|quickly|modern|well|user-friendly|nice|soon|secure|securely|timely|relevant|common|large|important)\b|بسرعة|بسهولة|بشكل\s+آمن|آمن(?:ة)?|جيد(?:اً|ة)?|مهم(?:ة)?|كبير(?:ة)?|شائع(?:ة)?|مناسب(?:ة)?|في\s+الوقت\s+المناسب/iu;
 
 function sentence(text: string) {
   return text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, '');
 }
 
+function isArabic(text: string) {
+  return /[\u0600-\u06ff]/.test(text);
+}
+
 export function vagueReason(requirement: RequirementRecord) {
   const word = tooVague.exec(requirement.text)?.[0];
   if (!word || /\d/.test(requirement.text)) return null;
+  if (isArabic(requirement.text)) {
+    return `المتطلب غامض وغير قابل للاختبار بعد. حدّد معنى «${word}» بطريقة يمكن التحقق منها.`;
+  }
   return `Too vague to test. Say what “${word.toLowerCase()}” means in a way someone can check.`;
 }
 
 export function draftScenarios(requirement: RequirementRecord) {
-  const drafts: Pick<ScenarioRecord, 'title' | 'description' | 'type' | 'precondition'>[] = [
+  const text = requirement.text.trim();
+  const arabic = isArabic(text);
+  const invalidCredentials =
+    /\binvalid credentials\b|\bincorrect credentials\b|بيانات\s+اعتماد\s+غير\s+صالحة|بيانات\s+دخول\s+غير\s+صحيحة/iu.test(
+      text,
+    );
+  const passwordRecovery =
+    /\b(?:recover|reset|restore)\b.*\bpassword\b|\bpassword\b.*\b(?:recover|reset)\b|استعادة\s+كلمة\s+المرور|إعادة\s+تعيين\s+كلمة\s+المرور/iu.test(
+      text,
+    );
+  const emailPasswordLogin =
+    /\b(?:log\s*in|sign\s*in|authenticate)\b|تسجيل\s+الدخول/iu.test(text) &&
+    /\bemail\b|البريد\s+الإلكتروني|البريد\s+الالكتروني/iu.test(text) &&
+    /\bpassword\b|كلمة\s+المرور/iu.test(text);
+  const restrictedAction =
+    /\b(?:not allowed|unauthori[sz]ed|without permission|restricted action)\b|لا\s+يُسمح|غير\s+مصرّح|غير\s+مصرح|إجراء\s+غير\s+مسموح/iu.test(
+      text,
+    );
+
+  if (invalidCredentials) {
+    return [
+      {
+        title: arabic
+          ? 'إظهار رسالة خطأ عند إدخال بيانات اعتماد غير صالحة'
+          : 'Show an error for invalid credentials',
+        description: arabic
+          ? '1. الإجراء: أدخل بيانات اعتماد غير صالحة. | النتيجة المتوقعة: تُقدَّم محاولة تسجيل دخول ببيانات غير صالحة.\n2. الإجراء: أرسل بيانات الاعتماد. | النتيجة المتوقعة: يعرض النظام رسالة خطأ.'
+          : '1. Action: Enter invalid credentials. | Expected: A sign-in attempt is submitted with invalid credentials.\n2. Action: Submit the credentials. | Expected: The system displays an error message.',
+        type: 'negative' as const,
+        precondition: null,
+      },
+    ];
+  }
+
+  if (passwordRecovery) {
+    return [
+      {
+        title: arabic
+          ? 'استعادة كلمة المرور عبر البريد الإلكتروني'
+          : 'Recover a password through email',
+        description: arabic
+          ? '1. الإجراء: أدخل البريد الإلكتروني المرتبط بحساب المستخدم في طلب استعادة كلمة المرور. | النتيجة المتوقعة: يستقبل النظام طلب الاستعادة عبر البريد الإلكتروني.\n2. الإجراء: تابع إجراء الاستعادة من قناة البريد الإلكتروني. | النتيجة المتوقعة: يستطيع المستخدم متابعة استعادة كلمة المرور عبر البريد الإلكتروني.'
+          : '1. Action: Enter the user account email in a password-recovery request. | Expected: The system accepts the recovery request through email.\n2. Action: Continue the recovery process through the email channel. | Expected: The user can continue recovering the password through email.',
+        type: 'positive' as const,
+        precondition: arabic
+          ? 'يوجد حساب اختبار مرتبط بعنوان بريد إلكتروني.'
+          : 'A test account has an associated email address.',
+      },
+    ];
+  }
+
+  if (emailPasswordLogin) {
+    return [
+      {
+        title: arabic
+          ? 'تسجيل الدخول ببريد إلكتروني وكلمة مرور صحيحة'
+          : 'Log in with a valid email and password',
+        description: arabic
+          ? '1. الإجراء: أدخل البريد الإلكتروني وكلمة المرور المطابقين لحساب اختبار. | النتيجة المتوقعة: تُقدَّم بيانات اعتماد الحساب لتسجيل الدخول.\n2. الإجراء: أرسل طلب تسجيل الدخول. | النتيجة المتوقعة: يسمح النظام للمستخدم بتسجيل الدخول.'
+          : '1. Action: Enter the email and matching password for a test account. | Expected: The account credentials are submitted for sign-in.\n2. Action: Submit the sign-in request. | Expected: The system allows the user to log in.',
+        type: 'positive' as const,
+        precondition: arabic
+          ? 'يوجد حساب اختبار مسجل ببيانات دخول معروفة.'
+          : 'A registered test account with known credentials is available.',
+      },
+    ];
+  }
+
+  if (restrictedAction) {
+    return [
+      {
+        title: arabic
+          ? 'منع المستخدم من تنفيذ إجراء غير مسموح'
+          : 'Block an action the user is not allowed to perform',
+        description: arabic
+          ? '1. الإجراء: سجّل الدخول بحساب لا يملك صلاحية الإجراء. | النتيجة المتوقعة: تظهر صلاحيات الحساب المقيّدة لهذا الإجراء.\n2. الإجراء: حاول تنفيذ الإجراء المقيّد. | النتيجة المتوقعة: يمنع النظام تنفيذ الإجراء.'
+          : '1. Action: Sign in with an account that lacks permission for the action. | Expected: The account has no permission for that action.\n2. Action: Attempt the restricted action. | Expected: The system prevents the action.',
+        type: 'negative' as const,
+        precondition: arabic
+          ? 'يتوفر حساب اختبار لا يملك صلاحية الإجراء المقيّد.'
+          : 'A test account without permission for the restricted action is available.',
+      },
+    ];
+  }
+
+  const description = arabic
+    ? `1. الإجراء: نفّذ السلوك المذكور في المتطلب. | النتيجة المتوقعة: ${sentence(text)}.`
+    : `1. Action: Perform the behavior stated in the requirement. | Expected: ${sentence(text)}.`;
+  return [
     {
       title: requirement.title,
-      description: `The normal case: ${sentence(requirement.text)}.`,
-      type: 'positive',
+      description,
+      type: 'positive' as const,
       precondition: null,
     },
   ];
-  if (requirement.type === 'functional') {
-    drafts.push({
-      title: `Refuse what isn’t allowed: ${sentence(requirement.title)}`,
-      description: `Wrong or missing input is refused with a clear message, and nothing changes.`,
-      type: 'negative',
-      precondition: null,
-    });
-  }
-  return drafts;
 }
 
 export function testDataReason(scenario: ScenarioRecord) {
   if (scenario.testData.length || !scenario.precondition) return null;
-  if (!/\b(already|existing|registered)\b/i.test(scenario.precondition)) return null;
+  if (!/\b(already|existing|registered)\b|مسجل|مسجّلة|موجود(?:ة)?/iu.test(scenario.precondition)) {
+    return null;
+  }
   return `The AI needs ${sentence(scenario.precondition)} to test against. Add it as test data, then generate again.`;
 }
 
 export function draftTestCases(scenario: ScenarioRecord) {
-  const setup: [string, string] = [
-    scenario.precondition
-      ? `Check that ${sentence(scenario.precondition)}.`
-      : 'Open the page under test.',
-    'everything is ready to start.',
-  ];
-  const drafts: (Pick<TestCaseRecord, 'title' | 'type'> & { steps: [string, string][] })[] = [
+  const steps = scenario.description
+    .split(/\r?\n/)
+    .map((line) =>
+      line.match(
+        /^\s*\d+[.)]\s*(?:Action:\s*|الإجراء:\s*)(.*?)\s*\|\s*(?:Expected:\s*|النتيجة المتوقعة:\s*)(.*?)\s*$/iu,
+      ),
+    )
+    .filter((match): match is RegExpMatchArray => match !== null)
+    .map((match) => [match[1] ?? '', match[2] ?? ''] as [string, string]);
+  const caseSteps: [string, string][] = steps.length
+    ? steps
+    : [[`Follow the scenario: ${sentence(scenario.title)}.`, sentence(scenario.description)]];
+
+  return [
     {
       title: scenario.title,
-      type: 'normal',
-      steps: [
-        setup,
-        [`Follow the scenario: ${sentence(scenario.title)}.`, sentence(scenario.description)],
-      ],
-    },
-    {
-      title: `${scenario.title}, with wrong input`,
-      type: 'wrong-input',
-      steps: [
-        setup,
-        [
-          'Enter a value that isn’t allowed.',
-          'a clear message says what to fix, and nothing is saved.',
-        ],
-      ],
+      type: scenario.type === 'negative' ? ('wrong-input' as const) : ('normal' as const),
+      steps: caseSteps.map(([action, expected], index) => ({ n: index + 1, action, expected })),
     },
   ];
-  if (scenario.priority === 'high' || scenario.priority === 'critical') {
-    drafts.push({
-      title: `${scenario.title}, at the limit`,
-      type: 'limit',
-      steps: [setup, ['Use the largest value that is still allowed.', 'it’s accepted.']],
-    });
-  }
-  return drafts.map((draft) => ({
-    ...draft,
-    steps: draft.steps.map(([action, expected], index) => ({ n: index + 1, action, expected })),
-  }));
 }

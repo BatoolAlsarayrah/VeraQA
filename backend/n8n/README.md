@@ -4,7 +4,7 @@ This repository currently contains the React frontend only. The PHP backend desc
 
 ## Workflow exports
 
-The five JSON files in `workflows/` are the v3 exports already prepared for the QA-agent UI contract:
+This package includes the supported v3 app workflows, the stable WF-06 dependency called by WF-01, and the standalone WF-07 draft flow:
 
 | Workflow | n8n webhook path | Use with this app |
 |---|---|---|
@@ -12,9 +12,10 @@ The five JSON files in `workflows/` are the v3 exports already prepared for the 
 | WF-02 v3 | `POST /webhook/qa-agent/v3/reanalyze` | Yes — re-check one unapproved requirement; start an `analysis` job and update that requirement's findings/rewrite. |
 | WF-03 v3 | `POST /webhook/qa-agent/v3/scenarios` | Yes — generate scenario drafts for approved requirements; start a `scenario-generation` job. |
 | WF-04 v3 | `POST /webhook/qa-agent/v3/test-cases` | Yes — generate test-case drafts for approved scenarios; start a `test-case-generation` job. |
+| WF-06 | `POST /webhook/qa-agent/v1/detect-duplicates` | Internal dependency — WF-01 calls this to detect duplicates and contradictions. It has no direct frontend route. |
 | WF-07 v3 | `POST /webhook/qa-agent/v3/defect-draft` | Not wired: the current frontend API contract has no AI defect-draft endpoint. Do not expose it until the contract and UI feature are added. |
 
-WF-06 remains the internal duplicate/contradiction workflow called from WF-01; it is not a public app endpoint.
+All exports are inactive on import. Add n8n credentials, verify webhook and callback access, then activate the supported workflows. WF-01 calls WF-06 over HTTP at `http://localhost:5678/webhook/qa-agent/v1/detect-duplicates`; change the host if the n8n runtime cannot reach itself at that address.
 
 ## Required server flow
 
@@ -36,7 +37,7 @@ The root `API.md` is authoritative for permissions, endpoint paths, validation, 
 
 ## Integration checklist
 
-- Import the four supported v3 workflows and ensure the corresponding webhook paths are active; WF-06 must be available to WF-01. Configure workflow credentials in n8n itself.
+- Import WF-01 through WF-04 and WF-06, then verify the webhook paths and WF-01-to-WF-06 call. Configure workflow credentials in n8n itself. Keep WF-07 inactive until its app API and UI feature exist.
 - Configure the backend with private `N8N_BASE_URL` and `N8N_WEBHOOK_TOKEN` (if webhook auth is enabled), and an externally reachable `PUBLIC_API_BASE_URL` for callbacks. Never put these in frontend `.env`.
 - Verify callback reachability from the n8n host and HTTPS/TLS validity.
 - Test typed analysis, uploaded SRS, re-analysis, scenario generation, and test-case generation through the app API. Check `202`, progress polling, terminal result schemas, persisted drafts, relation IDs, and failure callbacks.

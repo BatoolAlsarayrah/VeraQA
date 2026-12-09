@@ -52,7 +52,6 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Requirements     | `POST /projects/{p}/requirements/{id}/return-to-review`     | Core  |
 | Requirements     | `POST /projects/{p}/requirements/approve-all`               | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/findings/{n}/resolve` | Core  |
-| Requirements     | `POST /projects/{p}/requirements/{id}/reanalyze`            | Later |
 | Jobs             | `GET /jobs/{jobId}`                                         | Core  |
 | Jobs             | `GET /projects/{p}/jobs?active=true`                        | Core  |
 | Jobs             | `POST /jobs/{jobId}/cancel`                                 | Later |
@@ -94,7 +93,6 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Defects          | `POST /projects/{p}/defects/{id}/retest`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/reopen`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/assign`                    | Later |
-| Defects          | `POST /projects/{p}/defects/draft`                          | Later |
 | Dashboard        | `GET /projects/{p}/dashboard`                               | Core  |
 | My work          | `GET /projects/{p}/my-work`                                 | Core  |
 | My work          | `POST /projects/{p}/assignments`                            | Later |
@@ -728,6 +726,7 @@ While it runs, the job also has `items`, one per requirement it reads, for the p
   "drafted": 9,
   "read": 21,
   "covered": 19,
+  "duplicates": 0,
   "tooVague": [
     {
       "requirement": { "id": "REQ-021", "title": "Be easy to use" },
@@ -748,7 +747,7 @@ While it runs, the job also has `items`, one per requirement it reads, for the p
 }
 ```
 
-The drafts are saved as AI drafts in Pending review, and the person who started the job is notified ("9 scenario drafts are ready for review").
+The drafts are saved as AI drafts in Pending review, and the person who started the job is notified ("9 scenario drafts are ready for review"). `duplicates` reports approved requirements skipped because an earlier approved requirement in the project has identical normalized text; only the first copy is used for scenario generation. The frontend treats an omitted `duplicates` value as zero for compatibility with existing backend responses.
 
 Errors: `409` when every approved requirement already has scenarios, or while another scenario generation is running in the project. The `message` is shown as it is, in a toast.
 
@@ -1470,7 +1469,7 @@ AI work (SRS analysis, scenario generation and test-case generation) runs as a b
 - A step's `detail` is filled in once it's done. Its `status` is `waiting`, `running` or `done`.
 - `error` is `{ "code", "message" }` when the job failed, written for people like any other error.
 - `result` is `null` until the job is done. Its shape depends on `kind`:
-  - `analysis` also has `files` (the uploaded file names, empty for typed requirements), and its result is `{ "requirements", "sections", "ambiguous", "missingInformation", "contradictions", "rewrites" }`, all counts.
+  - `analysis` also has `files` (the uploaded file names, empty for typed requirements), and its result is `{ "requirements", "duplicates", "sections", "ambiguous", "missingInformation", "contradictions", "rewrites" }`, all counts. Repeated or already-existing normalized requirement text is skipped before drafts are saved; `duplicates` reports how many were skipped.
   - `scenario-generation` and `test-case-generation` also have `items` and are described with their endpoints, under Test scenarios and Test cases.
 
 #### `GET /jobs/{jobId}` · Core

@@ -44,6 +44,12 @@ export function Generated({ projectId, result }: Props) {
           { value: vague, label: 'Need more detail', warn: vague > 0 },
         ]}
       />
+      {result.duplicates > 0 && (
+        <p role="status" className="text-body-sm text-text-2">
+          {counted(result.duplicates, 'duplicate approved requirement')} skipped; only one set of
+          scenarios is generated for identical requirement text.
+        </p>
+      )}
       {vague > 0 && (
         <GapList
           title={`${counted(vague, 'requirement')} got no scenarios`}

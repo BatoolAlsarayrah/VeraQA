@@ -23,6 +23,7 @@ const base = {
 
 const analysisResult = {
   requirements: 26,
+  duplicates: 0,
   sections: 4,
   ambiguous: 5,
   missingInformation: 2,
@@ -118,7 +119,7 @@ describe('AnalysisBanner', () => {
       kind: 'scenario-generation',
       status: 'done',
       items: items(['done']),
-      result: { drafted: 9, read: 21, covered: 19, tooVague: [], groups: [] },
+      result: { drafted: 9, read: 21, covered: 19, duplicates: 0, tooVague: [], groups: [] },
     });
 
     expect(screen.getByRole('status')).toHaveTextContent('9 scenario drafts are ready for review');

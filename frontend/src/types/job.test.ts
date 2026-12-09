@@ -44,6 +44,7 @@ describe('Job', () => {
         drafted: 9,
         read: 21,
         covered: 19,
+        duplicates: 0,
         tooVague: [
           {
             requirement: { id: 'REQ-021', title: 'Be easy to use' },
@@ -74,7 +75,7 @@ describe('Job', () => {
       ...base,
       kind: 'analysis',
       files: [],
-      result: { drafted: 9, read: 21, covered: 19, tooVague: [], groups: [] },
+      result: { drafted: 9, read: 21, covered: 19, duplicates: 0, tooVague: [], groups: [] },
     });
 
     expect(result.success).toBe(false);

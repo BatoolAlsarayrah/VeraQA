@@ -7,7 +7,7 @@ import {
   type ScenarioSummary,
 } from '@/types';
 
-import { draftScenarios, vagueReason } from '../ai';
+import { draftScenarios, normalizeRequirementText, vagueReason } from '../ai';
 import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api';
 import { type Db, nextId, type ScenarioRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
@@ -178,13 +178,22 @@ export const scenarioHandlers = [
     generationRunning(db, projectId, 'scenario-generation');
     const covered = new Set(
       db.scenarios
-        .filter((entry) => entry.projectId === projectId)
+        .filter((entry) => entry.projectId === projectId && entry.status !== 'rejected')
         .map((entry) => entry.requirementId),
     );
-    const requirements = db.requirements.filter(
-      (entry) =>
-        entry.projectId === projectId && entry.status === 'approved' && !covered.has(entry.id),
-    );
+    const requirements: typeof db.requirements = [];
+    const seenText = new Set<string>();
+    let duplicates = 0;
+    for (const entry of db.requirements) {
+      if (entry.projectId !== projectId || entry.status !== 'approved') continue;
+      const normalized = normalizeRequirementText(entry.text);
+      if (seenText.has(normalized)) {
+        duplicates += 1;
+        continue;
+      }
+      seenText.add(normalized);
+      if (!covered.has(entry.id)) requirements.push(entry);
+    }
     if (!requirements.length) {
       throw fail(
         409,
@@ -200,6 +209,7 @@ export const scenarioHandlers = [
       drafted: 0,
       read: requirements.length,
       covered: 0,
+      duplicates,
       tooVague: [],
       groups: [],
     };
