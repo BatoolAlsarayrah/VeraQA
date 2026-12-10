@@ -20,7 +20,8 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function DefectDetails({ defect, meId, change }: Props) {
-  const { steps, expected, actual, environment, assignee, reporter, evidence, source } = defect;
+  const { steps, expected, actual, environment, testData, assignee, reporter, evidence, source } =
+    defect;
   const note = source ? `attached in Run ${String(source.run.number)}` : undefined;
 
   return (
@@ -50,6 +51,19 @@ export function DefectDetails({ defect, meId, change }: Props) {
           <dt className="text-text-2">Reported by</dt>
           <dd className="font-medium text-text">{reporter.name}</dd>
         </dl>
+        {testData.length > 0 && (
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h3 className="text-body-sm text-text-2">Test data</h3>
+            <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-body-sm">
+              {testData.map((item) => (
+                <div key={item.label} className="col-span-full grid grid-cols-subgrid">
+                  <dt className="text-text-2">{item.label}</dt>
+                  <dd className="font-medium break-words text-text">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
         {evidence.length > 0 && (
           <div className="flex min-w-0 flex-col gap-1.5">
             <h3 className="text-body-sm text-text-2">Evidence</h3>

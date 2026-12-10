@@ -104,6 +104,16 @@ export const Attachment = z.object({
 });
 export type Attachment = z.infer<typeof Attachment>;
 
+export const ScreenshotFile = z.object({
+  name: z.string().regex(/\.(png|jpe?g)$/i, 'Use a PNG or JPG image.'),
+  size: z
+    .number()
+    .int()
+    .positive()
+    .max(10 * 1024 * 1024, 'Use an image of 10 MB or less.'),
+});
+export type ScreenshotFile = z.infer<typeof ScreenshotFile>;
+
 export function list<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item) });
 }

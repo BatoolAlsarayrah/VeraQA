@@ -66,7 +66,7 @@ describe('defect detail', () => {
 });
 
 describe('reporting a defect', () => {
-  it('reports from a failed test, copying its evidence, and tells the developer', async () => {
+  it('reports from a failed test with its test data, and tells the developer', async () => {
     const defect = await request(ECOM, Defect, {
       method: 'POST',
       body: {
@@ -77,6 +77,8 @@ describe('reporting a defect', () => {
         expected: 'Sign-in is still refused.',
         actual: 'Sign-in works.',
         environment: 'Staging, Chrome 130',
+        testData: [{ label: 'Email', value: 'sara@example.com' }],
+        attachmentIds: [],
         source: { run: 12, testCaseId: 'TC-031', step: 3 },
       },
     });
@@ -86,7 +88,8 @@ describe('reporting a defect', () => {
       status: 'open',
       reporter: { name: 'Batool Hani' },
     });
-    expect(defect.evidence).toHaveLength(1);
+    expect(defect.testData).toEqual([{ label: 'Email', value: 'sara@example.com' }]);
+    expect(defect.evidence).toEqual([]);
     expect(getDb().notifications[0]).toMatchObject({
       personId: 'lina-saeed',
       title: 'Batool Hani assigned you BUG-013',
@@ -105,6 +108,8 @@ describe('reporting a defect', () => {
           expected: 'x',
           actual: 'y',
           environment: 'Staging, Chrome 130',
+          testData: [],
+          attachmentIds: [],
           source: null,
         },
       }),

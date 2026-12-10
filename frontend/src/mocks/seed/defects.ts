@@ -1,6 +1,6 @@
 import type { Attachment, DefectStatus, Severity } from '@/types';
 
-import type { DefectRecord } from '../db';
+import type { DefectRecord, TestCaseRecord } from '../db';
 import type { Clock } from './clock';
 import { CLINIC, ECOM, LIB, PAY } from './projects';
 
@@ -33,7 +33,10 @@ const after: Record<Action, DefectStatus | null> = {
   reopened: 'reopened',
 };
 
-function build(projectId: string, spec: Spec): DefectRecord {
+function build(projectId: string, spec: Spec, testCases: TestCaseRecord[]): DefectRecord {
+  const testCase =
+    spec.source &&
+    testCases.find((item) => item.projectId === projectId && item.id === spec.source?.[1]);
   let status: DefectStatus = 'open';
   let retestCount = 0;
   const record: DefectRecord = {
@@ -48,6 +51,7 @@ function build(projectId: string, spec: Spec): DefectRecord {
     expected: spec.expected,
     actual: spec.actual,
     environment: spec.environment ?? 'Staging, Chrome 130',
+    testData: testCase ? testCase.testData.map((item) => ({ ...item })) : [],
     evidence: spec.evidence ?? [],
     source: spec.source && {
       run: spec.source[0],
@@ -565,11 +569,11 @@ function library(t: Clock): Spec[] {
   ];
 }
 
-export function defects(t: Clock): DefectRecord[] {
+export function defects(t: Clock, testCases: TestCaseRecord[]): DefectRecord[] {
   return [
-    ...ecommerce(t).map((spec) => build(ECOM, spec)),
-    ...clinic(t).map((spec) => build(CLINIC, spec)),
-    ...payments(t).map((spec) => build(PAY, spec)),
-    ...library(t).map((spec) => build(LIB, spec)),
+    ...ecommerce(t).map((spec) => build(ECOM, spec, testCases)),
+    ...clinic(t).map((spec) => build(CLINIC, spec, testCases)),
+    ...payments(t).map((spec) => build(PAY, spec, testCases)),
+    ...library(t).map((spec) => build(LIB, spec, testCases)),
   ];
 }

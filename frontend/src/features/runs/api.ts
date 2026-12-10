@@ -1,15 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { hold, keys, none, queryClient, request } from '@/lib';
-import {
-  Attachment,
-  list,
-  type ResultInput,
-  Run,
-  type RunInput,
-  RunSummary,
-  RunTest,
-} from '@/types';
+import { keys, queryClient, request } from '@/lib';
+import { list, type ResultInput, Run, type RunInput, RunSummary, RunTest } from '@/types';
 
 const runs = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/runs`;
 
@@ -88,78 +80,4 @@ export async function saveResult(
   queryClient.setQueryData(runTestQuery(projectId, number, testCaseId).queryKey, result);
   await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
   return result;
-}
-
-function setEvidence(
-  projectId: string,
-  number: number,
-  testCaseId: string,
-  change: (evidence: Attachment[]) => Attachment[],
-) {
-  queryClient.setQueryData(runTestQuery(projectId, number, testCaseId).queryKey, (test) =>
-    test ? { ...test, evidence: change(test.evidence) } : test,
-  );
-}
-
-export async function attachEvidence(
-  projectId: string,
-  number: number,
-  testCaseId: string,
-  file: File,
-) {
-  const form = new FormData();
-  form.append('file', file);
-  const attachment = await request(`${test(projectId, number, testCaseId)}/evidence`, Attachment, {
-    method: 'POST',
-    form,
-  });
-  setEvidence(projectId, number, testCaseId, (evidence) => [...evidence, attachment]);
-  return attachment;
-}
-
-async function removeEvidence(projectId: string, number: number, testCaseId: string, id: string) {
-  await request(`${test(projectId, number, testCaseId)}/evidence/${encodeURIComponent(id)}`, none, {
-    method: 'DELETE',
-    keepalive: true,
-  });
-}
-
-// The screenshot leaves the list at once and comes back on Undo; the DELETE is held until the
-// toast closes.
-export function removeLater(
-  projectId: string,
-  number: number,
-  testCaseId: string,
-  file: Attachment,
-  onFlush: (sending: Promise<void>) => void,
-) {
-  const key = runTestQuery(projectId, number, testCaseId).queryKey;
-  const at = queryClient.getQueryData(key)?.evidence.findIndex((item) => item.id === file.id) ?? -1;
-
-  async function remove() {
-    try {
-      await removeEvidence(projectId, number, testCaseId, file.id);
-    } catch (failure) {
-      await queryClient.invalidateQueries({ queryKey: key });
-      throw failure;
-    }
-  }
-
-  const held = hold(`evidence-${file.id}`, remove, (sending) =>
-    onFlush(sending.then(() => undefined)),
-  );
-
-  function undo() {
-    if (!held.cancel()) return;
-    setEvidence(projectId, number, testCaseId, (evidence) => {
-      const next = [...evidence];
-      next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, file);
-      return next;
-    });
-  }
-
-  setEvidence(projectId, number, testCaseId, (evidence) =>
-    evidence.filter((item) => item.id !== file.id),
-  );
-  return { send: () => held.send().then(() => undefined), undo };
 }

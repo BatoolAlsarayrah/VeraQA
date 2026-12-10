@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import {
-  Attachment,
   DefectId,
   DefectRef,
   Person,
@@ -84,7 +83,6 @@ export const RunTest = z.object({
   environment: z.string().nullable(),
   steps: z.array(StepResult),
   blocked: Blocked.nullable(),
-  evidence: z.array(Attachment),
   defect: DefectRef.nullable(),
   environments: z.array(z.string().min(1)),
   recordedBy: Person.nullable(),
@@ -194,13 +192,3 @@ export const EntriesInput = z.object({
   assigneeId: PersonId.nullable().optional(),
 });
 export type EntriesInput = z.infer<typeof EntriesInput>;
-
-export const EvidenceFile = z.object({
-  name: z.string().regex(/\.(png|jpe?g)$/i, 'Use a PNG or JPG image.'),
-  size: z
-    .number()
-    .int()
-    .positive()
-    .max(10 * 1024 * 1024, 'Use an image of 10 MB or less.'),
-});
-export type EvidenceFile = z.infer<typeof EvidenceFile>;

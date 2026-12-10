@@ -81,10 +81,9 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Runs             | `PUT /projects/{p}/runs/{run}/tests/{tc}/result`            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}`                            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Core  |
-| Runs             | `POST /projects/{p}/runs/{run}/tests/{tc}/evidence`         | Later |
-| Runs             | `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}`  | Later |
 | Defects          | `GET /projects/{p}/defects`                                 | Core  |
 | Defects          | `GET /projects/{p}/defects/{id}`                            | Core  |
+| Defects          | `POST /projects/{p}/attachments`                            | Later |
 | Defects          | `POST /projects/{p}/defects`                                | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/start-fixing`              | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/mark-fixed`                | Core  |
@@ -1040,15 +1039,6 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
     }
   ],
   "blocked": null,
-  "evidence": [
-    {
-      "id": "…",
-      "name": "TC-031-step-3.png",
-      "size": 253952,
-      "type": "image/png",
-      "url": "…"
-    }
-  ],
   "defect": { "id": "BUG-007", "title": "…", "status": "fixed" },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
   "recordedBy": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
@@ -1056,7 +1046,7 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 }
 ```
 
-`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from. Each `evidence` item's `url` is where the image can be loaded for its thumbnail, or `null` when it can't be shown; Run a test then shows the file type instead.
+`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from.
 
 #### `PUT /projects/{p}/runs/{run}/tests/{tc}/result` · Core
 
@@ -1088,14 +1078,6 @@ Errors:
 
 - `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, `fields["blocked.details"]` when the reason is `other` without details, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
 - `409` for a closed run.
-
-#### `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` · Later
-
-`test`. Run a test, Evidence. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment (`{ "id", "name", "size", "type", "url" }`). Errors: `422 validation` with `fields.file`, and `409` for a closed run.
-
-#### `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` · Later
-
-`test`. Run a test, Evidence, Remove. The app sends it once the "removed" toast closes without Undo (about 6 seconds), or at once when the tab is hidden or closed (the toast then closes too), with `keepalive`. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
 
 ### Defects
 
@@ -1153,7 +1135,19 @@ Response `200`: the summary plus:
   "expected": "The account locks for 15 minutes.",
   "actual": "The account stays active. It locks only after the 6th attempt.",
   "environment": "Staging, Chrome 130",
-  "evidence": [],
+  "testData": [
+    { "label": "Email", "value": "test.user@shop.com" },
+    { "label": "Wrong password", "value": "Wrong#123" }
+  ],
+  "evidence": [
+    {
+      "id": "…",
+      "name": "TC-031-step-3.png",
+      "size": 253952,
+      "type": "image/png",
+      "url": "…"
+    }
+  ],
   "source": {
     "run": { "number": 12, "name": "Sprint 4 regression" },
     "testCase": { "id": "TC-031", "title": "…" },
@@ -1193,12 +1187,22 @@ Response `200`: the summary plus:
 }
 ```
 
+- `testData` is the test data of the test it was reported from, as it was then (empty when there was none). Developers see it too, to reproduce the defect.
+- `evidence` holds the screenshots attached when it was reported. Each `url` is where the image can be loaded for its thumbnail, or `null` when it can't be shown; the page then shows the file type instead.
 - `source` is where the defect was found (`null` if it was reported outside a run). Developers see it too.
 - `trace` is the chain back to the requirement. It's `null` without the `trace` capability, so developers never get it.
 - `waitingOn` names who the next step waits on: the assignee while it's Open, In progress or Reopened; the reporter while it's Fixed or Invalid; whoever started the retest while it's in Retest; nobody once it's Closed.
 - `history[].action` is `reported`, `assigned`, `started-fixing`, `marked-fixed`, `marked-invalid`, `started-retest`, `retest-passed`, `retest-failed` or `reopened`.
 
 Errors: `404` for a defect that doesn't exist, or that a developer isn't assigned to.
+
+#### `POST /projects/{p}/attachments` · Later
+
+`test`. Report defect, Attach a screenshot. Each file is uploaded as soon as it's attached, before the report is sent. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment, `{ "id", "name", "size", "type", "url" }`, where `url` is for the thumbnail (or `null`).
+
+Removing a screenshot in the dialog only leaves its id out of the report; nothing is sent. Uploads that no defect links to can be deleted by the server after a day.
+
+Errors: `422 validation` with `fields.file`. Until the backend has it, attaching shows the error under the button and the report can still be sent without screenshots.
 
 #### `POST /projects/{p}/defects` · Core
 
@@ -1213,13 +1217,19 @@ Errors: `404` for a defect that doesn't exist, or that a developer isn't assigne
   "expected": "…",
   "actual": "…",
   "environment": "Staging, Chrome 130",
+  "testData": [{ "label": "Email", "value": "test.user@shop.com" }],
+  "attachmentIds": ["…"],
   "source": { "run": 12, "testCaseId": "TC-031", "step": 3 }
 }
 ```
 
-`source` may be `null`. Response `201`: the full defect, Open, with the next `BUG-` number and the evidence from the test it came from. The developer is notified.
+- `environment` is the one chosen on Run a test, and `testData` is a copy of the test's test data. The dialog shows both read-only. The defect keeps them as sent, so a later edit to the test case doesn't change them.
+- `attachmentIds` are screenshots uploaded from this dialog with `POST /projects/{p}/attachments`, by the same person. It may be empty.
+- `source` may be `null`.
 
-Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, or `fields.source` for a test that isn't in that run. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
+Response `201`: the full defect, Open, with the next `BUG-` number and the screenshots as its `evidence`. The developer is notified.
+
+Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
 
 #### Lifecycle actions · Core
 
@@ -1610,6 +1620,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-10 · Evidence moved into the defect report:** screenshots now belong only to a defect. `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` are gone, and so is `evidence` on a run's test. Report defect uploads each screenshot to the new `POST /projects/{p}/attachments` (Later) and sends the ids as `attachmentIds` with `POST /projects/{p}/defects`, which also gains `testData` (label/value rows copied from the test). A defect carries `testData`, shown in Details next to Environment, developers included.
 - **2026-12-09 · Traceability:** `GET /projects/{p}/traceability` moved to Core, and each test case carries `lastRun` (`{ "number", "name", "step" }` or `null`) for the Test runs column of the map.
 - **2026-12-09 · Defect detail:** `POST /projects/{p}/defects/{id}/assign` moved to Core for Change next to Assigned developer. Lifecycle actions and `assign` are held until their Undo toast closes, then sent in order with `keepalive`; the contract itself is unchanged.
 - **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.

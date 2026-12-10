@@ -64,7 +64,11 @@ describe('Report defect on Run a test', () => {
     expect(within(form).getByLabelText('Expected')).toHaveValue(
       '“Incorrect password” each time, and the account stays active.',
     );
-    expect(within(form).getByLabelText('Environment')).toHaveValue('Staging, Chrome 130');
+    expect(within(form).queryByRole('combobox', { name: 'Environment' })).not.toBeInTheDocument();
+    expect(
+      within(form).getByRole('heading', { name: 'Environment' }).nextElementSibling,
+    ).toHaveTextContent('Staging, Chrome 130');
+    expect(within(form).getByText('test.user@shop.com')).toBeVisible();
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 
     const toast = await screen.findByText(/^BUG-\d+ reported\. .+ is notified\.$/);
@@ -73,7 +77,14 @@ describe('Report defect on Run a test', () => {
     expect(defect).toMatchObject({
       source: { run: 12, testCaseId: 'TC-032', step: 2 },
       actual: 'The count stayed at 4 after signing in. It reset an hour later.',
+      environment: 'Staging, Chrome 130',
+      evidence: [],
     });
+    expect(defect?.testData.map((item) => item.label)).toEqual([
+      'Email',
+      'Wrong password',
+      'Correct password',
+    ]);
     expect(defect?.steps).toHaveLength(2);
     await waitFor(() => expect(chainState()).toHaveTextContent(`${defect?.id ?? ''}Open`));
     expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();

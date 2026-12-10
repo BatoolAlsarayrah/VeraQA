@@ -2,8 +2,8 @@
 // jsdom swaps in its own FormData and File, which Node's fetch can't send, so uploads are tested in Node.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { none, request } from '@/lib';
-import { Attachment, Job, JobStart, list, RequirementSummary, RunTest } from '@/types';
+import { request } from '@/lib';
+import { Attachment, Defect, Job, JobStart, list, RequirementSummary } from '@/types';
 
 import { getDb } from '../db';
 import { mockServer } from '../server';
@@ -67,59 +67,69 @@ describe('SRS upload', () => {
   });
 });
 
-describe('evidence', () => {
-  const path = '/projects/e-commerce-portal-v2/runs/12/tests/TC-047/evidence';
+describe('screenshots for a defect report', () => {
+  const ECOM = '/projects/e-commerce-portal-v2';
 
-  function attach(name: string, size: number, type: string) {
+  function attach(name: string, size: number, type: string, projectId = ECOM) {
     const form = new FormData();
     form.append('file', new File(['x'.repeat(size)], name, { type }));
-    return request(path, Attachment, { method: 'POST', form });
+    return request(`${projectId}/attachments`, Attachment, { method: 'POST', form });
   }
 
-  it('attaches a screenshot to a test in a run', async () => {
-    const attachment = await attach('TC-047-step-2.png', 2048, 'image/png');
+  const report = (attachmentIds: string[]) =>
+    request(`${ECOM}/defects`, Defect, {
+      method: 'POST',
+      body: {
+        title: 'The cart count stays at 4',
+        severity: 'high',
+        assigneeId: 'qays-kaled',
+        steps: ['Sign in.'],
+        expected: 'The count resets.',
+        actual: 'It stays at 4.',
+        environment: 'Staging, Chrome 130',
+        testData: [{ label: 'Email', value: 'sara@example.com' }],
+        attachmentIds,
+        source: { run: 12, testCaseId: 'TC-032', step: 1 },
+      },
+    });
 
-    expect(attachment).toMatchObject({ name: 'TC-047-step-2.png', size: 2048, type: 'image/png' });
-    const test = await request('/projects/e-commerce-portal-v2/runs/12/tests/TC-047', RunTest);
-    expect(test.evidence.map((entry) => entry.name)).toEqual(['TC-047-step-2.png']);
-  });
+  it('uploads a screenshot and gives it a URL for its thumbnail', async () => {
+    const attachment = await attach('TC-032-step-2.jpg', 512, 'image/jpeg');
 
-  it('gives each screenshot a URL for its thumbnail', async () => {
-    const attachment = await attach('TC-047-step-1.jpg', 512, 'image/jpeg');
+    expect(attachment).toMatchObject({ name: 'TC-032-step-2.jpg', size: 512, type: 'image/jpeg' });
     expect(attachment.url).toEqual(expect.any(String));
   });
 
-  it('removes a screenshot from the test', async () => {
-    const attachment = await attach('TC-047-step-2.png', 2048, 'image/png');
+  it('links the uploads to the defect, with the test data from the report', async () => {
+    const kept = await attach('TC-032-step-2.png', 2048, 'image/png');
+    await attach('dropped.png', 100, 'image/png');
 
-    await request(`${path}/${attachment.id}`, none, { method: 'DELETE' });
-    const test = await request('/projects/e-commerce-portal-v2/runs/12/tests/TC-047', RunTest);
-    expect(test.evidence).toEqual([]);
-    await expect(
-      request(`${path}/${attachment.id}`, none, { method: 'DELETE' }),
-    ).rejects.toMatchObject({ status: 404 });
-  });
+    const defect = await report([kept.id]);
 
-  it('keeps a closed run’s evidence as it is', async () => {
-    const closed = '/projects/e-commerce-portal-v2/runs/11/tests/TC-001/evidence';
-    getDb()
-      .entries.find((item) => item.run === 11 && item.testCaseId === 'TC-001')
-      ?.evidence.push({
-        id: 'ev-old',
-        name: 'old.png',
-        size: 10,
-        type: 'image/png',
-        url: null,
-      });
-    await expect(request(`${closed}/ev-old`, none, { method: 'DELETE' })).rejects.toMatchObject({
-      status: 409,
+    expect(defect.evidence.map((file) => file.name)).toEqual(['TC-032-step-2.png']);
+    expect(defect.testData).toEqual([{ label: 'Email', value: 'sara@example.com' }]);
+    await expect(report([kept.id])).rejects.toMatchObject({
+      status: 422,
+      fields: {
+        attachmentIds: 'A screenshot didn’t finish uploading. Remove it and attach it again.',
+      },
     });
   });
 
-  it('takes PNG or JPG images only', async () => {
+  it('takes PNG or JPG images of 10 MB or less', async () => {
     await expect(attach('notes.pdf', 100, 'application/pdf')).rejects.toMatchObject({
       status: 422,
       fields: { file: 'Use a PNG or JPG image.' },
     });
+    await expect(attach('huge.png', 10 * 1024 * 1024 + 1, 'image/png')).rejects.toMatchObject({
+      status: 422,
+      fields: { file: 'Use an image of 10 MB or less.' },
+    });
+  });
+
+  it('is only for people who can test', async () => {
+    getDb().signedIn = 'qays-kaled';
+    await expect(attach('a.png', 10, 'image/png')).rejects.toMatchObject({ status: 403 });
+    getDb().signedIn = 'batool-hani';
   });
 });

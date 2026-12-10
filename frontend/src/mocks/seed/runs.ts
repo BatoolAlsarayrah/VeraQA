@@ -1,4 +1,4 @@
-import type { Attachment, BlockedReason, StepResult, TestResult } from '@/types';
+import type { BlockedReason, StepResult, TestResult } from '@/types';
 
 import type { EntryRecord, RunRecord, TestCaseRecord } from '../db';
 import type { Clock } from './clock';
@@ -13,7 +13,6 @@ type Options = {
   blocked?: { reason: BlockedReason; details: string; defectId: string | null };
   ready?: boolean;
   due?: number;
-  evidence?: Attachment[];
 };
 
 type Spec = [testCaseId: string, assignee: string, result: TestResult, options?: Options];
@@ -53,7 +52,6 @@ function entries(
       environment: ran ? run.environment : null,
       steps: steps(testCase.steps.length, result, options),
       blocked: options.blocked ? { step: options.step ?? 1, ...options.blocked } : null,
-      evidence: options.evidence ?? [],
       recordedBy: ran ? assignee : null,
       recordedAt: ran ? recordedAt : null,
       readyToRunAgain: options.ready ?? false,
@@ -152,15 +150,6 @@ export function runs(t: Clock, cases: TestCaseRecord[]) {
       {
         step: 3,
         actual: 'The account stayed active after the 5th attempt and locked after the 6th.',
-        evidence: [
-          {
-            id: 'ev-tc031-r12',
-            name: 'TC-031-step-3.png',
-            size: 253_952,
-            type: 'image/png',
-            url: null,
-          },
-        ],
       },
     ],
     ['TC-032', BH, 'not-run', { due: 0 }],

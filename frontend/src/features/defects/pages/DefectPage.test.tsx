@@ -80,6 +80,9 @@ describe('Defect details', () => {
     ).toContain('Sign in with the wrong password a 5th time.');
     expect(within(details).getByText('Qays Kaled')).toBeInTheDocument();
     expect(within(details).getByText('248 KB, attached in Run 12')).toBeInTheDocument();
+    expect(within(details).getByText('Wrong password').nextElementSibling).toHaveTextContent(
+      'Wrong#123',
+    );
 
     const notes = await panel('Developer notes');
     expect(within(notes).getByText('wrote a fix note', { exact: false })).toBeInTheDocument();
@@ -104,7 +107,11 @@ describe('Defect details', () => {
     const next = await panel('What happens next');
     expect(within(next).getByRole('heading', { name: 'Retest failed' })).toBeInTheDocument();
     expect(within(next).getByText('The fix didn’t hold. Pick it up again.')).toBeInTheDocument();
-    expect(within(await panel('Details')).getByText('Qays Kaled (you)')).toBeInTheDocument();
+    const details = await panel('Details');
+    expect(within(details).getByText('Qays Kaled (you)')).toBeInTheDocument();
+    expect(within(details).getByText('Card').nextElementSibling).toHaveTextContent(
+      '4111 1111 1111 1111',
+    );
 
     const history = await panel('History and retests');
     expect(within(history).getByText('1 retest, 1 failed')).toBeInTheDocument();

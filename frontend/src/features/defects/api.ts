@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { keys, queryClient, request, settled } from '@/lib';
-import { Defect, type DefectInput, DefectSummary, list } from '@/types';
+import { Attachment, Defect, type DefectInput, DefectSummary, list } from '@/types';
 
 import { heldKey } from './held';
 import type { Action } from './moves';
@@ -24,6 +24,15 @@ export const defectQuery = (projectId: string, id: string) =>
       return request(`${base(projectId)}/${encodeURIComponent(id)}`, Defect);
     },
   });
+
+export async function attach(projectId: string, file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return request(`/projects/${encodeURIComponent(projectId)}/attachments`, Attachment, {
+    method: 'POST',
+    form,
+  });
+}
 
 export async function reportDefect(projectId: string, input: DefectInput) {
   const defect = await request(base(projectId), Defect, { method: 'POST', body: input });

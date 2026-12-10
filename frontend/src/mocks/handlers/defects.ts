@@ -7,6 +7,7 @@ import {
   NoteInput,
   ReasonInput,
   RetestInput,
+  ScreenshotFile,
 } from '@/types';
 
 import { api, type Context, created, fail } from '../api';
@@ -74,6 +75,7 @@ function view(db: Db, record: DefectRecord, member: Member): Defect {
     expected: record.expected,
     actual: record.actual,
     environment: record.environment,
+    testData: record.testData,
     evidence: record.evidence,
     source:
       record.source && run && testCase
@@ -251,6 +253,30 @@ export function closeAfterRetest(
 }
 
 export const defectHandlers = [
+  api.post('/projects/:projectId/attachments', async (context) => {
+    const { me, projectId } = inProject(context, 'test');
+    const form = await context.request.formData();
+    const file = form.get('file');
+    if (!file || typeof file === 'string') {
+      throw fail(422, 'validation', invalid, { file: 'Choose an image first.' });
+    }
+    const check = ScreenshotFile.safeParse({ name: file.name, size: file.size });
+    if (!check.success) {
+      throw fail(422, 'validation', invalid, {
+        file: check.error.issues[0]?.message ?? 'This file can’t be used.',
+      });
+    }
+    const attachment = {
+      id: `ev-${crypto.randomUUID()}`,
+      name: file.name,
+      size: file.size,
+      type: file.type || 'image/png',
+      url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
+    };
+    context.db.uploads.push({ projectId, personId: me.id, attachment });
+    return created(attachment);
+  }),
+
   api.get(BASE, (context) => {
     const { me, member, projectId } = inProject(context);
     const query = context.url.searchParams;
@@ -305,6 +331,20 @@ export const defectHandlers = [
         source: `${source.testCaseId} isn’t in Run ${String(source.run)}.`,
       });
     }
+    const uploads = input.attachmentIds.map((attachmentId) =>
+      db.uploads.find(
+        (upload) =>
+          upload.projectId === projectId &&
+          upload.personId === me.id &&
+          upload.attachment.id === attachmentId,
+      ),
+    );
+    if (uploads.some((upload) => !upload)) {
+      throw fail(422, 'validation', invalid, {
+        attachmentIds: 'A screenshot didn’t finish uploading. Remove it and attach it again.',
+      });
+    }
+    db.uploads = db.uploads.filter((upload) => !uploads.includes(upload));
     const id = nextId(
       'BUG',
       db.defects.filter((item) => item.projectId === projectId).map((item) => item.id),
@@ -322,7 +362,8 @@ export const defectHandlers = [
       expected: input.expected,
       actual: input.actual,
       environment: input.environment,
-      evidence: entry ? [...entry.evidence] : [],
+      testData: input.testData,
+      evidence: uploads.flatMap((upload) => (upload ? [upload.attachment] : [])),
       source,
       notes: [],
       retests: [],

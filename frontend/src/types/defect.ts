@@ -13,6 +13,7 @@ import {
   Severity,
   TestCaseId,
   TestCaseRef,
+  TestDataItem,
   Timestamp,
 } from './common';
 
@@ -70,6 +71,7 @@ export const Defect = DefectSummary.extend({
   expected: z.string().min(1),
   actual: z.string().min(1),
   environment: z.string().min(1),
+  testData: z.array(TestDataItem),
   evidence: z.array(Attachment),
   source: z
     .object({ run: RunRef, testCase: TestCaseRef, step: z.number().int().positive().nullable() })
@@ -90,6 +92,8 @@ export const DefectInput = z.object({
   expected: z.string().trim().min(1, 'Say what should happen.'),
   actual: z.string().trim().min(1, 'Say what happened instead.'),
   environment: z.string().min(1, 'Choose where it happened.'),
+  testData: z.array(TestDataItem),
+  attachmentIds: z.array(z.string().min(1)),
   source: z
     .object({
       run: RunNumber,

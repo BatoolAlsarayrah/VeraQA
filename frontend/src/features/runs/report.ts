@@ -11,7 +11,6 @@ export const ReportForm = DefectInput.pick({
   severity: true,
   expected: true,
   actual: true,
-  environment: true,
 }).extend({ assigneeId: z.string().min(1, 'Choose who fixes it.') });
 export type ReportForm = z.infer<typeof ReportForm>;
 
@@ -19,7 +18,6 @@ export function reportValues(
   test: RunTest,
   { n }: Source,
   actual: string,
-  environment: string,
   assigneeId: string,
 ): ReportForm {
   const step = test.testCase.steps.find((item) => item.n === n);
@@ -29,13 +27,21 @@ export function reportValues(
     assigneeId,
     expected: step ? capitalize(step.expected) : '',
     actual,
-    environment,
   };
 }
 
-export function reportInput(test: RunTest, { n }: Source, values: ReportForm): DefectInput {
+export function reportInput(
+  test: RunTest,
+  { n }: Source,
+  values: ReportForm,
+  environment: string,
+  attachmentIds: string[],
+): DefectInput {
   return {
     ...values,
+    environment,
+    testData: test.testCase.testData.map((item) => ({ ...item })),
+    attachmentIds,
     steps: test.testCase.steps.filter((step) => step.n <= n).map((step) => step.action),
     source: { run: test.run.number, testCaseId: test.testCase.id, step: n },
   };
