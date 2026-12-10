@@ -53,13 +53,16 @@ export function TraceLine({ projectId, defect }: Props) {
         {line.map((stop, index) => (
           <li key={stop.id} className="relative flex gap-3 pb-4 last:pb-0">
             {index < line.length - 1 && (
-              <span aria-hidden className="absolute top-3 bottom-0 left-1.25 w-0.5 bg-line" />
+              <span
+                aria-hidden
+                className="absolute top-4 bottom-0 left-1.75 w-1 rounded-pill bg-line"
+              />
             )}
             <span
               aria-hidden
               className={cn(
-                'relative mt-1 size-3 shrink-0 rounded-full',
-                stop.failed ? 'bg-bad-fill' : 'bg-primary-fill',
+                'relative mt-px size-4.5 shrink-0 rounded-full',
+                stop.failed ? 'border-3 border-bad bg-bad/50' : 'bg-line',
               )}
             />
             <div className="flex min-w-0 flex-col">

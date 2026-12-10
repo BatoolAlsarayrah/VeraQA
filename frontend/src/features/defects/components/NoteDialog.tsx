@@ -31,9 +31,9 @@ export function NoteDialog({ ask, onCancel, onConfirm }: Props) {
   });
 
   return (
-    <Dialog open={ask !== null} onClose={close} title={ask?.title} size="sm">
+    <Dialog open={ask !== null} onClose={close} title={ask?.title}>
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
-        <p>{ask?.lede}</p>
+        <p className="-mt-2 text-body-sm">{ask?.lede}</p>
         <Field label={ask?.label ?? ''} error={form.formState.errors.note?.message}>
           <Textarea rows={3} {...form.register('note')} />
         </Field>

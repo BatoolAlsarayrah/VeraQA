@@ -35,7 +35,7 @@ export function Lifecycle({ status }: Props) {
               <span aria-hidden className="mx-1 h-1 flex-1 overflow-hidden rounded-pill bg-line-l">
                 <span
                   className={cn(
-                    'block h-full origin-left bg-primary-fill transition-transform duration-700 ease-standard motion-reduce:transition-none',
+                    'block h-full origin-left bg-line transition-transform duration-700 ease-standard motion-reduce:transition-none',
                     reached ? 'scale-x-100' : 'scale-x-0',
                   )}
                 />
@@ -45,17 +45,17 @@ export function Lifecycle({ status }: Props) {
               <span
                 aria-hidden
                 className={cn(
-                  'size-4 shrink-0 rounded-full border-3 transition-colors duration-300',
+                  'size-4.5 shrink-0 rounded-full border-3 transition-colors duration-300',
                   current
-                    ? cn('bg-surface', rings[status] ?? 'border-primary-fill')
+                    ? cn('bg-surface', rings[status] ?? 'border-line')
                     : done
-                      ? 'border-primary-fill bg-primary-fill'
+                      ? 'border-line bg-line'
                       : 'border-text-3 bg-surface',
                 )}
               />
               <span
                 className={cn(
-                  'absolute top-6 text-body-sm whitespace-nowrap',
+                  'absolute top-6.5 text-body-sm whitespace-nowrap',
                   index === 0
                     ? 'left-0'
                     : index === ORDER.length - 1
