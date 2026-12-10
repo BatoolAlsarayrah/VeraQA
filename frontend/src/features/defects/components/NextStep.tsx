@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 
-import { Button, FormError, Panel } from '@/components/ui';
+import { FormError, Panel } from '@/components/ui';
 import type { Defect } from '@/types';
 
-import { actions, type Move } from '../moves';
+import type { Move } from '../moves';
 import { nextStep } from '../next';
+import { NextActions } from './NextActions';
 
 type Props = {
   defect: Defect;
@@ -12,24 +13,23 @@ type Props = {
   moves: Move[];
   error: string | null;
   onPick: (move: Move) => void;
+  pinned: boolean;
 };
 
-export function NextStep({ defect, fixer, moves, error, onPick }: Props) {
+export function NextStep({ defect, fixer, moves, error, onPick, pinned }: Props) {
   const { heading, text } = nextStep(defect, fixer);
-  const buttons = actions(moves, defect.status);
   const area = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
+  const shown = useRef(defect.status);
 
-  // The button just used is gone once the status changes, so focus stays in this panel: on the
-  // next action, or on the heading when there's nothing left to do.
+  // The button just used is gone once the status changes, so focus moves to the next action (here,
+  // or in the bar pinned on phones), or to this heading when there's nothing left to do.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const panel = area.current;
-    (panel?.querySelector('button') ?? panel?.querySelector('h3'))?.focus();
-  }, [defect.status]);
+    if (shown.current === defect.status) return;
+    shown.current = defect.status;
+    const next = document.querySelector<HTMLElement>('[data-next] button');
+    if (next) next.focus({ preventScroll: pinned });
+    else area.current?.querySelector('h3')?.focus();
+  }, [defect.status, pinned]);
 
   return (
     <Panel title="What happens next">
@@ -40,15 +40,9 @@ export function NextStep({ defect, fixer, moves, error, onPick }: Props) {
           </h3>
           <p className="text-body text-text-2">{text}</p>
         </div>
-        <FormError message={error} />
-        {buttons.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {buttons.map(({ move, text: name, look }) => (
-              <Button key={move.action} variant={look} onClick={() => onPick(move)}>
-                {name}
-              </Button>
-            ))}
-          </div>
+        {!pinned && <FormError message={error} />}
+        {!pinned && moves.length > 0 && (
+          <NextActions moves={moves} status={defect.status} onPick={onPick} />
         )}
       </div>
     </Panel>

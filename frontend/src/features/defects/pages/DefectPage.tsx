@@ -2,18 +2,20 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 
 import { PriorityBadge, StatusBadge } from '@/components/domain';
-import { PageHeader } from '@/components/layout';
+import { PageHeader, usePhoneDetail } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
-import { useCan, useProject, useSession } from '@/hooks';
+import { useCan, useMediaQuery, useProject, useSession } from '@/hooks';
 import { cn, HttpError, paths } from '@/lib';
 import type { DefectSummary } from '@/types';
 
 import { defectQuery } from '../api';
+import { ActionBar } from '../components/ActionBar';
 import { ChangeDeveloper } from '../components/ChangeDeveloper';
 import { DefectDetails } from '../components/DefectDetails';
 import { DeveloperNotes } from '../components/DeveloperNotes';
 import { History } from '../components/History';
 import { Lifecycle } from '../components/Lifecycle';
+import { NextActions } from '../components/NextActions';
 import { NextStep } from '../components/NextStep';
 import { NoteDialog } from '../components/NoteDialog';
 import { TraceLine } from '../components/TraceLine';
@@ -35,6 +37,8 @@ export function DefectPage() {
   const canTrace = useCan('trace');
   const capabilities = useProject()?.capabilities ?? [];
   const { user } = useSession();
+  const wide = useMediaQuery('(min-width: 901px)');
+  usePhoneDetail(!wide);
   const query = useQuery(defectQuery(projectId, defectId));
   const held = useHeld(projectId);
   const navigate = useNavigate();
@@ -119,6 +123,7 @@ export function DefectPage() {
             moves={moves}
             error={move.error}
             onPick={(next) => move.start(defect, next)}
+            pinned={!wide}
           />
           <DefectDetails defect={defect} meId={user.id} change={change} />
           <DeveloperNotes notes={defect.notes} />
@@ -126,6 +131,18 @@ export function DefectPage() {
         </div>
         {canTrace && <TraceLine projectId={projectId} defect={defect} />}
       </div>
+      {!wide && (moves.length > 0 || move.error) && (
+        <ActionBar error={move.error}>
+          {moves.length > 0 && (
+            <NextActions
+              moves={moves}
+              status={defect.status}
+              onPick={(next) => move.start(defect, next)}
+              pinned
+            />
+          )}
+        </ActionBar>
+      )}
       <p role="status" className="sr-only">
         {move.notice}
       </p>
