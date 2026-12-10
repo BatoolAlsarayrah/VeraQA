@@ -235,7 +235,7 @@ export type Db = {
   emailSettings: Record<string, Partial<Record<NotificationKey, boolean>>>;
 };
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 const KEY = 'veraqa-mock-db';
 
 let db: Db | null = null;
