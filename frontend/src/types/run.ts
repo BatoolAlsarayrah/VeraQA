@@ -97,6 +97,20 @@ export function outcome(steps: { result: TestResult }[]) {
   return null;
 }
 
+// Steps run in order: a step can be marked once every step before it passed, and a failed or
+// blocked step ends the test.
+export function nextStep(steps: { n: number; result: TestResult }[]) {
+  const open = steps.find((step) => step.result !== 'passed');
+  return open?.result === 'not-run' ? open.n : null;
+}
+
+export function ordered<T extends { result: TestResult; actual: string | null }>(steps: T[]) {
+  const end = steps.findIndex((step) => step.result !== 'passed');
+  return steps.map((step, index) =>
+    end >= 0 && index > end ? { ...step, result: 'not-run' as const, actual: null } : step,
+  );
+}
+
 export const ResultInput = z
   .object({
     environment: z.string().min(1, 'Choose where you ran it.'),
@@ -129,16 +143,18 @@ export const ResultInput = z
         message: 'Mark the step that is blocked.',
       });
     }
-    if (
-      blockedAt >= 0 &&
-      input.steps.slice(blockedAt + 1).some((step) => step.result !== 'not-run')
-    ) {
+    input.steps.forEach((step, index) => {
+      const before = input.steps.slice(0, index).find((entry) => entry.result !== 'passed');
+      if (!before || step.result === 'not-run') return;
       ctx.addIssue({
         code: 'custom',
-        path: ['steps'],
-        message: 'Steps after a blocked step stay not run.',
+        path: ['steps', index, 'result'],
+        message:
+          before.result === 'not-run'
+            ? `Mark step ${String(before.n)} before step ${String(step.n)}.`
+            : `Step ${String(step.n)} stays not run after step ${String(before.n)} ${before.result === 'failed' ? 'failed' : 'was blocked'}.`,
       });
-    }
+    });
     if (input.blocked?.reason === 'other' && !input.blocked.details) {
       ctx.addIssue({
         code: 'custom',

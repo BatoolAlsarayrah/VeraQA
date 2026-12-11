@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet, useMatches } from 'react-router';
+import { Outlet, useLocation, useMatches } from 'react-router';
 
 import type { Stage } from '@/components/layout';
 import {
@@ -11,7 +11,7 @@ import {
   TopBar,
 } from '@/components/layout';
 import { useCollapsedRail, useProject } from '@/hooks';
-import { forgetJob } from '@/lib';
+import { backFor, forgetJob } from '@/lib';
 import type { Capability, JobKind } from '@/types';
 
 import { deepestHandle, pageKey, resolve } from './handle';
@@ -24,6 +24,7 @@ const resultStage: Record<JobKind, Stage> = {
 };
 
 export function ShellRoute() {
+  const location = useLocation();
   const project = useProject();
   const matches = useMatches();
   const found = deepestHandle(matches);
@@ -34,10 +35,12 @@ export function ShellRoute() {
   const handle = found?.handle;
   const params = found?.params ?? {};
   const crumb = handle ? resolve(handle.crumb ?? handle.title, params, can) : '';
-  const back = handle?.back && {
-    label: resolve(handle.back.label, params, can),
-    to: handle.back.to(params),
-  };
+  const back =
+    handle?.back &&
+    backFor(
+      { label: resolve(handle.back.label, params, can), to: handle.back.to(params) },
+      location,
+    );
   const seen = jobs.filter(
     (job) => job.status === 'done' && handle?.stage === resultStage[job.kind],
   );

@@ -5,7 +5,7 @@ import { PriorityBadge, StatusBadge } from '@/components/domain';
 import { PageHeader, usePhoneDetail } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
 import { useCan, useMediaQuery, useProject, useSession } from '@/hooks';
-import { cn, HttpError, paths } from '@/lib';
+import { cn, HttpError, listPath, paths } from '@/lib';
 import type { DefectSummary } from '@/types';
 
 import { defectQuery } from '../api';
@@ -51,7 +51,7 @@ export function DefectPage() {
     (failed: DefectSummary, failure) => {
       if (workspace || !lost(failure)) return false;
       toast(`${failed.id} is now assigned to someone else, so it’s off your list.`);
-      void navigate(paths.defects(projectId), { replace: true });
+      void navigate(listPath(paths.defects(projectId)), { replace: true });
       return true;
     },
   );

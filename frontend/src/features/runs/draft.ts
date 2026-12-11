@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { onForgetSession } from '@/lib';
-import { BlockedReason, DefectId, type ResultInput, TestResult } from '@/types';
+import { BlockedReason, DefectId, ordered, type ResultInput, TestResult } from '@/types';
 
 // Step results survive a reload or a wrong turn until they're saved, but never pass to whoever
 // signs in next on this browser.
@@ -46,7 +46,11 @@ onForgetSession(() => write({}));
 
 export function readDraft(projectId: string, run: number, testCaseId: string, steps: number) {
   const draft = read()[key(projectId, run, testCaseId)];
-  return draft?.steps.length === steps ? (draft as ResultInput) : null;
+  if (draft?.steps.length !== steps) return null;
+  // A draft saved before steps had to run in order keeps only the steps up to where the test ended.
+  const kept = ordered(draft.steps);
+  const blocked = kept.some((step) => step.result === 'blocked') ? draft.blocked : null;
+  return { ...draft, steps: kept, blocked } as ResultInput;
 }
 
 export function saveDraft(projectId: string, run: number, testCaseId: string, input: ResultInput) {

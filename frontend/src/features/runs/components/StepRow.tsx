@@ -13,7 +13,8 @@ type Props = {
   index: number;
   result: TestResult;
   actual: string | null;
-  blockedAt: number | null;
+  open: boolean;
+  ended: { n: number; result: 'failed' | 'blocked' } | null;
   editing: boolean;
   last: boolean;
   onPick: (result: Exclude<TestResult, 'not-run'>) => void;
@@ -36,10 +37,10 @@ const rails: Record<TestResult, string> = {
 };
 
 export function StepRow(props: Props) {
-  const { step, index, result, actual, blockedAt, editing, last, onPick, onReport, children } =
+  const { step, index, result, actual, open, ended, editing, last, onPick, onReport, children } =
     props;
   const { register, formState } = useFormContext<ResultInput>();
-  const skipped = blockedAt !== null && step.n > blockedAt;
+  const skipped = ended !== null && step.n > ended.n;
   const error = formState.errors.steps?.[index]?.actual?.message;
 
   return (
@@ -73,9 +74,13 @@ export function StepRow(props: Props) {
           </p>
         </div>
         {skipped ? (
-          <p className="text-caption text-text-3">{`Not run, blocked at step ${String(blockedAt)}`}</p>
-        ) : editing ? (
+          <p className="text-caption text-text-3">
+            {`Not run, ${ended.result === 'failed' ? 'failed' : 'blocked'} at step ${String(ended.n)}`}
+          </p>
+        ) : editing && open ? (
           <Verdicts n={step.n} value={result} onPick={onPick} />
+        ) : editing ? (
+          <p className="text-caption text-text-3">Not run yet</p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={result} />

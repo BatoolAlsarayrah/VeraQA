@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
 
-import { getCurrentProject, getPageTitle, sessionQuery, subscribePageTitle } from '@/lib';
+import { getCurrentProject, getPageTitle, sessionQuery, subscribePageTitle, track } from '@/lib';
 import type { Capability } from '@/types';
 
 import { deepestHandle, resolve } from './handle';
 
 export function Root() {
+  track(useLocation());
   const session = useQuery(sessionQuery).data;
   const found = deepestHandle(useMatches());
   const projectId = found?.params.projectId ?? getCurrentProject();

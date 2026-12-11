@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { LinkButton, Select } from '@/components/ui';
 import { useCan } from '@/hooks';
-import { counted, paths } from '@/lib';
+import { counted, keepFilters, paths } from '@/lib';
 import type { Run, RunSummary } from '@/types';
 
 import { useArrived } from '../arrived';
@@ -20,6 +20,7 @@ type Props = {
 export function RunHead({ projectId, run, runs }: Props) {
   const canManage = useCan('manage');
   const navigate = useNavigate();
+  const { search } = useLocation();
   const id = useId();
   const arrived = useArrived();
   // Close run leaves with its button, so focus goes to the title rather than the page.
@@ -54,7 +55,9 @@ export function RunHead({ projectId, run, runs }: Props) {
               <Select
                 id={`${id}-run`}
                 value={String(number)}
-                onChange={(event) => void navigate(paths.run(projectId, event.target.value))}
+                onChange={(event) =>
+                  void navigate(`${paths.run(projectId, event.target.value)}${keepFilters(search)}`)
+                }
                 className="min-w-0 tablet:w-64"
               >
                 {runs.map((entry) => (

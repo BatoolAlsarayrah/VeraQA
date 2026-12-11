@@ -113,14 +113,17 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
   function reported(created: Defect) {
     setReport(null);
     toast(`${created.id} reported. ${created.assignee.name} is notified.`);
-    if (report?.kind !== 'blocked') {
-      if (report) refocus(report.n);
+    if (!report) return;
+    const options = { shouldDirty: true, shouldValidate: form.formState.isSubmitted };
+    // The report is the latest word on what happened, so the step takes its Actual.
+    if (report.kind !== 'blocked') {
+      const index = steps.findIndex((step) => step.n === report.n);
+      if (index >= 0) form.setValue(`steps.${index}.actual`, created.actual, options);
+      refocus(report.n);
       return;
     }
-    form.setValue('blocked.defectId', created.id, {
-      shouldDirty: true,
-      shouldValidate: form.formState.isSubmitted,
-    });
+    form.setValue('blocked.details', created.actual, options);
+    form.setValue('blocked.defectId', created.id, options);
   }
 
   function clear() {

@@ -1058,7 +1058,8 @@ Step results that haven't been saved yet stay in this browser only, so they surv
 ```
 
 - There's a result for every step. A failed step needs `actual` (what happened instead).
-- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one), and `other` needs `details`. The steps after a blocked step are `not-run`.
+- **Steps run in order.** A step can have a result only when every step before it `passed`. A `failed` or `blocked` step ends the test, so every step after it is `not-run`. Run a test only offers the next step, and changing an earlier step clears the steps after it.
+- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one), and `other` needs `details`. The steps after a blocked step are `not-run`, as after a failed one.
 - The test's result is `failed` if any step failed, `blocked` if one is blocked, and `passed` only if every step passed. Any other mix (some steps still `not-run` and none failed or blocked) isn't finished and is refused.
 
 Response `200`: the Run a test view.
@@ -1066,6 +1067,7 @@ Response `200`: the Run a test view.
 Errors:
 
 - `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, `fields["blocked.details"]` when the reason is `other` without details, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
+- `422 validation` with `fields["steps.N.result"]` (`N` counts from 0) for a step out of order: "Mark step 2 before step 3." when an earlier step is `not-run`, or "Step 3 stays not run after step 2 failed." after a failed or blocked step.
 - `409` for a closed run.
 
 ### Defects
@@ -1620,6 +1622,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
 - **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
 

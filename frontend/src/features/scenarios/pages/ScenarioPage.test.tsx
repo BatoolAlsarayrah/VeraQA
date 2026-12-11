@@ -75,6 +75,25 @@ describe('ScenarioPage', () => {
     expect(record('SC-009')?.status).toBe('approved');
   });
 
+  it('follows the filters of the list it came from to the next scenario', async () => {
+    const other = record('SC-008');
+    if (other) other.status = 'pending-review';
+    const router = visit('SC-009?requirement=REQ-014&status=pending-review');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve scenario' }));
+
+    // SC-004 is pending too, but the list only showed REQ-014's scenarios.
+    await waitFor(() =>
+      expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(
+        `/projects/${ECOM}/scenarios/SC-008?requirement=REQ-014&status=pending-review`,
+      ),
+    );
+    expect(await screen.findByText('Now showing SC-008.')).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(router.state.location.search).toBe('?requirement=REQ-014&status=pending-review&edit=');
+  });
+
   it('rejects with a reason, then returns it to review', async () => {
     visit('SC-009');
 
