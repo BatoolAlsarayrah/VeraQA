@@ -8,6 +8,7 @@ export { type Results, ResultsChart, SeverityChart } from './Charts';
 export { DecisionBar } from './DecisionBar';
 export { DiscardChanges } from './DiscardChanges';
 export { type Draft, type DraftGroup, DraftGroups } from './DraftGroups';
+export { EvidenceChip } from './EvidenceChip';
 export { type Gap, GapList } from './GapList';
 export { GenerateProgress, type ProgressItem } from './GenerateProgress';
 export { Icon, type IconName, icons } from './Icon';

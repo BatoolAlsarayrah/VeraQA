@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { Button, EmptyState, Panel, Skeleton, TabPanel, Tabs, useToast } from '@/components/ui';
@@ -26,7 +25,10 @@ export function NotificationsPage() {
   const project = useProject();
   const projectId = project?.projectId ?? '';
   const toast = useToast();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [params, setParams] = useSearchParams();
+  const filter: Filter = params.get('show') === 'unread' ? 'unread' : 'all';
+  const setFilter = (next: Filter) =>
+    setParams(next === 'unread' ? { show: 'unread' } : {}, { replace: true });
   const notifications = useQuery({ ...notificationsQuery(projectId), enabled: Boolean(project) });
   const read = useReadNotification(projectId);
   const readAll = useReadAll(projectId);

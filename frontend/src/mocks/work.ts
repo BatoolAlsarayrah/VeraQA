@@ -94,6 +94,18 @@ export function lastResult(db: Db, projectId: string, testCaseId: string): TestR
   return recorded[0]?.result ?? 'not-run';
 }
 
+export function lastRun(db: Db, projectId: string, testCaseId: string) {
+  const entry = entriesFor(db, projectId, testCaseId)
+    .filter((item) => item.result !== 'not-run' && item.recordedAt)
+    .sort((a, b) => (b.recordedAt ?? '').localeCompare(a.recordedAt ?? ''))[0];
+  if (!entry) return null;
+  const step =
+    entry.blocked?.step ?? entry.steps.find((item) => item.result === entry.result)?.n ?? null;
+  const name =
+    db.runs.find((item) => item.projectId === projectId && item.number === entry.run)?.name ?? '';
+  return { number: entry.run, name, step: entry.result === 'passed' ? null : step };
+}
+
 export function currentRun(db: Db, projectId: string) {
   return pickRun(
     db.runs.filter((run) => run.projectId === projectId),

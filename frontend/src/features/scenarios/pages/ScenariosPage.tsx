@@ -7,13 +7,11 @@ import { Button, EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui
 import { GenerateTestCases } from '@/features/test-cases';
 import { useCan, useReview } from '@/hooks';
 import { counted, paths } from '@/lib';
-import type { ScenarioSummary } from '@/types';
 
 import { approveAll, markApproved, refresh, returnToReview, scenariosQuery } from '../api';
 import { ScenarioList } from '../components/ScenarioList';
+import { type Filters, filtersFrom, matches } from '../filters';
 import { byRequirement } from '../groups';
-
-type Filters = { q: string; status: string; requirement: string };
 
 const STATUSES = [
   { value: 'pending-review', label: 'Pending review' },
@@ -27,26 +25,13 @@ const LEDE = {
   wait: 'AI drafts waiting for a QA lead or the project manager to approve. Sorted by priority within each requirement.',
 };
 
-function matches(item: ScenarioSummary, { q, status, requirement }: Filters) {
-  const text = q.trim().toLowerCase();
-  return (
-    (!status || item.status === status) &&
-    (!requirement || item.requirement.id === requirement) &&
-    (!text || `${item.id} ${item.title}`.toLowerCase().includes(text))
-  );
-}
-
 export function ScenariosPage() {
   const { projectId = '' } = useParams();
   const canDecide = useCan('approve');
   const canEdit = useCan('edit');
   const [params, setParams] = useSearchParams();
   const list = useQuery(scenariosQuery(projectId));
-  const filters: Filters = {
-    q: params.get('q') ?? '',
-    status: params.get('status') ?? '',
-    requirement: params.get('requirement') ?? '',
-  };
+  const filters = filtersFrom(params);
   const filtered = Boolean(filters.q || filters.status || filters.requirement);
 
   const items = list.data?.items ?? [];

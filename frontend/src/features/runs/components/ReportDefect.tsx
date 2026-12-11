@@ -6,6 +6,7 @@ import { membersQuery } from '@/features/members';
 import type { Defect, RunTest } from '@/types';
 
 import { reportInput, reportValues, type Source } from '../report';
+import { useScreenshots } from '../useScreenshots';
 import { ReportFields } from './ReportFields';
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 export function ReportDefect(props: Props) {
   const { projectId, test, source, actual, environment, onClose, onReported } = props;
   const members = useQuery(membersQuery(projectId));
+  const screenshots = useScreenshots(projectId);
   const developers = (members.data ?? [])
     .filter((member) => member.capabilities.includes('fix'))
     .sort(
@@ -31,15 +33,22 @@ export function ReportDefect(props: Props) {
   return (
     <Dialog open onClose={onClose} title="Report defect">
       <p className="-mt-2 text-body-sm text-text-2">
-        {`The links, environment and screenshots come from this ${source.kind} test.`}
+        {`The links, environment and test data come from this ${source.kind} test.`}
       </p>
       {members.isPending ? null : (
         <ReportFields
           test={test}
           source={source}
           developers={developers}
-          defaults={reportValues(test, source, actual, environment, developers[0]?.id ?? '')}
-          onSubmit={(values) => reportDefect(projectId, reportInput(test, source, values))}
+          defaults={reportValues(test, source, actual, developers[0]?.id ?? '')}
+          environment={environment}
+          screenshots={screenshots}
+          onSubmit={async (values) =>
+            reportDefect(
+              projectId,
+              reportInput(test, source, values, environment, await screenshots.ids()),
+            )
+          }
           onReported={onReported}
           onClose={onClose}
         />

@@ -99,6 +99,44 @@ describe('TestCasesPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the filters through approve, Undo, Skip to and picking a row', async () => {
+    for (const id of ['TC-044', 'TC-047']) {
+      const entry = record(id);
+      if (entry) entry.status = 'pending-review';
+    }
+    const filters = 'scenario=SC-011&status=pending-review';
+    const router = visit(`/TC-045?${filters}`);
+    const at = () => `${router.state.location.pathname}${router.state.location.search}`;
+    const kept = (id: string) => {
+      expect(at()).toBe(`/projects/${ECOM}/test-cases/${id}?${filters}`);
+      expect(screen.getByRole('combobox', { name: 'Scenario' })).toHaveValue('SC-011');
+      expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('pending-review');
+    };
+
+    const first = await screen.findByRole('region', { name: 'TC-045' });
+    await userEvent.click(await within(first).findByRole('button', { name: 'Approve test case' }));
+    // TC-047 comes next in the whole list, but only SC-011 is shown.
+    expect(await screen.findByRole('region', { name: 'TC-044' })).toBeInTheDocument();
+    kept('TC-044');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('region', { name: 'TC-045' })).toBeInTheDocument();
+    await waitFor(() => kept('TC-045'));
+
+    await userEvent.click(
+      await within(screen.getByRole('region', { name: 'TC-045' })).findByRole('button', {
+        name: 'Skip to TC-044',
+      }),
+    );
+    expect(await screen.findByRole('region', { name: 'TC-044' })).toBeInTheDocument();
+    kept('TC-044');
+
+    const list = screen.getByRole('navigation', { name: 'Test cases' });
+    await userEvent.click(within(list).getByRole('link', { name: /TC-045/ }));
+    expect(await screen.findByRole('region', { name: 'TC-045' })).toBeInTheDocument();
+    kept('TC-045');
+  });
+
   it('approves the last pending test case, then says all are decided', async () => {
     visit();
 
@@ -177,6 +215,25 @@ describe('TestCasesPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/TC-031$/));
     expect(await screen.findByRole('region', { name: 'TC-031' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Test cases' })).not.toBeInTheDocument();
+  });
+
+  it('goes back to the filtered list on a phone', async () => {
+    screenWidth(false);
+    const router = visit('?scenario=SC-007');
+
+    const list = await screen.findByRole('navigation', { name: 'Test cases' });
+    await userEvent.click(within(list).getByRole('link', { name: /TC-031/ }));
+    expect(await screen.findByRole('region', { name: 'TC-031' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?scenario=SC-007');
+
+    const back = screen
+      .getAllByRole('link', { name: 'Test cases' })
+      // The phone header's back link, not the top bar's breadcrumb.
+      .find((link) => link.parentElement?.tagName === 'HEADER');
+    expect(back).toHaveAttribute('href', `/projects/${ECOM}/test-cases?scenario=SC-007`);
+    if (back) await userEvent.click(back);
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/test-cases$/));
+    expect(router.state.location.search).toBe('?scenario=SC-007');
   });
 
   it('adds an approved test case to an active run it isn’t in yet', async () => {

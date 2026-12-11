@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { useToast } from '@/components/ui/Toast';
-import { counted, errorMessage, pause } from '@/lib';
+import { counted, errorMessage, keepFilters, pause } from '@/lib';
 import type { ReviewStatus } from '@/types';
 
 type Item = { id: string; status: ReviewStatus };
@@ -31,6 +31,12 @@ export function useReview({
   refresh,
 }: Options) {
   const navigate = useNavigate();
+  const { search } = useLocation();
+  // Undo runs from a toast after later renders, so it reads the filters as they are then.
+  const filters = useRef(search);
+  useEffect(() => {
+    filters.current = search;
+  }, [search]);
   const toast = useToast();
   const [recent, setRecent] = useState<string[]>([]);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -47,7 +53,7 @@ export function useReview({
 
   function open(id: string | null) {
     if (id) setFocusId(id);
-    if (path) void navigate(path(id));
+    if (path) void navigate(`${path(id)}${keepFilters(filters.current)}`);
   }
 
   const showing = (id: string) => (path ? `Now showing ${id}.` : `${id} is next.`);

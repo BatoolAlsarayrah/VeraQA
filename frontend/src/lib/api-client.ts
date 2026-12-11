@@ -130,7 +130,9 @@ export async function request<T extends z.ZodType>(
       body,
       credentials: 'include',
       signal: options.signal ?? null,
-      keepalive: options.keepalive ?? false,
+      // Firefox sends keepalive requests past service workers, so MSW would never see them and the
+      // dev server would answer 404. The mock lives in the page, so it doesn't need keepalive.
+      keepalive: (options.keepalive ?? false) && import.meta.env.VITE_API_MODE !== 'mock',
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;

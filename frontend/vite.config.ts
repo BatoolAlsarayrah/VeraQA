@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
       // Page tests render the whole app through the router and mock server; with every worker busy
       // they can pass Vitest's 5s default.
       testTimeout: 10_000,
+      maxWorkers: '50%',
       restoreMocks: true,
       unstubGlobals: true,
     },

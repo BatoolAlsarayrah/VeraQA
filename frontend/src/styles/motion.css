@@ -21,6 +21,7 @@
   --animate-arrive: fade 0.24s var(--ease) both;
   --animate-line-fill: line-fill 0.7s var(--ease) both;
   --animate-bar-fill: bar-fill 0.7s var(--ease) both;
+  --animate-trace: trace 0.6s var(--ease) both;
 
   @keyframes settle {
     from {
@@ -126,6 +127,12 @@
   @keyframes line-fill {
     from {
       transform: scaleY(0);
+    }
+  }
+
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
     }
   }
 

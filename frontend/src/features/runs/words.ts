@@ -7,6 +7,7 @@ import type {
   RunSummary,
   TestResult,
 } from '@/types';
+import { nextStep } from '@/types';
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
@@ -61,7 +62,7 @@ export function sentence({ result, steps, blocked, defect }: Sentence) {
       ? `${where}: ${reasons[blocked.reason].toLowerCase()}.`
       : `${where}. Say why it’s blocked.`;
   }
-  return 'Mark each step to finish this test case.';
+  return `Step ${String(nextStep(steps) ?? 1)} is next.`;
 }
 
 export const tally = ({ passed, failed, blocked, notRun }: ResultCounts) =>

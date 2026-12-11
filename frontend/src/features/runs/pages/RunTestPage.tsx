@@ -6,7 +6,7 @@ import { statuses } from '@/components/domain';
 import { PageHeader, usePhoneDetail } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
 import { useMediaQuery, useSession } from '@/hooks';
-import { HttpError, paths } from '@/lib';
+import { HttpError, listPath, paths } from '@/lib';
 import type { RunTest } from '@/types';
 
 import { runQuery, runTestQuery } from '../api';
@@ -36,7 +36,7 @@ export function RunTestPage() {
     const said = `${testCaseId} ${statuses[result.result].label.toLowerCase()}`;
     if (later) {
       toast(said);
-      await navigate(back.to, savedState);
+      await navigate(listPath(back.to), savedState);
       return;
     }
     const fresh = await queryClient.fetchQuery(runQuery(projectId, number));

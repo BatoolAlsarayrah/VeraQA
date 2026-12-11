@@ -104,7 +104,7 @@ export function TestCasePanel({
   return (
     <section ref={section} tabIndex={-1} aria-label={testCase.id} className={frame}>
       <div
-        key={testCase.id}
+        key={`body-${testCase.id}`}
         className="flex flex-1 animate-settle flex-col gap-5 px-4 py-4 tablet:px-6 tablet:py-5 wide:pl-12"
       >
         <CaseHead testCase={testCase} meId={meId} editing={editing} />
@@ -128,7 +128,7 @@ export function TestCasePanel({
       </div>
       {!editing && (
         <DecisionBar
-          key={testCase.id}
+          key={`decision-${testCase.id}`}
           id={testCase.id}
           noun="test case"
           status={testCase.status}

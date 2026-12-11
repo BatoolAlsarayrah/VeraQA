@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   DefectRef,
   ItemEvent,
-  Origin,
   Person,
   Priority,
   RequirementRef,
@@ -32,7 +31,7 @@ export const TestCaseSummary = z.object({
   type: TestCaseType,
   priority: Priority.nullable(),
   status: ReviewStatus,
-  origin: Origin,
+  origin: z.literal('ai'),
   lastResult: TestResult,
   scenario: ScenarioRef,
   assignee: Person.nullable(),

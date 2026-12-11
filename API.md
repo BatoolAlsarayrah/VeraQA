@@ -8,7 +8,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 
 ## Endpoints at a glance
 
-**Core** endpoints are what the frontend needs for its main flows; build these first. **Later** endpoints are used by the frontend too (it runs on all of them through the mock), but their screens can wait. `{p}` is the `projectId`. The sections under [Endpoints](#endpoints) describe each one in full.
+**Core** endpoints are what the frontend needs for its main flows; build these first. **Later** endpoints can wait. Most are already called through the mock; the ones whose screen isn't built yet say so in their section. `{p}` is the `projectId`. The sections under [Endpoints](#endpoints) describe each one in full.
 
 | Area             | Method and path                                             | Tag   |
 | ---------------- | ----------------------------------------------------------- | ----- |
@@ -40,7 +40,6 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Notifications    | `POST /notifications/{id}/read`                             | Core  |
 | Notifications    | `POST /notifications/read-all`                              | Core  |
 | Requirements     | `GET /projects/{p}/requirements`                            | Core  |
-| Requirements     | `POST /projects/{p}/requirements/{id}/reanalyze`            | Later |
 | Requirements     | `GET /projects/{p}/requirements/{id}`                       | Core  |
 | Requirements     | `POST /projects/{p}/srs`                                    | Core  |
 | Requirements     | `POST /projects/{p}/requirements/typed`                     | Core  |
@@ -82,10 +81,9 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Runs             | `PUT /projects/{p}/runs/{run}/tests/{tc}/result`            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}`                            | Core  |
 | Runs             | `PATCH /projects/{p}/runs/{run}/entries/{tc}`               | Core  |
-| Runs             | `POST /projects/{p}/runs/{run}/tests/{tc}/evidence`         | Later |
-| Runs             | `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}`  | Later |
 | Defects          | `GET /projects/{p}/defects`                                 | Core  |
 | Defects          | `GET /projects/{p}/defects/{id}`                            | Core  |
+| Defects          | `POST /projects/{p}/attachments`                            | Later |
 | Defects          | `POST /projects/{p}/defects`                                | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/start-fixing`              | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/mark-fixed`                | Core  |
@@ -93,12 +91,12 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Defects          | `POST /projects/{p}/defects/{id}/start-retest`              | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/retest`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/reopen`                    | Core  |
-| Defects          | `POST /projects/{p}/defects/{id}/assign`                    | Later |
+| Defects          | `POST /projects/{p}/defects/{id}/assign`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/draft`                          | Later |
 | Dashboard        | `GET /projects/{p}/dashboard`                               | Core  |
 | My work          | `GET /projects/{p}/my-work`                                 | Core  |
 | My work          | `POST /projects/{p}/assignments`                            | Later |
-| Traceability     | `GET /projects/{p}/traceability`                            | Later |
+| Traceability     | `GET /projects/{p}/traceability`                            | Core  |
 | Reports          | `GET /projects/{p}/reports`                                 | Later |
 | Reports          | `GET /projects/{p}/reports/export.csv`                      | Later |
 | Activity         | `GET /projects/{p}/activity`                                | Later |
@@ -342,7 +340,11 @@ Response `200`: `{ "items": [Invitation] }`, the invitations sent to the person'
 ```json
 {
   "id": "inv-mobile-banking",
-  "project": { "id": "mobile-banking-app", "name": "Mobile banking app", "description": "…" },
+  "project": {
+    "id": "mobile-banking-app",
+    "name": "Mobile banking app",
+    "description": "…"
+  },
   "role": "qa-engineer",
   "invitedBy": { "id": "lina-saeed", "name": "Lina Saeed" },
   "at": "2026-11-25T08:00:00.000Z"
@@ -368,9 +370,18 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
   "name": "E-Commerce Portal v2",
   "description": "…",
   "targetDate": "2026-12-20",
-  "prefixes": { "requirement": "REQ", "scenario": "SC", "testCase": "TC", "defect": "BUG" },
+  "prefixes": {
+    "requirement": "REQ",
+    "scenario": "SC",
+    "testCase": "TC",
+    "defect": "BUG"
+  },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
-  "rules": { "bulkApproval": true, "rejectReason": true, "engineersReportDefects": true },
+  "rules": {
+    "bulkApproval": true,
+    "rejectReason": true,
+    "engineersReportDefects": true
+  },
   "ai": {
     "flagVague": true,
     "flagMissing": true,
@@ -388,13 +399,13 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
 
 #### `PATCH /projects/{p}/settings` · Later
 
-`manage`. Project settings, Save changes.
+`manage`. Project settings, Save changes. The screen isn't built yet, so nothing calls this endpoint for now.
 
 Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings.
 
 #### `POST /projects/{p}/transfer` · Later
 
-`owner`. Project settings, Danger zone, Change project manager.
+`owner`. Project settings, Danger zone, Change project manager. The screen isn't built yet, so nothing calls this endpoint for now.
 
 Request: `{ "memberId": "batool-mahmoud" }`. Response `204`. The chosen member becomes project manager, and the person who made the change stays on as a QA lead.
 
@@ -402,7 +413,7 @@ Errors: `422 validation` with `fields.memberId` when the member isn't in the pro
 
 #### `DELETE /projects/{p}` · Later
 
-`owner`. Project settings, Danger zone, Delete project.
+`owner`. Project settings, Danger zone, Delete project. The screen isn't built yet, so nothing calls this endpoint for now.
 
 Request: `{ "confirmName": "E-Commerce Portal v2" }`. Response `204`. Every requirement, test, result, defect and notification in the project is removed for everyone.
 
@@ -432,7 +443,7 @@ Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, r
 
 #### `POST /projects/{p}/invitations` · Core
 
-`manage`. Members, Invite people.
+`manage`. Projects, the Invite people dialog that opens after creating a team project.
 
 Request: `{ "emails": ["name@company.com"], "role": "qa-engineer" }`. `role` is `qa-lead`, `qa-engineer` or `developer`; nobody is invited as project manager. Response `204`.
 
@@ -440,7 +451,7 @@ Errors: `422 validation` with `fields.emails` when an address is invalid or alre
 
 #### `PATCH /projects/{p}/members/{memberId}` · Later
 
-`manage`. Members, the role picker on each row.
+`manage`. Members, the role picker on each row. The screen isn't built yet, so nothing calls this endpoint for now.
 
 Request: `{ "role": "qa-lead" }`. Response `204`.
 
@@ -541,13 +552,17 @@ Response `200`: the summary fields plus:
   "decidedBy": null,
   "decidedAt": null,
   "scenarios": [
-    { "id": "SC-007", "title": "Lock on the 5th failed login in a row", "status": "approved" }
+    {
+      "id": "SC-007",
+      "title": "Lock on the 5th failed login in a row",
+      "status": "approved"
+    }
   ],
   "history": [{ "at": "…", "actor": { "type": "ai" }, "action": "drafted", "note": null }]
 }
 ```
 
-- `type` is `functional` or `non-functional`. `origin` is `ai` (split out by the analysis) or `person` (typed in). `confidence` is the AI's confidence from 0 to 1, or `null` for a person's.
+- `type` is `functional` or `non-functional`. `origin` is `ai` (split out of an SRS by the analysis) or `person` (typed in on Write them in). Typed lines come back as `person` with `confidence: null`, even though the analysis splits and checks them, and they can still have findings. `confidence` is the AI's confidence from 0 to 1, or `null` for a person's.
 - `source.file` is `null` for requirements typed in by hand.
 - `original` is the text as it was first written (in the SRS, or typed in), once `text` differs from it after an accepted rewrite or an edit. It's `null` while the text is unchanged.
 - `addedBy` is the person who uploaded the SRS or typed the requirement in, and `addedAt` is when the requirement was added. `addedBy` is `null` if that person's account no longer exists.
@@ -572,7 +587,7 @@ Errors:
 
 `upload`. Add requirements, Write them in.
 
-Request: `{ "text": "…" }`, one requirement per line. Numbering and bullets are ignored. Response `202`: `{ "jobId": "…" }` for an analysis job, which splits and checks the lines like an uploaded SRS.
+Request: `{ "text": "…" }`, one requirement per line. Numbering and bullets are ignored. Response `202`: `{ "jobId": "…" }` for an analysis job, which splits and checks the lines like an uploaded SRS. The requirements it adds have `origin: "person"` and `confidence: null`, and may have findings.
 
 Errors: `422 validation` with `fields.text` when it's empty, and `409 conflict` as above.
 
@@ -648,7 +663,7 @@ Query, all optional: `status`, `requirement` (a requirement ID) and `search` (ID
 }
 ```
 
-`type` is `positive` or `negative`. `lastResult` is the most recently recorded result in any run (`not-run`, `passed`, `failed` or `blocked`), separate from the review status.
+`type` is `positive` or `negative`. `lastResult` is the most recently recorded result in any run (`not-run`, `passed`, `failed` or `blocked`), separate from the review status. `origin` is always `ai`: scenarios only come from scenario generation, and nobody creates one by hand. Any other value is refused as a contract error.
 
 #### `GET /projects/{p}/scenarios/{id}` · Core
 
@@ -741,7 +756,11 @@ While it runs, the job also has `items`, one per requirement it reads, for the p
         "title": "Lock the account for 15 minutes after 5 failed logins"
       },
       "scenarios": [
-        { "id": "SC-007", "title": "Lock on the 5th failed login in a row", "type": "negative" }
+        {
+          "id": "SC-007",
+          "title": "Lock on the 5th failed login in a row",
+          "type": "negative"
+        }
       ]
     }
   ]
@@ -771,12 +790,15 @@ Query, all optional: `status`, `result` (the last result), `scenario` (a scenari
   "status": "approved",
   "origin": "ai",
   "lastResult": "failed",
-  "scenario": { "id": "SC-007", "title": "Lock on the 5th failed login in a row" },
+  "scenario": {
+    "id": "SC-007",
+    "title": "Lock on the 5th failed login in a row"
+  },
   "assignee": { "id": "batool-mahmoud", "name": "Batool Mahmoud" }
 }
 ```
 
-`type` is `normal`, `wrong-input` or `limit`. `assignee` is who runs it in the current active run, if anyone.
+`type` is `normal`, `wrong-input` or `limit`. `assignee` is who runs it in the current active run, if anyone. `origin` is always `ai`, as for scenarios: test cases only come from test-case generation.
 
 #### `GET /projects/{p}/test-cases/{id}` · Core
 
@@ -864,13 +886,19 @@ Its `items` are the scenarios it reads, with the same `progress` and `drafted` f
   "covered": 6,
   "needsTestData": [
     {
-      "scenario": { "id": "SC-002", "title": "Refuse an email that is already registered" },
+      "scenario": {
+        "id": "SC-002",
+        "title": "Refuse an email that is already registered"
+      },
       "reason": "The AI needs an account that's already registered to test against. Add it as test data, then generate again."
     }
   ],
   "groups": [
     {
-      "scenario": { "id": "SC-007", "title": "Lock on the 5th failed login in a row" },
+      "scenario": {
+        "id": "SC-007",
+        "title": "Lock on the 5th failed login in a row"
+      },
       "testCases": [
         {
           "id": "TC-031",
@@ -949,6 +977,8 @@ Errors: `422 validation` with `fields["entries.0.testCaseId"]` for a test case t
 
 `readyToRunAgain` turns `true` when the defect that blocked the test is closed. The test then shows under "Ready to run again" in My work, until it's run again.
 
+Errors: `404` for a run that doesn't exist; the page shows Not found.
+
 #### `POST /projects/{p}/runs/{run}/entries` · Core
 
 `test`. Test cases, Add to test run, and "Add N to a run" once every test case is decided. Request: `{ "testCaseIds": ["TC-031"], "assigneeId": null }`; `assigneeId` is optional. The test cases join the run as not run. Response `200`: the full run.
@@ -969,20 +999,31 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 
 ```json
 {
-  "run": { "number": 12, "name": "Sprint 4 regression", "environment": "Staging, Chrome 130" },
-  "testCase": { "id": "TC-031", "title": "…", "precondition": "…", "testData": [], "steps": [] },
+  "run": {
+    "number": 12,
+    "name": "Sprint 4 regression",
+    "environment": "Staging, Chrome 130"
+  },
+  "testCase": {
+    "id": "TC-031",
+    "title": "…",
+    "precondition": "…",
+    "testData": [],
+    "steps": []
+  },
   "scenario": { "id": "SC-007", "title": "…" },
   "requirement": { "id": "REQ-014", "title": "…" },
   "assignee": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
   "result": "failed",
   "environment": "Staging, Chrome 130",
   "steps": [
-    { "n": 3, "result": "failed", "actual": "The account stayed active after the 5th attempt." }
+    {
+      "n": 3,
+      "result": "failed",
+      "actual": "The account stayed active after the 5th attempt."
+    }
   ],
   "blocked": null,
-  "evidence": [
-    { "id": "…", "name": "TC-031-step-3.png", "size": 253952, "type": "image/png", "url": "…" }
-  ],
   "defect": { "id": "BUG-007", "title": "…", "status": "fixed" },
   "environments": ["Staging, Chrome 130", "Staging, Firefox 132"],
   "recordedBy": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
@@ -990,11 +1031,15 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
 }
 ```
 
-`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from. Each `evidence` item's `url` is where the image can be loaded for its thumbnail, or `null` when it can't be shown; Run a test then shows the file type instead.
+`steps` holds the recorded result of each step (empty until the test is run). `defect` is the defect reported from this test in this run, if any. `environments` lists the project's environments to choose from.
+
+Errors: `404` for a run that doesn't exist, or a test case that isn't in the run; the page shows Not found.
 
 #### `PUT /projects/{p}/runs/{run}/tests/{tc}/result` · Core
 
 `test`. Run a test, Save result and Run again later.
+
+Step results that haven't been saved yet stay in this browser only, so they survive a reload but aren't on the server, and another device doesn't see them. They're cleared when the result is saved or the person signs out.
 
 ```json
 {
@@ -1004,12 +1049,17 @@ Errors: `409` for a closed run, and `422 validation` with `fields["testCaseIds.0
     { "n": 2, "result": "blocked", "actual": null },
     { "n": 3, "result": "not-run", "actual": null }
   ],
-  "blocked": { "reason": "blocked-by-defect", "details": "…", "defectId": "BUG-003" }
+  "blocked": {
+    "reason": "blocked-by-defect",
+    "details": "…",
+    "defectId": "BUG-003"
+  }
 }
 ```
 
 - There's a result for every step. A failed step needs `actual` (what happened instead).
-- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one), and `other` needs `details`. The steps after a blocked step are `not-run`.
+- **Steps run in order.** A step can have a result only when every step before it `passed`. A `failed` or `blocked` step ends the test, so every step after it is `not-run`. Run a test only offers the next step, and changing an earlier step clears the steps after it.
+- **Blocked means the test couldn't be run, not that it failed.** A blocked step needs `blocked` with a `reason`: `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`. `blocked-by-defect` also needs `defectId` (report a new defect first if there isn't one), and `other` needs `details`. The steps after a blocked step are `not-run`, as after a failed one.
 - The test's result is `failed` if any step failed, `blocked` if one is blocked, and `passed` only if every step passed. Any other mix (some steps still `not-run` and none failed or blocked) isn't finished and is refused.
 
 Response `200`: the Run a test view.
@@ -1017,15 +1067,8 @@ Response `200`: the Run a test view.
 Errors:
 
 - `422 validation`, with `fields.steps` when a step is missing or the test isn't finished, `fields.blocked` when the reason is missing, `fields["blocked.details"]` when the reason is `other` without details, and `fields["blocked.defectId"]` for a defect that doesn't exist or is already closed.
+- `422 validation` with `fields["steps.N.result"]` (`N` counts from 0) for a step out of order: "Mark step 2 before step 3." when an earlier step is `not-run`, or "Step 3 stays not run after step 2 failed." after a failed or blocked step.
 - `409` for a closed run.
-
-#### `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` · Later
-
-`test`. Run a test, Evidence. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment (`{ "id", "name", "size", "type", "url" }`). Errors: `422 validation` with `fields.file`, and `409` for a closed run.
-
-#### `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` · Later
-
-`test`. Run a test, Evidence, Remove. The app sends it once the "removed" toast closes without Undo (about 6 seconds), or at once when the tab is hidden or closed (the toast then closes too), with `keepalive`. Response `204`. The screenshot is removed from this test in this run; copies already on a reported defect stay. Errors: `404` when the screenshot isn't on this test, and `409` for a closed run.
 
 ### Defects
 
@@ -1057,7 +1100,10 @@ Query, all optional: `status`, `severity`, `assignee` (a person ID or `me`) and 
   "status": "fixed",
   "assignee": { "id": "qays-kaled", "name": "Qays Kaled" },
   "reporter": { "id": "batool-mahmoud", "name": "Batool Mahmoud" },
-  "testCase": { "id": "TC-031", "title": "Lock the account after 5 consecutive failed logins" },
+  "testCase": {
+    "id": "TC-031",
+    "title": "Lock the account after 5 consecutive failed logins"
+  },
   "reportedAt": "…",
   "updatedAt": "…"
 }
@@ -1077,7 +1123,19 @@ Response `200`: the summary plus:
   "expected": "The account locks for 15 minutes.",
   "actual": "The account stays active. It locks only after the 6th attempt.",
   "environment": "Staging, Chrome 130",
-  "evidence": [],
+  "testData": [
+    { "label": "Email", "value": "test.user@shop.com" },
+    { "label": "Wrong password", "value": "Wrong#123" }
+  ],
+  "evidence": [
+    {
+      "id": "…",
+      "name": "TC-031-step-3.png",
+      "size": 253952,
+      "type": "image/png",
+      "url": "…"
+    }
+  ],
   "source": {
     "run": { "number": 12, "name": "Sprint 4 regression" },
     "testCase": { "id": "TC-031", "title": "…" },
@@ -1096,7 +1154,13 @@ Response `200`: the summary plus:
     }
   ],
   "retests": [
-    { "n": 1, "outcome": "failed", "by": { "id": "…", "name": "…" }, "note": "…", "at": "…" }
+    {
+      "n": 1,
+      "outcome": "failed",
+      "by": { "id": "…", "name": "…" },
+      "note": "…",
+      "at": "…"
+    }
   ],
   "history": [
     {
@@ -1111,12 +1175,22 @@ Response `200`: the summary plus:
 }
 ```
 
+- `testData` is the test data of the test it was reported from, as it was then (empty when there was none). Developers see it too, to reproduce the defect.
+- `evidence` holds the screenshots attached when it was reported. Each `url` is where the image can be loaded for its thumbnail, or `null` when it can't be shown; the page then shows the file type instead.
 - `source` is where the defect was found (`null` if it was reported outside a run). Developers see it too.
 - `trace` is the chain back to the requirement. It's `null` without the `trace` capability, so developers never get it.
 - `waitingOn` names who the next step waits on: the assignee while it's Open, In progress or Reopened; the reporter while it's Fixed or Invalid; whoever started the retest while it's in Retest; nobody once it's Closed.
 - `history[].action` is `reported`, `assigned`, `started-fixing`, `marked-fixed`, `marked-invalid`, `started-retest`, `retest-passed`, `retest-failed` or `reopened`.
 
 Errors: `404` for a defect that doesn't exist, or that a developer isn't assigned to.
+
+#### `POST /projects/{p}/attachments` · Later
+
+`test`. Report defect, Attach a screenshot. Each file is uploaded as soon as it's attached, before the report is sent. Request: `multipart/form-data` with one `file`, a PNG or JPG image up to 10 MB. Response `201`: the attachment, `{ "id", "name", "size", "type", "url" }`, where `url` is for the thumbnail (or `null`).
+
+Removing a screenshot in the dialog only leaves its id out of the report; nothing is sent. Uploads that no defect links to can be deleted by the server after a day.
+
+Errors: `422 validation` with `fields.file`. Until the backend has it, attaching shows the error under the button and the report can still be sent without screenshots.
 
 #### `POST /projects/{p}/defects` · Core
 
@@ -1131,13 +1205,23 @@ Errors: `404` for a defect that doesn't exist, or that a developer isn't assigne
   "expected": "…",
   "actual": "…",
   "environment": "Staging, Chrome 130",
+  "testData": [{ "label": "Email", "value": "test.user@shop.com" }],
+  "attachmentIds": ["…"],
   "source": { "run": 12, "testCaseId": "TC-031", "step": 3 }
 }
 ```
 
-`source` may be `null`. Response `201`: the full defect, Open, with the next `BUG-` number and the evidence from the test it came from. The developer is notified.
+- `environment` is the one chosen on Run a test, and `testData` is a copy of the test's test data. The dialog shows both read-only. The defect keeps them as sent, so a later edit to the test case doesn't change them.
+- `attachmentIds` are screenshots uploaded from this dialog with `POST /projects/{p}/attachments`, by the same person. It may be empty.
+- `source` may be `null`.
 
-Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, or `fields.source` for a test that isn't in that run. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
+Response `201`: the full defect, Open, with the next `BUG-` number and the screenshots as its `evidence`. The developer is notified.
+
+Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
+
+#### `POST /projects/{p}/defects/draft` · Later
+
+Planned by the backend team. Its request and response aren't defined yet, and no screen calls it. Until they are, the mock answers `501` with `{ "error": { "code": "not_implemented", "message": "…" } }`. See [Open questions](#open-questions-for-the-backend).
 
 #### Lifecycle actions · Core
 
@@ -1152,17 +1236,19 @@ Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defe
 
 Each answers `200` with the full defect and notifies the person the defect now waits on. When a retest passes, every test the defect blocked becomes ready to run again, and its tester is notified ("BUG-003 is closed. TC-040 can be run again.").
 
+Used by the Defects board (drag and Move to…) and by What happens next on the defect's page. The app shows the new status at once and sends the action once its toast closes without Undo (about 6 seconds), or at once when the tab is hidden or closed, with `keepalive`. Actions on one defect are sent in the order they were made, so the server never needs to undo anything.
+
 Errors:
 
 - `403` when the role lacks the capability, or for a `fix` action by someone who isn't the assignee ("BUG-012 is assigned to Lina Saeed, so only Lina Saeed can do that.").
 - `409` when the defect's status doesn't allow the action ("BUG-007 is Fixed, so it can't be marked as invalid now.").
 - `422 validation` for a missing note or reason.
 
-#### `POST /projects/{p}/defects/{id}/assign` · Later
+#### `POST /projects/{p}/defects/{id}/assign` · Core
 
-`manage`. Defect detail, Assign. Request: `{ "assigneeId": "qays-kaled" }`. Response `200`: the full defect; the new developer is notified.
+`manage`. Defect detail, Change next to Assigned developer, offered only while the defect is Open, In progress or Reopened. Like the lifecycle actions, it's sent once its toast closes without Undo. Request: `{ "assigneeId": "qays-kaled" }`. Response `200`: the full defect; the new developer is notified.
 
-Errors: `422` for someone who can't fix defects, and `409` for a defect that's Fixed, in Retest, Closed or Invalid.
+Errors: `403` without `manage`, `422 validation` with `fields.assigneeId` when the new assignee can't fix defects, and `409` for a defect that's Fixed, in Retest, Closed or Invalid.
 
 ### Dashboard
 
@@ -1178,15 +1264,30 @@ Errors: `422` for someone who can't fix defects, and `409` for a defect that's F
     "requirements": { "total": 26, "approved": 21, "pending": 5 },
     "scenarios": { "total": 13, "approved": 11, "pending": 2 },
     "testCases": { "total": 35, "approved": 34, "pending": 1 },
-    "run": { "number": 12, "name": "Sprint 4 regression", "total": 34, "ran": 22 },
+    "run": {
+      "number": 12,
+      "name": "Sprint 4 regression",
+      "total": 34,
+      "ran": 22
+    },
     "defects": { "open": 7, "critical": 1 }
   },
   "attention": [
-    { "kind": "review-requirements", "count": 5, "item": null, "run": null, "defect": null },
+    {
+      "kind": "review-requirements",
+      "count": 5,
+      "item": null,
+      "run": null,
+      "defect": null
+    },
     {
       "kind": "blocked-test",
       "count": null,
-      "item": { "type": "test-case", "id": "TC-040", "title": "Pay with a valid Visa card" },
+      "item": {
+        "type": "test-case",
+        "id": "TC-040",
+        "title": "Pay with a valid Visa card"
+      },
       "run": { "number": 12, "name": "Sprint 4 regression" },
       "defect": { "id": "BUG-003", "title": "…", "status": "reopened" }
     }
@@ -1207,6 +1308,17 @@ Errors: `422` for someone who can't fix defects, and `409` for a defect that's F
   - `run-tests`: the person's own tests not yet run
   - `failed-test` and `blocked-test`: each failed or blocked test in the current run, with the defect reported from it or blocking it
   - `retest`: each Fixed defect waiting for a retest, with its test case
+
+  Each entry has `count`, `item`, `run` and `defect`. Which ones are set depends on `kind`; the rest are `null`:
+
+  | `kind`                                                           | `count`                        | `item`                                                                         | `run`           | `defect`                                                                                               |
+  | ---------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------ |
+  | `review-requirements`, `approve-scenarios`, `approve-test-cases` | how many are in Pending review | `null`                                                                         | `null`          | `null`                                                                                                 |
+  | `run-tests`                                                      | the person's tests not yet run | `null`                                                                         | `null`          | `null`                                                                                                 |
+  | `failed-test`                                                    | `null`                         | the test case                                                                  | the current run | the defect reported from it, or `null` if none was reported yet                                        |
+  | `blocked-test`                                                   | `null`                         | the test case                                                                  | the current run | the defect blocking it, or `null` when something else blocks it (environment down, missing test data…) |
+  | `retest`                                                         | `null`                         | the test case to run again, or `null` if the defect was reported outside a run | `null`          | the Fixed defect                                                                                       |
+
 - **The counts:** `defects` counts open defects by severity. `activity` has the four latest [activity entries](#activity-log).
 
 ### My work
@@ -1269,9 +1381,9 @@ Errors: `422 validation` when an item doesn't exist, an item in Pending review g
 
 ### Traceability
 
-#### `GET /projects/{p}/traceability` · Later
+#### `GET /projects/{p}/traceability` · Core
 
-`trace`. Traceability. Developers never get it.
+`trace`. Traceability: the map, the requirement summary and Coverage gaps. Developers never get it.
 
 Response `200`:
 
@@ -1293,6 +1405,11 @@ Response `200`:
               "title": "…",
               "status": "approved",
               "lastResult": "failed",
+              "lastRun": {
+                "number": 12,
+                "name": "Sprint 4 regression",
+                "step": 3
+              },
               "defects": [{ "id": "BUG-007", "title": "…", "status": "fixed" }]
             }
           ]
@@ -1319,6 +1436,7 @@ Response `200`:
 ```
 
 - `requirements` holds approved requirements only; pending ones can't be traced until they're approved.
+- `lastRun` is the run that recorded `lastResult`, with `step`, the step that failed or was blocked (`null` when it passed or the step isn't known). It's `null` while the test case has never been run. The map uses it for the Test runs column ("Run 12", "Failed at step 3").
 - **`gaps`:**
   - `failedOrBlocked`: approved test cases whose last result is Failed or Blocked
   - `scenariosWithoutTests`: approved scenarios with no test cases
@@ -1329,7 +1447,7 @@ Response `200`:
 
 #### `GET /projects/{p}/reports` · Later
 
-`manage`. Reports. Query: `period` is `sprint` (the default: active runs), `30d` (runs started in the last 30 days) or `all`; it only changes `runs`.
+`manage`. Reports. Query: `period` is `sprint` (the default: active runs), `30d` (runs started in the last 30 days) or `all`; it only changes `runs`. The screen isn't built yet, so nothing calls this endpoint for now.
 
 ```json
 {
@@ -1372,7 +1490,7 @@ Response `200`:
 
 #### `GET /projects/{p}/reports/export.csv` · Later
 
-`manage`. Reports, Download CSV. Response `200` with `Content-Type: text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, holding the coverage table:
+`manage`. Reports, Download CSV. Response `200` with `Content-Type: text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, holding the coverage table: The screen isn't built yet, so nothing calls this endpoint for now.
 
 ```
 Requirement,Title,Scenarios,Test cases,Passed,Open defects
@@ -1383,7 +1501,7 @@ REQ-014,Lock the account for 15 minutes after 5 failed logins,2,5,4,1
 
 #### `GET /projects/{p}/activity` · Later
 
-`manage`. Activity log, and the dashboard's recent activity. Query, all optional: `person` (a person ID, or `ai`) and `type`. Response `200`: `{ "items": [ActivityEntry] }`, newest first.
+`manage`. Activity log. The dashboard doesn't call it: `GET /projects/{p}/dashboard` carries its own four latest entries in `activity`, for every member with `workspace`. Query, all optional: `person` (a person ID, or `ai`) and `type`. Response `200`: `{ "items": [ActivityEntry] }`, newest first. The screen isn't built yet, so nothing calls this endpoint for now.
 
 ```json
 {
@@ -1414,14 +1532,15 @@ REQ-014,Lock the account for 15 minutes after 5 failed logins,2,5,4,1
 
 #### `GET /projects/{p}/search` · Later
 
-Any member. Search, and the search field in the top bar.
+Any member. Search, and the search field in the top bar. Developers (`fix` without `workspace`) only get the defects assigned to them, and never requirements, scenarios or test cases.
 
 Query, all optional:
 
 - `q`: matches the ID or title, and a requirement's text.
 - `type`: `requirement`, `scenario`, `test-case` or `defect`.
 - `priority`: severity for defects.
-- `status` and `assignee`: a person ID or `me`.
+- `status`: for requirements and scenarios, the review status (`pending-review`, `approved` or `rejected`); for test cases, the review status while it isn't approved, then the last result (`not-run`, `passed`, `failed` or `blocked`); for defects, the defect status.
+- `assignee`: a person ID or `me`.
 
 Response `200`: `{ "items": [SearchResult] }`.
 
@@ -1452,10 +1571,22 @@ AI work (SRS analysis, scenario generation and test-case generation) runs as a b
   "status": "running",
   "step": 1,
   "steps": [
-    { "label": "Reading 2 files", "detail": "22 pages, 4,870 words", "status": "done" },
-    { "label": "Splitting them into requirements", "detail": null, "status": "running" },
+    {
+      "label": "Reading 2 files",
+      "detail": "22 pages, 4,870 words",
+      "status": "done"
+    },
+    {
+      "label": "Splitting them into requirements",
+      "detail": null,
+      "status": "running"
+    },
     { "label": "Checking each one", "detail": null, "status": "waiting" },
-    { "label": "Drafting suggested rewrites", "detail": null, "status": "waiting" }
+    {
+      "label": "Drafting suggested rewrites",
+      "detail": null,
+      "status": "waiting"
+    }
   ],
   "progress": 0.35,
   "startedAt": "…",
@@ -1491,6 +1622,13 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
+- **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
+- **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
+
+- **2026-12-10 · Evidence moved into the defect report:** screenshots now belong only to a defect. `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` are gone, and so is `evidence` on a run's test. Report defect uploads each screenshot to the new `POST /projects/{p}/attachments` (Later) and sends the ids as `attachmentIds` with `POST /projects/{p}/defects`, which also gains `testData` (label/value rows copied from the test). A defect carries `testData`, shown in Details next to Environment, developers included.
+- **2026-12-09 · Traceability:** `GET /projects/{p}/traceability` moved to Core, and each test case carries `lastRun` (`{ "number", "name", "step" }` or `null`) for the Test runs column of the map.
+- **2026-12-09 · Defect detail:** `POST /projects/{p}/defects/{id}/assign` moved to Core for Change next to Assigned developer. Lifecycle actions and `assign` are held until their Undo toast closes, then sent in order with `keepalive`; the contract itself is unchanged.
 - **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.
 - **2026-12-07 · Run a test:** a blocked result with the reason `other` now needs `details` (`fields["blocked.details"]`), as the Details field says on Run a test.
 - **2026-12-07 · New test run:** `GET /projects/{p}/settings` moved to Core, so New test run can offer the project's `environments`. Saving settings stays Later.
@@ -1518,3 +1656,4 @@ Additions to the contract after the first full version, newest first.
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
 3. **Paging.** Lists come back whole for now, wrapped as `{ "items": [...] }`. If a project grows too large, the plan is to add `cursor` and `limit` query params and a `nextCursor` next to `items`, which doesn't break the current shape.
 4. **Report PDFs.** Reports offers Download CSV from the API. Download PDF currently uses the browser's print dialog on the Reports page. If the backend would rather render the PDF, a `GET /projects/{p}/reports/export.pdf` with the same `period` query would slot in next to the CSV export.
+5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.

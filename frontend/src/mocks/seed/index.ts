@@ -23,7 +23,7 @@ export function seed(now: number): Omit<Db, 'version'> {
     testCases: testCases(t),
   };
   const { runs: runRecords, entries } = runs(t, records.testCases);
-  const defectRecords = defects(t);
+  const defectRecords = defects(t, records.testCases);
 
   const titles = (projectId: string, type: ItemType, id: string) => {
     const lists: Record<ItemType, { projectId: string; id: string; title: string }[]> = {
@@ -57,6 +57,7 @@ export function seed(now: number): Omit<Db, 'version'> {
     defects: defectRecords,
     notifications: notifications(t),
     activity: activity(t, titles),
+    uploads: [],
     jobs: jobs(t, records),
     emailSettings: {},
   });

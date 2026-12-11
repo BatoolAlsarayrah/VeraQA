@@ -110,6 +110,7 @@ describe('route guard', () => {
     ],
     ['a developer opening Requirements', `${developer}/requirements`, `${developer}/defects`],
     ['a developer opening the dashboard', `${developer}/dashboard`, `${developer}/defects`],
+    ['a developer opening Traceability', `${developer}/traceability`, `${developer}/defects`],
     ['a developer opening a project', developer, `${developer}/defects`],
     ['anyone opening a project they are not in', '/projects/someone-else', '/projects'],
   ])('silently redirects %s', async (_, path, home) => {

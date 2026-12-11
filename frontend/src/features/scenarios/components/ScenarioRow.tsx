@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { Icon, PriorityBadge, RowMarker, StatusBadge } from '@/components/domain';
 import { LinkButton } from '@/components/ui';
-import { cn, counted, paths } from '@/lib';
+import { cn, counted, keepFilters, paths } from '@/lib';
 import type { Scenario, ScenarioSummary } from '@/types';
 
 import { CaseLines } from './CaseLines';
@@ -35,6 +35,7 @@ export function ScenarioRow({
   const casesId = useId();
   const [open, setOpen] = useState(false);
   const { id, title, type, priority, status, testCases } = scenario;
+  const { search } = useLocation();
   const pending = status === 'pending-review';
 
   return (
@@ -42,7 +43,7 @@ export function ScenarioRow({
       <RowMarker state={markers[status]} className={cn(recent && 'animate-mark-pop')} />
       <span className="text-id text-text-2">{id}</span>
       <Link
-        to={paths.scenario(projectId, id)}
+        to={`${paths.scenario(projectId, id)}${keepFilters(search)}`}
         className="min-w-[min(100%,12rem)] flex-1 text-body text-text no-underline hover:underline"
       >
         {title}
@@ -73,15 +74,11 @@ export function ScenarioRow({
       </div>
       {(pending || status === 'rejected') && (
         <div className="flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 pl-6 @min-[60rem]:pl-0">
-          <StatusBadge
-            status={status}
-            ai={scenario.origin === 'ai'}
-            className="max-tablet:mr-auto"
-          />
+          <StatusBadge status={status} ai className="max-tablet:mr-auto" />
           {pending && !canDecide && canEdit && (
             <LinkButton
               size="sm"
-              to={`${paths.scenario(projectId, id)}?edit`}
+              to={`${paths.scenario(projectId, id)}?${[keepFilters(search).slice(1), 'edit'].filter(Boolean).join('&')}`}
               aria-label={`Edit ${id}`}
             >
               Edit
