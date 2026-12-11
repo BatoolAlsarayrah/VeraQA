@@ -64,7 +64,7 @@ export function ScenarioPage() {
     );
   }
 
-  const { status, priority, origin } = scenario;
+  const { status, priority } = scenario;
   const canEdit = canEditDrafts && (status !== 'approved' || canDecide);
   const edit = (on: boolean) => setParams(on ? { edit: '' } : {}, { replace: true });
 
@@ -79,7 +79,7 @@ export function ScenarioPage() {
         eyebrow={
           <>
             <span className="text-id text-primary">{scenario.id}</span>
-            <StatusBadge status={status} ai={origin === 'ai'} />
+            <StatusBadge status={status} ai />
             {priority && <PriorityBadge level={priority} />}
           </>
         }

@@ -73,11 +73,7 @@ export function ScenarioRow({
       </div>
       {(pending || status === 'rejected') && (
         <div className="flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 pl-6 @min-[60rem]:pl-0">
-          <StatusBadge
-            status={status}
-            ai={scenario.origin === 'ai'}
-            className="max-tablet:mr-auto"
-          />
+          <StatusBadge status={status} ai className="max-tablet:mr-auto" />
           {pending && !canDecide && canEdit && (
             <LinkButton
               size="sm"

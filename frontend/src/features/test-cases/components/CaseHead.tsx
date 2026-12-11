@@ -10,13 +10,13 @@ type Props = {
 };
 
 export function CaseHead({ testCase, meId, editing = false }: Props) {
-  const { id, status, origin, lastResult, runs, assignee, title } = testCase;
+  const { id, status, lastResult, runs, assignee, title } = testCase;
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-id font-medium text-primary">{id}</span>
-        <StatusBadge status={status} ai={origin === 'ai'} />
+        <StatusBadge status={status} ai />
         {runs.length > 0 && (
           <span className="flex items-center gap-2 text-body-sm text-text-2">
             Last result

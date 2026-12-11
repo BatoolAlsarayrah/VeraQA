@@ -207,15 +207,7 @@ Response `200`:
       "projectId": "e-commerce-portal-v2",
       "projectName": "E-Commerce Portal v2",
       "role": "qa-lead",
-      "capabilities": [
-        "workspace",
-        "upload",
-        "approve",
-        "edit",
-        "test",
-        "trace",
-        "manage"
-      ]
+      "capabilities": ["workspace", "upload", "approve", "edit", "test", "trace", "manage"]
     }
   ]
 }
@@ -439,15 +431,7 @@ Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, r
   "id": "batool-hani",
   "name": "Batool Hani",
   "role": "qa-lead",
-  "capabilities": [
-    "workspace",
-    "upload",
-    "approve",
-    "edit",
-    "test",
-    "trace",
-    "manage"
-  ],
+  "capabilities": ["workspace", "upload", "approve", "edit", "test", "trace", "manage"],
   "email": "batool.hani@shop-team.com",
   "status": "active",
   "workload": { "assigned": 19, "done": 11, "unit": "items" }
@@ -573,9 +557,7 @@ Response `200`: the summary fields plus:
       "status": "approved"
     }
   ],
-  "history": [
-    { "at": "…", "actor": { "type": "ai" }, "action": "drafted", "note": null }
-  ]
+  "history": [{ "at": "…", "actor": { "type": "ai" }, "action": "drafted", "note": null }]
 }
 ```
 
@@ -680,7 +662,7 @@ Query, all optional: `status`, `requirement` (a requirement ID) and `search` (ID
 }
 ```
 
-`type` is `positive` or `negative`. `lastResult` is the most recently recorded result in any run (`not-run`, `passed`, `failed` or `blocked`), separate from the review status.
+`type` is `positive` or `negative`. `lastResult` is the most recently recorded result in any run (`not-run`, `passed`, `failed` or `blocked`), separate from the review status. `origin` is always `ai`: scenarios only come from scenario generation, and nobody creates one by hand. Any other value is refused as a contract error.
 
 #### `GET /projects/{p}/scenarios/{id}` · Core
 
@@ -815,7 +797,7 @@ Query, all optional: `status`, `result` (the last result), `scenario` (a scenari
 }
 ```
 
-`type` is `normal`, `wrong-input` or `limit`. `assignee` is who runs it in the current active run, if anyone.
+`type` is `normal`, `wrong-input` or `limit`. `assignee` is who runs it in the current active run, if anyone. `origin` is always `ai`, as for scenarios: test cases only come from test-case generation.
 
 #### `GET /projects/{p}/test-cases/{id}` · Core
 
@@ -1128,10 +1110,7 @@ Response `200`: the summary plus:
 
 ```json
 {
-  "steps": [
-    "Open the sign-in page.",
-    "Sign in with the wrong password 4 times."
-  ],
+  "steps": ["Open the sign-in page.", "Sign in with the wrong password 4 times."],
   "expected": "The account locks for 15 minutes.",
   "actual": "The account stays active. It locks only after the 6th attempt.",
   "environment": "Staging, Chrome 130",
@@ -1454,9 +1433,7 @@ Response `200`:
   "testCaseCoverage": { "covered": 7, "total": 21 },
   "passRate": { "run": 12, "passed": 18, "ran": 22, "total": 34 },
   "openDefects": { "critical": 1, "high": 3, "medium": 2, "low": 1 },
-  "runs": [
-    { "number": 12, "passed": 18, "failed": 3, "blocked": 1, "notRun": 12 }
-  ],
+  "runs": [{ "number": 12, "passed": 18, "failed": 3, "blocked": 1, "notRun": 12 }],
   "coverage": [
     {
       "requirement": { "id": "REQ-014", "title": "…" },
@@ -1619,6 +1596,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
 
 - **2026-12-10 · Evidence moved into the defect report:** screenshots now belong only to a defect. `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` are gone, and so is `evidence` on a run's test. Report defect uploads each screenshot to the new `POST /projects/{p}/attachments` (Later) and sends the ids as `attachmentIds` with `POST /projects/{p}/defects`, which also gains `testData` (label/value rows copied from the test). A defect carries `testData`, shown in Details next to Environment, developers included.
 - **2026-12-09 · Traceability:** `GET /projects/{p}/traceability` moved to Core, and each test case carries `lastRun` (`{ "number", "name", "step" }` or `null`) for the Test runs column of the map.

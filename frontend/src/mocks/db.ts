@@ -100,6 +100,7 @@ export type RequirementRecord = Review & {
 };
 
 export type ScenarioRecord = Review & {
+  origin: 'ai';
   id: string;
   requirementId: string;
   title: string;
@@ -110,6 +111,7 @@ export type ScenarioRecord = Review & {
 };
 
 export type TestCaseRecord = Review & {
+  origin: 'ai';
   id: string;
   scenarioId: string;
   title: string;

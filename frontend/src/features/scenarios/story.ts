@@ -12,13 +12,7 @@ export function decision({ status, history }: Scenario) {
 }
 
 export function origin(scenario: Scenario) {
-  const { requirement, history } = scenario;
-  const author = history.find((entry) => entry.action === 'created')?.actor;
-  const start =
-    scenario.origin === 'ai' || author?.type !== 'person'
-      ? `AI drafted it from ${requirement.id}.`
-      : `${author.name} wrote it for ${requirement.id}.`;
-  return `${start} ${decision(scenario)}`;
+  return `AI drafted it from ${scenario.requirement.id}. ${decision(scenario)}`;
 }
 
 const results = { failed: 'Failed', blocked: 'Blocked', passed: 'Passed', 'not-run': 'Not run' };

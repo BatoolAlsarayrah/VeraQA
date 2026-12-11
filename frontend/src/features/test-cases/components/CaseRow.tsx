@@ -19,7 +19,7 @@ const markers = {
 } as const;
 
 export function CaseRow({ projectId, testCase, open, recent }: Props) {
-  const { id, title, status, origin, lastResult } = testCase;
+  const { id, title, status, lastResult } = testCase;
 
   return (
     <m.li
@@ -46,7 +46,7 @@ export function CaseRow({ projectId, testCase, open, recent }: Props) {
           <span className={cn('text-body', open ? 'font-medium text-text' : 'text-text')}>
             {title}
           </span>
-          {status !== 'approved' && <StatusBadge status={status} ai={origin === 'ai'} />}
+          {status !== 'approved' && <StatusBadge status={status} ai />}
         </span>
         <span className="col-start-3 row-start-1 justify-self-end pt-0.5 @min-[26rem]:col-start-4 @min-[26rem]:justify-self-start">
           {status === 'approved' && <StatusBadge status={lastResult} />}
