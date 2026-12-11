@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { request } from '@/lib';
+import { none, request } from '@/lib';
 import { Defect, DefectSummary, list, Run } from '@/types';
 
 import { getDb } from '../db';
@@ -241,6 +241,15 @@ describe('defect lifecycle', () => {
       act(ECOM, 'BUG-012', 'assign', { assigneeId: 'lina-saeed' }),
     ).rejects.toMatchObject({
       status: 403,
+    });
+  });
+});
+
+describe('defect draft', () => {
+  it('answers 501 until the backend team defines it', async () => {
+    await expect(request(`${ECOM}/draft`, none, { method: 'POST' })).rejects.toMatchObject({
+      status: 501,
+      code: 'not_implemented',
     });
   });
 });

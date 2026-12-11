@@ -1211,6 +1211,10 @@ Response `201`: the full defect, Open, with the next `BUG-` number and the scree
 
 Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
 
+#### `POST /projects/{p}/defects/draft` · Later
+
+Planned by the backend team. Its request and response aren't defined yet, and no screen calls it. Until they are, the mock answers `501` with `{ "error": { "code": "not_implemented", "message": "…" } }`. See [Open questions](#open-questions-for-the-backend).
+
 #### Lifecycle actions · Core
 
 `POST /projects/{p}/defects/{id}/{action}`, where the action is one of the following:
@@ -1630,3 +1634,4 @@ Additions to the contract after the first full version, newest first.
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
 3. **Paging.** Lists come back whole for now, wrapped as `{ "items": [...] }`. If a project grows too large, the plan is to add `cursor` and `limit` query params and a `nextCursor` next to `items`, which doesn't break the current shape.
 4. **Report PDFs.** Reports offers Download CSV from the API. Download PDF currently uses the browser's print dialog on the Reports page. If the backend would rather render the PDF, a `GET /projects/{p}/reports/export.pdf` with the same `period` query would slot in next to the CSV export.
+5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.

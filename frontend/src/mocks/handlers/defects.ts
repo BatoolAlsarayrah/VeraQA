@@ -299,6 +299,15 @@ export const defectHandlers = [
     };
   }),
 
+  api.post(`${BASE}/draft`, (context) => {
+    inProject(context);
+    throw fail(
+      501,
+      'not_implemented',
+      'Drafting a defect isn’t available yet. The backend team is still planning it.',
+    );
+  }),
+
   api.post(BASE, async (context) => {
     const { me, member, projectId } = inProject(context, 'test');
     const input = await body(context.request, DefectInput);
