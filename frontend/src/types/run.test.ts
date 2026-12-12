@@ -44,7 +44,7 @@ describe('ResultInput', () => {
         ],
         blocked: null,
       }),
-    ).toEqual(['Say why the test is blocked.', 'Steps after a blocked step stay not run.']);
+    ).toEqual(['Say why the test is blocked.', 'Step 3 stays not run after step 2 was blocked.']);
   });
 
   it('needs the blocking defect when the reason is a defect', () => {

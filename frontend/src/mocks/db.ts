@@ -100,6 +100,7 @@ export type RequirementRecord = Review & {
 };
 
 export type ScenarioRecord = Review & {
+  origin: 'ai';
   id: string;
   requirementId: string;
   title: string;
@@ -110,6 +111,7 @@ export type ScenarioRecord = Review & {
 };
 
 export type TestCaseRecord = Review & {
+  origin: 'ai';
   id: string;
   scenarioId: string;
   title: string;
@@ -139,7 +141,6 @@ export type EntryRecord = {
   environment: string | null;
   steps: StepResult[];
   blocked: { step: number; reason: BlockedReason; details: string; defectId: string | null } | null;
-  evidence: Attachment[];
   recordedBy: string | null;
   recordedAt: string | null;
   readyToRunAgain: boolean;
@@ -157,6 +158,7 @@ export type DefectRecord = {
   expected: string;
   actual: string;
   environment: string;
+  testData: TestDataItem[];
   evidence: Attachment[];
   source: { run: number; testCaseId: string; step: number | null } | null;
   notes: { kind: 'fix' | 'invalid'; authorId: string; text: string; at: string }[];
@@ -212,6 +214,9 @@ export type JobRecord = {
   pending: (RequirementRecord | ScenarioRecord | TestCaseRecord)[];
 };
 
+// A screenshot uploaded from Report defect, waiting for the report that links it.
+export type UploadRecord = { projectId: string; personId: string; attachment: Attachment };
+
 export type ResetLinkRecord = { email: string; token: string; createdAt: string; used: boolean };
 
 export type Db = {
@@ -229,13 +234,14 @@ export type Db = {
   runs: RunRecord[];
   entries: EntryRecord[];
   defects: DefectRecord[];
+  uploads: UploadRecord[];
   notifications: NotificationRecord[];
   activity: ActivityRecord[];
   jobs: JobRecord[];
   emailSettings: Record<string, Partial<Record<NotificationKey, boolean>>>;
 };
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 4;
 const KEY = 'veraqa-mock-db';
 
 let db: Db | null = null;

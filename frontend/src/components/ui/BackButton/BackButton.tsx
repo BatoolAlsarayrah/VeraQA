@@ -1,3 +1,5 @@
+import { useBack } from '@/hooks/useBack';
+
 import { LinkButton } from '../Button';
 
 type Props = {
@@ -5,7 +7,8 @@ type Props = {
   label: string;
 };
 
-export function BackButton({ to, label }: Props) {
+export function BackButton(props: Props) {
+  const { to, label } = useBack(props);
   return (
     <LinkButton
       to={to}

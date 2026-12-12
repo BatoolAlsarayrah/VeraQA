@@ -13,7 +13,7 @@ import { type Db, nextId, type ScenarioRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify } from '../log';
 import { actor, body, can, found, inProject } from '../rules';
-import { entriesFor, lastResult } from '../work';
+import { lastResult, lastRun } from '../work';
 
 const BASE = '/projects/:projectId/scenarios';
 
@@ -40,30 +40,23 @@ function summary(db: Db, record: ScenarioRecord): ScenarioSummary {
   };
 }
 
-function lastRun(db: Db, projectId: string, testCaseId: string) {
-  const entry = entriesFor(db, projectId, testCaseId)
-    .filter((item) => item.result !== 'not-run' && item.recordedAt)
-    .sort((a, b) => (b.recordedAt ?? '').localeCompare(a.recordedAt ?? ''))[0];
-  if (!entry) return null;
-  const step =
-    entry.blocked?.step ?? entry.steps.find((item) => item.result === entry.result)?.n ?? null;
-  return { number: entry.run, step: entry.result === 'passed' ? null : step };
-}
-
 function view(db: Db, record: ScenarioRecord): Scenario {
   const base = summary(db, record);
   return {
     ...base,
-    testCases: base.testCases.map((entry) => ({
-      ...entry,
-      lastRun: lastRun(db, record.projectId, entry.id),
-      defects: db.defects
-        .filter(
-          (defect) =>
-            defect.projectId === record.projectId && defect.source?.testCaseId === entry.id,
-        )
-        .map(({ id, title, status }) => ({ id, title, status })),
-    })),
+    testCases: base.testCases.map((entry) => {
+      const ran = lastRun(db, record.projectId, entry.id);
+      return {
+        ...entry,
+        lastRun: ran && { number: ran.number, step: ran.step },
+        defects: db.defects
+          .filter(
+            (defect) =>
+              defect.projectId === record.projectId && defect.source?.testCaseId === entry.id,
+          )
+          .map(({ id, title, status }) => ({ id, title, status })),
+      };
+    }),
     description: record.description,
     precondition: record.precondition,
     testData: record.testData,

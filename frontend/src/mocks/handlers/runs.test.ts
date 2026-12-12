@@ -241,3 +241,39 @@ describe('running a test', () => {
     });
   });
 });
+
+describe('step order', () => {
+  const env = 'Staging, Chrome 130';
+  const steps = (...results: string[]) =>
+    results.map((result, index) => ({
+      n: index + 1,
+      result,
+      actual: result === 'failed' ? 'It stopped.' : null,
+    }));
+
+  it('refuses a step marked while an earlier one is not run', async () => {
+    await expect(
+      record(12, 'TC-032', {
+        environment: env,
+        steps: steps('passed', 'not-run', 'passed', 'not-run'),
+        blocked: null,
+      }),
+    ).rejects.toMatchObject({
+      status: 422,
+      fields: { 'steps.2.result': 'Mark step 2 before step 3.' },
+    });
+  });
+
+  it('refuses a result after a failed step', async () => {
+    await expect(
+      record(12, 'TC-032', {
+        environment: env,
+        steps: steps('passed', 'failed', 'passed', 'not-run'),
+        blocked: null,
+      }),
+    ).rejects.toMatchObject({
+      status: 422,
+      fields: { 'steps.2.result': 'Step 3 stays not run after step 2 failed.' },
+    });
+  });
+});

@@ -51,9 +51,9 @@ describe('Notifications', () => {
 
     await user.click(await screen.findByRole('tab', { name: `Unread ${String(unreadInDb())}` }));
 
-    const rows = screen.getAllByRole('link').filter((link) => link.closest('section'));
-    expect(rows).toHaveLength(unreadInDb());
-    expect(rows.every((row) => row.textContent.includes('Unread'))).toBe(true);
+    const rows = () => screen.getAllByRole('link').filter((link) => link.closest('section'));
+    await waitFor(() => expect(rows()).toHaveLength(unreadInDb()));
+    expect(rows().every((row) => row.textContent.includes('Unread'))).toBe(true);
   });
 
   it('marks a notification read when it’s opened, and goes to it', async () => {

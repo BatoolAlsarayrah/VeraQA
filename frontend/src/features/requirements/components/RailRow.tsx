@@ -1,8 +1,8 @@
 import * as m from 'motion/react-m';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { Badge } from '@/components/ui';
-import { cn, paths } from '@/lib';
+import { cn, keepFilters, paths } from '@/lib';
 import type { RequirementSummary } from '@/types';
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
 
 export function RailRow({ projectId, requirement, open }: Props) {
   const { id, title, status, openFindings } = requirement;
+  const { search } = useLocation();
 
   return (
     <m.li
@@ -21,7 +22,7 @@ export function RailRow({ projectId, requirement, open }: Props) {
       transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
     >
       <Link
-        to={paths.requirement(projectId, id)}
+        to={`${paths.requirement(projectId, id)}${keepFilters(search)}`}
         aria-current={open ? 'page' : undefined}
         className={cn(
           'flex min-h-11 flex-col gap-0.5 rounded-control px-2.5 py-2 no-underline transition-colors',

@@ -31,6 +31,7 @@ const entry = (run: number, id: string) =>
     (item) => item.projectId === ECOM && item.run === run && item.testCaseId === id,
   );
 const step = (n: number) => screen.getByRole('group', { name: `Result of step ${String(n)}` });
+const row = (n: number) => screen.getByText(`Step ${String(n)}:`).closest('li') ?? document.body;
 const mark = async (user: ReturnType<typeof userEvent.setup>, n: number, label: string) => {
   await user.click(within(step(n)).getByRole('button', { name: label }));
 };
@@ -58,7 +59,7 @@ describe('Run a test', () => {
       await screen.findByText(/^Run 12 · Sprint 4 regression\. Case \d+ of 34\.$/),
     ).toBeVisible();
     expect(chainState()).toHaveTextContent('Run 12Not run yet');
-    expect(screen.getByText('Mark each step to finish this test case.')).toBeInTheDocument();
+    expect(screen.getByText('Step 1 is next.')).toBeInTheDocument();
     expect(within(step(1)).getByRole('button', { name: 'Pass' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -281,11 +282,13 @@ describe('Run a test', () => {
     expect(chainState()).toHaveTextContent('Run 12Failed at step 3');
 
     await user.click(screen.getByRole('button', { name: 'Run again' }));
-    expect(within(step(3)).getByRole('button', { name: 'Fail' })).toHaveAttribute(
+    expect(within(step(1)).getByRole('button', { name: 'Fail' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    expect(screen.getByText('Mark each step to finish this test case.')).toBeInTheDocument();
+    expect(within(row(3)).queryByRole('button', { name: 'Fail' })).not.toBeInTheDocument();
+    expect(within(row(3)).getByText('Not run yet')).toBeInTheDocument();
+    expect(screen.getByText('Step 1 is next.')).toBeInTheDocument();
   });
 
   it('shows why a saved test is blocked', async () => {

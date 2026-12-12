@@ -68,6 +68,15 @@ export function signinFrom(from: string) {
     : `${paths.signin}?${new URLSearchParams({ from }).toString()}`;
 }
 
+// The search params a list page keeps when it opens another item: its filters, but not a
+// one-item state like `edit`.
+export function keepFilters(search: string) {
+  const params = new URLSearchParams(search);
+  params.delete('edit');
+  const kept = params.toString();
+  return kept ? `?${kept}` : '';
+}
+
 export function itemPath(projectId: string, item: { type: string; id: string }) {
   if (item.type === 'requirement') return paths.requirement(projectId, item.id);
   if (item.type === 'scenario') return paths.scenario(projectId, item.id);

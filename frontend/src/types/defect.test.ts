@@ -24,6 +24,7 @@ const bug = {
   expected: 'The account locks for 15 minutes.',
   actual: 'The account stays active. It locks only after the 6th attempt.',
   environment: 'Staging, Chrome 130',
+  testData: [{ label: 'Email', value: 'sara@example.com' }],
   evidence: [{ id: 'ev-1', name: 'TC-031-step-3.png', size: 253952, type: 'image/png', url: null }],
   source: {
     run: { number: 12, name: 'Sprint 4 regression' },

@@ -31,7 +31,11 @@ export function RunView({ projectId, number }: Props) {
   const run = query.data;
   const raw = params.get('result');
   const show = isShow(raw) ? raw : '';
-  const who = params.get('who') ?? '';
+  // Someone who only runs tests starts on their own tests; Everyone then needs its own value in the URL.
+  const own = !canManage && Boolean(run?.entries.some((entry) => entry.assignee?.id === user.id));
+  const fallback = own ? user.id : '';
+  const picked = params.get('who');
+  const who = picked === null ? fallback : picked === 'everyone' ? '' : picked;
 
   const pending = useRef<URLSearchParams | null>(null);
 
@@ -41,8 +45,9 @@ export function RunView({ projectId, number }: Props) {
 
   function pick(name: 'result' | 'who', value: string) {
     const next = new URLSearchParams(pending.current ?? params);
-    if (value) next.set(name, value);
-    else next.delete(name);
+    const fallen = name === 'who' ? (value === 'everyone' ? '' : value) === fallback : !value;
+    if (fallen) next.delete(name);
+    else next.set(name, value);
     pending.current = next;
     setParams(next, { replace: true });
   }

@@ -35,11 +35,11 @@ export function RunFilters({ entries, show, who, meId, onShow, onWho }: Props) {
         </label>
         <Select
           id={`${id}-who`}
-          value={who}
+          value={who || 'everyone'}
           onChange={(event) => onWho(event.target.value)}
           className="min-w-0 flex-1 tablet:w-56"
         >
-          <option value="">Everyone</option>
+          <option value="everyone">Everyone</option>
           {[...people.values()].map((person) => (
             <option key={person.id} value={person.id}>
               {person.id === meId ? `${person.name} (you)` : person.name}

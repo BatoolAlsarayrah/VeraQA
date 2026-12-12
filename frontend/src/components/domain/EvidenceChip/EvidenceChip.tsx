@@ -1,15 +1,34 @@
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { fileSize } from '@/lib';
 import type { Attachment } from '@/types';
 
 type Props = {
   file: Attachment;
+  note?: string;
   onRemove?: () => void;
 };
 
 const kind = (type: string) => (type === 'image/jpeg' ? 'JPG' : 'PNG');
 
-export function EvidenceChip({ file, onRemove }: Props) {
+function Name({ file }: { file: Attachment }) {
+  return file.url ? (
+    <a
+      href={file.url}
+      target="_blank"
+      rel="noreferrer"
+      title={file.name}
+      className="min-w-0 flex-1 truncate text-body-sm font-medium text-text no-underline hover:underline"
+    >
+      {file.name}
+    </a>
+  ) : (
+    <span title={file.name} className="min-w-0 flex-1 truncate text-body-sm font-medium text-text">
+      {file.name}
+    </span>
+  );
+}
+
+export function EvidenceChip({ file, note, onRemove }: Props) {
   return (
     <li className="flex min-h-10 min-w-0 animate-settle items-center gap-2.5 rounded-control border border-border-2 bg-surface py-1.5 pr-1.5 pl-2 transition-theme">
       {file.url ? (
@@ -26,25 +45,19 @@ export function EvidenceChip({ file, onRemove }: Props) {
           {kind(file.type)}
         </span>
       )}
-      {file.url ? (
-        <a
-          href={file.url}
-          target="_blank"
-          rel="noreferrer"
-          title={file.name}
-          className="min-w-0 flex-1 truncate text-body-sm font-medium text-text no-underline hover:underline"
-        >
-          {file.name}
-        </a>
-      ) : (
-        <span
-          title={file.name}
-          className="min-w-0 flex-1 truncate text-body-sm font-medium text-text"
-        >
-          {file.name}
+      {note ? (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <Name file={file} />
+          <span className="text-caption text-text-2">{`${fileSize(file.size)}, ${note}`}</span>
         </span>
+      ) : (
+        <>
+          <Name file={file} />
+          <span className="shrink-0 text-caption text-text-3 tabular-nums">
+            {fileSize(file.size)}
+          </span>
+        </>
       )}
-      <span className="shrink-0 text-caption text-text-3 tabular-nums">{fileSize(file.size)}</span>
       {onRemove && (
         <Button
           size="sm"

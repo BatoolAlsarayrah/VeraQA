@@ -1,6 +1,14 @@
 import { useFormContext } from 'react-hook-form';
 
-import type { BlockedReason, DefectRef, ResultInput, Step, TestResult } from '@/types';
+import { useToast } from '@/components/ui';
+import {
+  type BlockedReason,
+  type DefectRef,
+  nextStep,
+  type ResultInput,
+  type Step,
+  type TestResult,
+} from '@/types';
 
 import { BlockedForm } from './BlockedForm';
 import { StepRow } from './StepRow';
@@ -17,18 +25,23 @@ type Props = {
 export function StepList(props: Props) {
   const { steps, editing, defects, blockedNote, reported, onReport } = props;
   const { watch, setValue, getValues, formState } = useFormContext<ResultInput>();
+  const toast = useToast();
   const results = watch('steps');
-  const blockedAt = results.find((step) => step.result === 'blocked')?.n ?? null;
+  const current = nextStep(results);
+  const end = results.find((step) => step.result === 'failed' || step.result === 'blocked');
+  const ended = end ? { n: end.n, result: end.result as 'failed' | 'blocked' } : null;
   const listError = formState.errors.steps?.message ?? formState.errors.steps?.root?.message;
 
   function pick(index: number, result: Exclude<TestResult, 'not-run'>) {
     const options = { shouldDirty: true, shouldValidate: formState.isSubmitted };
-    const current = getValues('steps');
-    const next = current.map((step, at) => {
+    const before = getValues('steps');
+    const blockedBefore = getValues('blocked');
+    if (before[index]?.result === result) return;
+    // Steps run in order, so a new result here undoes everything after it.
+    const next = before.map((step, at) => {
       if (at === index)
         return { ...step, result, actual: result === 'failed' ? step.actual : null };
-      if (result === 'blocked' && at > index)
-        return { ...step, result: 'not-run' as const, actual: null };
+      if (at > index) return { ...step, result: 'not-run' as const, actual: null };
       return step;
     });
     setValue('steps', next, options);
@@ -38,6 +51,23 @@ export function StepList(props: Props) {
     if (result !== 'blocked' && !next.some((step) => step.result === 'blocked')) {
       setValue('blocked', null, options);
     }
+    const cleared = before
+      .slice(index + 1)
+      .filter((step) => step.result !== 'not-run' || step.actual);
+    const first = cleared[0];
+    const last = cleared.at(-1);
+    if (!first || !last) return;
+    toast(
+      first === last
+        ? `Step ${String(first.n)} cleared`
+        : `Steps ${String(first.n)}–${String(last.n)} cleared`,
+      {
+        undo: () => {
+          setValue('steps', before, options);
+          setValue('blocked', blockedBefore, options);
+        },
+      },
+    );
   }
 
   return (
@@ -60,7 +90,8 @@ export function StepList(props: Props) {
               index={index}
               result={result}
               actual={results[index]?.actual ?? null}
-              blockedAt={blockedAt}
+              open={result !== 'not-run' || step.n === current}
+              ended={ended}
               editing={editing}
               last={index === steps.length - 1}
               onPick={(verdict) => pick(index, verdict)}

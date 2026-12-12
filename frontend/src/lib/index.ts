@@ -11,6 +11,7 @@ export {
 } from './api-client';
 export { cn } from './cn';
 export { counted, dayGroup, dayLabel, dueLabel, fileSize, timeLeft, when } from './format';
+export { type Held, hold, settled } from './hold';
 export {
   activeJobsQuery,
   cancelJob,
@@ -21,7 +22,7 @@ export {
   startedJob,
   subscribeJobs,
 } from './jobs';
-export { ids, isOpen, itemPath, paths, returnTo, signinFrom } from './paths';
+export { ids, isOpen, itemPath, keepFilters, paths, returnTo, signinFrom } from './paths';
 export { pause } from './pause';
 export { capabilitiesFor, homePath, roleLabels } from './permissions';
 export { createQueryClient, keys, live, queryClient } from './query';
@@ -37,3 +38,4 @@ export {
   subscribeCurrentProject,
 } from './session';
 export { getPageTitle, setPageTitle, subscribePageTitle } from './title';
+export { backFor, listPath, track } from './trail';

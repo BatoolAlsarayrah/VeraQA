@@ -35,6 +35,7 @@ beforeEach(() => {
 afterEach(() => {
   fetchMock.mockReset();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   setUnauthorizedHandler(() => {});
 });
 
@@ -84,6 +85,26 @@ describe('request', () => {
 
     expect(lastCall().init.body).toBe(form);
     expect(lastCall().init.headers).not.toHaveProperty('Content-Type');
+  });
+
+  it('keeps a request alive past the page against the real server', async () => {
+    vi.stubEnv('VITE_API_MODE', 'live');
+    reply(204);
+    await request('/projects/p/defects/BUG-004/start-retest', none, {
+      method: 'POST',
+      keepalive: true,
+    });
+    expect(lastCall().init.keepalive).toBe(true);
+  });
+
+  it('drops keepalive against the mock, so the service worker sees the request', async () => {
+    vi.stubEnv('VITE_API_MODE', 'mock');
+    reply(204);
+    await request('/projects/p/defects/BUG-004/start-retest', none, {
+      method: 'POST',
+      keepalive: true,
+    });
+    expect(lastCall().init.keepalive).toBe(false);
   });
 
   it('throws a contract error naming the endpoint and the field', async () => {

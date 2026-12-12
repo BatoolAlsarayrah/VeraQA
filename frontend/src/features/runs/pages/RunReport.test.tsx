@@ -33,6 +33,10 @@ const mark = async (user: User, n: number, label: string) => {
 };
 const dialog = () => screen.findByRole('dialog', { name: 'Report defect' });
 const newest = () => getDb().defects.at(-1);
+const entry = (testCaseId: string) =>
+  getDb().entries.find(
+    (item) => item.projectId === ECOM && item.run === 12 && item.testCaseId === testCaseId,
+  );
 const chainState = () => screen.getByRole('list', { name: /^Where TC-\d+ is in the workflow/ });
 
 describe('Report defect on Run a test', () => {
@@ -64,7 +68,11 @@ describe('Report defect on Run a test', () => {
     expect(within(form).getByLabelText('Expected')).toHaveValue(
       '“Incorrect password” each time, and the account stays active.',
     );
-    expect(within(form).getByLabelText('Environment')).toHaveValue('Staging, Chrome 130');
+    expect(within(form).queryByRole('combobox', { name: 'Environment' })).not.toBeInTheDocument();
+    expect(
+      within(form).getByRole('heading', { name: 'Environment' }).nextElementSibling,
+    ).toHaveTextContent('Staging, Chrome 130');
+    expect(within(form).getByText('test.user@shop.com')).toBeVisible();
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 
     const toast = await screen.findByText(/^BUG-\d+ reported\. .+ is notified\.$/);
@@ -73,7 +81,14 @@ describe('Report defect on Run a test', () => {
     expect(defect).toMatchObject({
       source: { run: 12, testCaseId: 'TC-032', step: 2 },
       actual: 'The count stayed at 4 after signing in. It reset an hour later.',
+      environment: 'Staging, Chrome 130',
+      evidence: [],
     });
+    expect(defect?.testData.map((item) => item.label)).toEqual([
+      'Email',
+      'Wrong password',
+      'Correct password',
+    ]);
     expect(defect?.steps).toHaveLength(2);
     await waitFor(() => expect(chainState()).toHaveTextContent(`${defect?.id ?? ''}Open`));
     expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
@@ -83,6 +98,48 @@ describe('Report defect on Run a test', () => {
         name: 'Pass',
       }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('fills a failed step’s actual result from the report, so it saves', async () => {
+    const user = userEvent.setup();
+    visit(ECOM, 12, 'TC-032');
+    const actual = 'The account locked after the second try.';
+
+    await mark(user, 1, 'Pass');
+    await mark(user, 2, 'Fail');
+    expect(screen.getByLabelText('What actually happened?')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Report defect' }));
+    const form = await dialog();
+    await user.type(within(form).getByLabelText('Actual'), actual);
+    await user.type(within(form).getByLabelText('Title'), 'Account locks early');
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+    await screen.findByText(/^BUG-\d+ reported\./);
+
+    expect(screen.getByLabelText('What actually happened?')).toHaveValue(actual);
+    await user.click(screen.getByRole('button', { name: 'Save result' }));
+    await waitFor(() => expect(entry('TC-032')?.result).toBe('failed'));
+    expect(entry('TC-032')?.steps[1]).toMatchObject({ result: 'failed', actual });
+    expect(screen.queryByText('Say what happened instead.')).not.toBeInTheDocument();
+  });
+
+  it('fills a blocked step’s details from the report of the defect that blocks it', async () => {
+    const user = userEvent.setup();
+    visit(ECOM, 12, 'TC-032');
+    const actual = 'The sign-in page returns a server error.';
+
+    await mark(user, 1, 'Blocked');
+    await user.selectOptions(screen.getByLabelText('Why is it blocked?'), 'Blocked by a defect');
+    await user.click(screen.getByRole('button', { name: 'Or report a new defect' }));
+    const form = await dialog();
+    await user.type(within(form).getByLabelText('Actual'), actual);
+    await user.type(within(form).getByLabelText('Title'), 'Sign-in page is down');
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+    await screen.findByText(/^BUG-\d+ reported\./);
+
+    expect(screen.getByLabelText('Details (optional)')).toHaveValue(actual);
+    await user.click(screen.getByRole('button', { name: 'Save result' }));
+    await waitFor(() => expect(entry('TC-032')?.result).toBe('blocked'));
+    expect(entry('TC-032')?.blocked).toMatchObject({ details: actual, defectId: newest()?.id });
   });
 
   it('offers only people who can fix defects as the developer', async () => {

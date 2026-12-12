@@ -104,6 +104,37 @@ describe('Test runs', () => {
     await shows(12, 12);
   });
 
+  it('starts someone with manage on Everyone', async () => {
+    visit(`/projects/${ECOM}/runs/12`);
+    await shows(12, 34);
+
+    expect(screen.getByLabelText('Assigned to')).toHaveDisplayValue('Everyone');
+  });
+
+  it('starts a QA engineer on their own tests, and Everyone stays in the URL', async () => {
+    const user = userEvent.setup();
+    const router = visit(`/projects/${CLINIC}/runs/3`);
+    const entries = getDb().entries.filter(
+      (entry) => entry.projectId === CLINIC && entry.run === 3,
+    );
+    const mine = entries.filter((entry) => entry.assigneeId === 'batool-hani').length;
+    expect(mine).toBeGreaterThan(0);
+    expect(mine).toBeLessThan(entries.length);
+
+    await shows(3, mine);
+    const who = screen.getByLabelText('Assigned to');
+    expect(who).toHaveDisplayValue('Batool Hani (you)');
+    expect(router.state.location.search).toBe('');
+
+    await user.selectOptions(who, 'Everyone');
+    await shows(3, entries.length);
+    expect(router.state.location.search).toBe('?who=everyone');
+
+    await user.selectOptions(who, 'Batool Hani (you)');
+    await shows(3, mine);
+    expect(router.state.location.search).toBe('');
+  });
+
   it('says when no test matches and clears the filters', async () => {
     const user = userEvent.setup();
     visit(`/projects/${ECOM}/runs/13?result=passed`);

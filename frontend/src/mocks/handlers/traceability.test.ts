@@ -24,6 +24,21 @@ describe('traceability', () => {
     });
   });
 
+  it('names the run behind each test case’s last result', async () => {
+    const trace = await request(ECOM, Trace);
+    const tests = trace.requirements.flatMap((entry) =>
+      entry.scenarios.flatMap((scenario) => scenario.testCases),
+    );
+
+    expect(tests.find((test) => test.id === 'TC-031')?.lastRun).toEqual({
+      number: 12,
+      name: 'Sprint 4 regression',
+      step: 3,
+    });
+    expect(tests.find((test) => test.id === 'TC-040')?.lastRun).toMatchObject({ step: 2 });
+    expect(tests.find((test) => test.id === 'TC-046')?.lastRun).toBeNull();
+  });
+
   it('lists the coverage gaps', async () => {
     const { gaps } = await request(ECOM, Trace);
 

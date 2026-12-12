@@ -1,7 +1,6 @@
 import {
   EntriesInput,
   EntryInput,
-  EvidenceFile,
   outcome,
   ResultInput,
   type Run,
@@ -119,7 +118,6 @@ function testView(db: Db, run: RunRecord, entry: EntryRecord): RunTest {
     environment: entry.environment,
     steps: entry.steps,
     blocked: blockedView(db, entry),
-    evidence: entry.evidence,
     defect: defect ? { id: defect.id, title: defect.title, status: defect.status } : null,
     environments: project?.settings.environments ?? [run.environment],
     recordedBy: entry.recordedBy ? person(db, entry.recordedBy) : null,
@@ -222,7 +220,6 @@ export const runHandlers = [
         environment: null,
         steps: [],
         blocked: null,
-        evidence: [],
         recordedBy: null,
         recordedAt: null,
         readyToRunAgain: false,
@@ -307,7 +304,6 @@ export const runHandlers = [
         environment: null,
         steps: [],
         blocked: null,
-        evidence: [],
         recordedBy: null,
         recordedAt: null,
         readyToRunAgain: false,
@@ -382,41 +378,5 @@ export const runHandlers = [
       item: { type: 'test-case', id: testCase.id, title: testCase.title },
     });
     return testView(db, run, entry);
-  }),
-
-  api.post(`${BASE}/:run/tests/:testCaseId/evidence`, async (context) => {
-    const { run, entry } = loadEntry(context, 'test');
-    active(run);
-    const form = await context.request.formData();
-    const file = form.get('file');
-    if (!file || typeof file === 'string') {
-      throw fail(422, 'validation', invalid, { file: 'Choose an image first.' });
-    }
-    const check = EvidenceFile.safeParse({ name: file.name, size: file.size });
-    if (!check.success) {
-      throw fail(422, 'validation', invalid, {
-        file: check.error.issues[0]?.message ?? 'This file can’t be used.',
-      });
-    }
-    const attachment = {
-      id: `ev-${crypto.randomUUID()}`,
-      name: file.name,
-      size: file.size,
-      type: file.type || 'image/png',
-      url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
-    };
-    entry.evidence.push(attachment);
-    return created(attachment);
-  }),
-
-  api.delete(`${BASE}/:run/tests/:testCaseId/evidence/:evidenceId`, (context) => {
-    const { run, entry } = loadEntry(context, 'test');
-    active(run);
-    const id = context.params.evidenceId ?? '';
-    const attachment = found(
-      entry.evidence.find((item) => item.id === id),
-      'That screenshot',
-    );
-    entry.evidence = entry.evidence.filter((item) => item !== attachment);
   }),
 ];

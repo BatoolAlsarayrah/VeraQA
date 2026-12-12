@@ -1,8 +1,8 @@
 import * as m from 'motion/react-m';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { RowMarker, StatusBadge } from '@/components/domain';
-import { cn, paths } from '@/lib';
+import { cn, keepFilters, paths } from '@/lib';
 import type { TestCaseSummary } from '@/types';
 
 type Props = {
@@ -19,7 +19,8 @@ const markers = {
 } as const;
 
 export function CaseRow({ projectId, testCase, open, recent }: Props) {
-  const { id, title, status, origin, lastResult } = testCase;
+  const { id, title, status, lastResult } = testCase;
+  const { search } = useLocation();
 
   return (
     <m.li
@@ -29,7 +30,7 @@ export function CaseRow({ projectId, testCase, open, recent }: Props) {
       className="border-t border-border"
     >
       <Link
-        to={paths.testCase(projectId, id)}
+        to={`${paths.testCase(projectId, id)}${keepFilters(search)}`}
         aria-current={open ? 'page' : undefined}
         className={cn(
           'grid grid-cols-[0.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 no-underline transition-colors @min-[26rem]:grid-cols-[0.75rem_4.5rem_minmax(0,1fr)_5.5rem]',
@@ -46,7 +47,7 @@ export function CaseRow({ projectId, testCase, open, recent }: Props) {
           <span className={cn('text-body', open ? 'font-medium text-text' : 'text-text')}>
             {title}
           </span>
-          {status !== 'approved' && <StatusBadge status={status} ai={origin === 'ai'} />}
+          {status !== 'approved' && <StatusBadge status={status} ai />}
         </span>
         <span className="col-start-3 row-start-1 justify-self-end pt-0.5 @min-[26rem]:col-start-4 @min-[26rem]:justify-self-start">
           {status === 'approved' && <StatusBadge status={lastResult} />}

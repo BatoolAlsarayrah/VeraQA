@@ -42,6 +42,64 @@ const rows = (group: string) =>
     .map((link) => link.textContent.slice(0, 7));
 
 describe('Deciding on requirements', () => {
+  it('shows the picked requirement after an Undo, with no duplicate keys', async () => {
+    const errors = vi.spyOn(console, 'error');
+    const text = (id: string) =>
+      getDb().requirements.find(
+        (entry) => entry.projectId === 'e-commerce-portal-v2' && entry.id === id,
+      )?.text ?? '';
+    const { user } = visit('REQ-015');
+
+    await user.click(
+      await within(await panel('REQ-015')).findByRole('button', { name: 'Approve requirement' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'REQ-015' })).toHaveFocus());
+
+    for (const id of ['REQ-012', 'REQ-003']) {
+      if (id === 'REQ-003') await user.click(screen.getByRole('tab', { name: /All/ }));
+      const rail = screen.getByRole('navigation', { name: 'Requirements' });
+      await user.click(within(rail).getByRole('link', { name: new RegExp(`^${id}`) }));
+      const shown = await panel(id);
+      await waitFor(() => expect(shown).toHaveTextContent(text(id)));
+      expect(shown).not.toHaveTextContent(text('REQ-015'));
+    }
+
+    const keys = errors.mock.calls.filter(([message]) => String(message).includes('same key'));
+    expect(keys).toEqual([]);
+  });
+
+  it('keeps the All tab through approve, Undo, Skip to and picking a row', async () => {
+    const { user, router } = visit('REQ-015');
+    const all = async () =>
+      expect(await screen.findByRole('tab', { name: /^All/ })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+    await user.click(await screen.findByRole('tab', { name: /^All/ }));
+    await user.click(
+      await within(await panel('REQ-015')).findByRole('button', { name: 'Approve requirement' }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/REQ-018$/));
+    await all();
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/REQ-015$/));
+    await all();
+
+    await user.click(
+      await within(await panel('REQ-015')).findByRole('button', { name: 'Skip to REQ-018' }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/REQ-018$/));
+    await all();
+
+    const rail = screen.getByRole('navigation', { name: 'Requirements' });
+    await user.click(within(rail).getByRole('link', { name: /^REQ-003/ }));
+    expect(await panel('REQ-003')).toBeInTheDocument();
+    await all();
+  });
+
   it('approves, opens the next one and undoes the approval', async () => {
     const { user, router } = visit('REQ-015');
 

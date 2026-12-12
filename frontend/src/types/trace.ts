@@ -4,6 +4,7 @@ import {
   DefectRef,
   RequirementId,
   ReviewStatus,
+  RunNumber,
   ScenarioId,
   TestCaseId,
   TestCaseRef,
@@ -15,6 +16,9 @@ export const TraceTestCase = z.object({
   title: z.string(),
   status: ReviewStatus,
   lastResult: TestResult,
+  lastRun: z
+    .object({ number: RunNumber, name: z.string(), step: z.number().int().positive().nullable() })
+    .nullable(),
   defects: z.array(DefectRef),
 });
 export type TraceTestCase = z.infer<typeof TraceTestCase>;

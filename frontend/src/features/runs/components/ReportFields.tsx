@@ -1,10 +1,12 @@
+import { TestDataList } from '@/components/domain';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui';
 import { useApiForm } from '@/hooks';
 import type { Defect, RunTest, Severity } from '@/types';
 
 import { ReportForm, type Source } from '../report';
-import { EvidenceChip } from './EvidenceChip';
+import type { Screenshots as Shots } from '../useScreenshots';
 import { ReportLinks } from './ReportLinks';
+import { Screenshots } from './Screenshots';
 
 const severities: [Severity, string][] = [
   ['critical', 'Critical'],
@@ -18,13 +20,16 @@ type Props = {
   source: Source;
   developers: { id: string; name: string }[];
   defaults: ReportForm;
+  environment: string;
+  screenshots: Shots;
   onSubmit: (values: ReportForm) => Promise<Defect>;
   onReported: (defect: Defect) => void;
   onClose: () => void;
 };
 
 export function ReportFields(props: Props) {
-  const { test, source, developers, defaults, onSubmit, onReported, onClose } = props;
+  const { test, source, developers, defaults, environment, screenshots } = props;
+  const { onSubmit, onReported, onClose } = props;
   const {
     form,
     onSubmit: submit,
@@ -38,9 +43,6 @@ export function ReportFields(props: Props) {
   });
   const { register } = form;
   const { errors } = form.formState;
-  const environments = test.environments.includes(defaults.environment)
-    ? test.environments
-    : [defaults.environment, ...test.environments];
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
@@ -79,26 +81,13 @@ export function ReportFields(props: Props) {
         <Textarea grow {...register('actual')} />
       </Field>
       <div className="grid gap-4 tablet:grid-cols-2">
-        <Field label="Environment" error={errors.environment?.message}>
-          <Select {...register('environment')}>
-            {environments.map((environment) => (
-              <option key={environment}>{environment}</option>
-            ))}
-          </Select>
-        </Field>
-        <section className="flex min-w-0 flex-col gap-2">
-          <h3 className="text-label text-text">Evidence</h3>
-          {test.evidence.length > 0 ? (
-            <ul aria-label="Evidence on the defect" className="flex flex-col gap-2">
-              {test.evidence.map((file) => (
-                <EvidenceChip key={file.id} file={file} />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-body-sm text-text-3">No screenshot attached.</p>
-          )}
+        <section className="flex min-w-0 flex-col gap-1">
+          <h3 className="text-label text-text">Environment</h3>
+          <p className="text-body text-text-2">{environment}</p>
         </section>
+        <Screenshots {...screenshots} />
       </div>
+      {test.testCase.testData.length > 0 && <TestDataList items={test.testCase.testData} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
           Cancel

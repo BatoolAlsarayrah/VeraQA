@@ -14,6 +14,7 @@ import { RejectedNote } from '../components/RejectedNote';
 import { ScenarioActions } from '../components/ScenarioActions';
 import { ScenarioFacts } from '../components/ScenarioFacts';
 import { ScenarioForm } from '../components/ScenarioForm';
+import { filtersFrom, matches } from '../filters';
 import { byRequirement } from '../groups';
 
 export function ScenarioPage() {
@@ -25,8 +26,13 @@ export function ScenarioPage() {
   const query = useQuery(scenarioQuery(projectId, scenarioId));
   const list = useQuery(scenariosQuery(projectId));
   const content = useRef<HTMLDivElement>(null);
+  // Opened from a filtered list, the scenario carries the list's filters, so the next one after a
+  // decision is the next one the list shows.
+  const filters = filtersFrom(params);
   const review = useReview({
-    items: byRequirement(list.data?.items ?? []).flatMap((group) => group.items),
+    items: byRequirement((list.data?.items ?? []).filter((item) => matches(item, filters))).flatMap(
+      (group) => group.items,
+    ),
     openId: scenarioId,
     noun: 'scenario',
     path: (id) => (id ? paths.scenario(projectId, id) : paths.scenarios(projectId)),
@@ -64,9 +70,14 @@ export function ScenarioPage() {
     );
   }
 
-  const { status, priority, origin } = scenario;
+  const { status, priority } = scenario;
   const canEdit = canEditDrafts && (status !== 'approved' || canDecide);
-  const edit = (on: boolean) => setParams(on ? { edit: '' } : {}, { replace: true });
+  const edit = (on: boolean) => {
+    const next = new URLSearchParams(params);
+    if (on) next.set('edit', '');
+    else next.delete('edit');
+    setParams(next, { replace: true });
+  };
 
   return (
     <>
@@ -79,7 +90,7 @@ export function ScenarioPage() {
         eyebrow={
           <>
             <span className="text-id text-primary">{scenario.id}</span>
-            <StatusBadge status={status} ai={origin === 'ai'} />
+            <StatusBadge status={status} ai />
             {priority && <PriorityBadge level={priority} />}
           </>
         }

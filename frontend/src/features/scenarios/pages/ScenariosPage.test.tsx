@@ -80,6 +80,31 @@ describe('ScenariosPage', () => {
     expect(getDb().scenarios.find((entry) => entry.id === 'SC-009')?.status).toBe('pending-review');
   });
 
+  it('keeps the filters through approve and Undo, and moves to the next one they show', async () => {
+    const other = getDb().scenarios.find(
+      (entry) => entry.projectId === ECOM && entry.id === 'SC-008',
+    );
+    if (other) other.status = 'pending-review';
+    const router = visit('?requirement=REQ-014&q=SC');
+    const kept = () => {
+      expect(router.state.location.search).toBe('?requirement=REQ-014&q=SC');
+      expect(screen.getByRole('combobox', { name: 'Requirement' })).toHaveValue('REQ-014');
+      expect(screen.getByRole('searchbox', { name: 'Search scenarios' })).toHaveValue('SC');
+    };
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve SC-009' }));
+    // SC-004 is pending too, but the filters only show REQ-014's scenarios.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Approve SC-008' })).toHaveFocus(),
+    );
+    expect(screen.getByText('SC-008 is next.')).toBeInTheDocument();
+    kept();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('button', { name: 'Approve SC-009' })).toBeInTheDocument();
+    kept();
+  });
+
   it('rejects with a reason and shows it as rejected', async () => {
     visit();
 
