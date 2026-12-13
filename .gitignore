@@ -28,3 +28,15 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 *.local
+# Backend local configuration
+/backend/config/database.php
+
+# Backend dependencies
+/backend/vendor/
+
+# Private runtime storage
+/backend/storage/
+/storage/
+
+# Private database backups
+/database/private/
