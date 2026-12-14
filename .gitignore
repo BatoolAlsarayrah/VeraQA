@@ -29,5 +29,18 @@ npm-debug.log*
 Thumbs.db
 *.local
 
+# Backend local configuration
+/backend/config/database.php
+
+# Backend dependencies
+/backend/vendor/
+
+# Private runtime storage
+/backend/storage/
+/storage/
+
+# Private database backups
+/database/private/
+
 # Test output
 test-results.txt
