@@ -146,7 +146,7 @@ describe('Generate test cases', () => {
     const jobId = await generateTestCases(ECOM);
     visit(`/test-cases/generate?job=${jobId}`);
 
-    const [first, second] = resultOf(jobId).groups[0]?.testCases ?? [];
+    const [first] = resultOf(jobId).groups[0]?.testCases ?? [];
     const drafts = await screen.findByRole('region', { name: 'Test case drafts' });
     const opened = within(drafts).getByRole('button', { name: new RegExp(`^${first?.id ?? ''}`) });
     expect(opened).toHaveAttribute('aria-expanded', 'true');
@@ -160,12 +160,6 @@ describe('Generate test cases', () => {
 
     await userEvent.click(opened);
     expect(opened).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(
-      within(drafts).getByRole('button', { name: new RegExp(`^${second?.id ?? ''}`) }),
-    );
-    expect(
-      await within(drafts).findByRole('list', { name: `Steps of ${second?.id ?? ''}` }),
-    ).toBeInTheDocument();
   });
 
   it('says when drafting stopped and lets the person try again', async () => {

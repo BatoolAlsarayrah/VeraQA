@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { request } from '@/lib';
 import { Job, JobStart, list, Scenario, ScenarioSummary } from '@/types';
 
+import { draftScenarios, vagueReason } from '../ai';
 import { setFlags } from '../api';
+import type { RequirementRecord } from '../db';
 import { getDb } from '../db';
 import { mockServer } from '../server';
 
@@ -134,20 +136,116 @@ describe('reviewing scenarios', () => {
 });
 
 describe('scenario generation', () => {
+  it('generates scenarios once when approved requirements contain duplicate text', async () => {
+    const db = getDb();
+    const original = db.requirements.find(
+      (entry) =>
+        entry.projectId === 'e-commerce-portal-v2' &&
+        entry.status === 'approved' &&
+        !db.scenarios.some(
+          (scenario) =>
+            scenario.projectId === entry.projectId &&
+            scenario.requirementId === entry.id &&
+            scenario.status !== 'rejected',
+        ),
+    );
+    if (!original) throw new Error('Expected an uncovered approved requirement');
+    db.requirements.push({ ...original, id: 'REQ-099', title: `${original.title} (duplicate)` });
+
+    const { jobId } = await request(`${BASE}/generate`, JobStart, { method: 'POST' });
+    const job = await request(`/jobs/${jobId}`, Job);
+
+    if (job.kind !== 'scenario-generation') throw new Error('Expected a scenario generation job');
+    expect(job.result?.duplicates).toBe(1);
+    expect(job.result?.groups.filter((group) => group.requirement.id === original.id)).toHaveLength(
+      1,
+    );
+    expect(job.result?.groups.some((group) => group.requirement.id === 'REQ-099')).toBe(false);
+  });
+
+  it('drafts one specific scenario for each Arabic authentication requirement', () => {
+    const requirement = (text: string) =>
+      ({ id: 'REQ-AUTH', title: text, text, type: 'functional' }) as unknown as RequirementRecord;
+
+    const login = draftScenarios(
+      requirement(
+        'يجب أن يسمح النظام للمستخدمين بتسجيل الدخول باستخدام البريد الإلكتروني وكلمة المرور.',
+      ),
+    );
+    expect(login).toHaveLength(1);
+    expect(login[0]).toMatchObject({
+      type: 'positive',
+      title: 'تسجيل الدخول ببريد إلكتروني وكلمة مرور صحيحة',
+    });
+    expect(login[0]?.description).toContain('يسمح النظام للمستخدم بتسجيل الدخول');
+
+    const recovery = draftScenarios(
+      requirement('يجب أن يتيح النظام للمستخدم استعادة كلمة المرور عن طريق البريد الإلكتروني.'),
+    );
+    expect(recovery).toHaveLength(1);
+    expect(recovery[0]).toMatchObject({
+      type: 'positive',
+      title: 'استعادة كلمة المرور عبر البريد الإلكتروني',
+    });
+
+    const invalid = draftScenarios(
+      requirement('يجب أن يعرض النظام رسالة خطأ عند إدخال بيانات اعتماد غير صالحة.'),
+    );
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toMatchObject({
+      type: 'negative',
+      title: 'إظهار رسالة خطأ عند إدخال بيانات اعتماد غير صالحة',
+    });
+    expect(invalid[0]?.description).toContain('يعرض النظام رسالة خطأ');
+    expect(invalid[0]?.title).not.toContain('Refuse what isn’t allowed');
+  });
+
+  it('flags vague Arabic and English claims and targets restricted actions specifically', () => {
+    const requirement = (text: string) =>
+      ({ id: 'REQ-VAGUE', title: text, text, type: 'functional' }) as unknown as RequirementRecord;
+
+    const arabic = vagueReason(requirement('يجب أن يعمل النظام بسرعة وبشكل آمن.'));
+    const english = vagueReason(requirement('The system shall show relevant results quickly.'));
+    expect(arabic).toContain('غامض وغير قابل للاختبار');
+    expect(english).toContain('Too vague to test');
+
+    const restricted = draftScenarios(
+      requirement(
+        'The system shall prevent users from performing actions they are not allowed to perform.',
+      ),
+    );
+    expect(restricted).toHaveLength(1);
+    expect(restricted[0]).toMatchObject({
+      type: 'negative',
+      title: 'Block an action the user is not allowed to perform',
+    });
+    expect(restricted[0]?.description).toContain('Attempt the restricted action');
+
+    const restrictedArabic = draftScenarios(
+      requirement('يجب أن يمنع النظام المستخدمين من تنفيذ الإجراءات التي لا يُسمح لهم بها.'),
+    );
+    expect(restrictedArabic).toHaveLength(1);
+    expect(restrictedArabic[0]).toMatchObject({
+      type: 'negative',
+      title: 'منع المستخدم من تنفيذ إجراء غير مسموح',
+    });
+    expect(restrictedArabic[0]?.description).toContain('حاول تنفيذ الإجراء المقيّد');
+  });
+
   it('drafts scenarios for approved requirements that have none, and names the vague ones', async () => {
     const { jobId } = await request(`${BASE}/generate`, JobStart, { method: 'POST' });
     const job = await request(`/jobs/${jobId}`, Job);
 
     if (job.kind !== 'scenario-generation') throw new Error('Expected a scenario generation job');
     expect(job.status).toBe('done');
-    expect(job.result).toMatchObject({ read: 14, covered: 12, drafted: 23 });
+    expect(job.result).toMatchObject({ read: 14, covered: 12, drafted: 12 });
     expect(job.result?.tooVague.map((entry) => entry.requirement.id)).toEqual([
       'REQ-021',
       'REQ-022',
     ]);
     expect(job.items.find((item) => item.id === 'REQ-001')).toMatchObject({
       progress: 'done',
-      drafted: 2,
+      drafted: 1,
     });
 
     const drafts = await request(BASE, list(ScenarioSummary), {
@@ -155,9 +253,21 @@ describe('scenario generation', () => {
     });
     expect(drafts.items).toMatchObject([
       { id: 'SC-014', status: 'pending-review', origin: 'ai', type: 'positive' },
-      { id: 'SC-015', type: 'negative' },
     ]);
-    expect(getDb().notifications[0]?.title).toBe('23 scenario drafts are ready for review');
+    expect(getDb().notifications[0]?.title).toBe('12 scenario drafts are ready for review');
+  });
+
+  it('allows regeneration after all drafts for a requirement are rejected', async () => {
+    const { jobId } = await request(`${BASE}/generate`, JobStart, { method: 'POST' });
+    await request(`/jobs/${jobId}`, Job);
+    await post('SC-014/reject', { reason: 'Replace this draft with a revised scenario.' });
+
+    const next = await request(`${BASE}/generate`, JobStart, { method: 'POST' });
+    const job = await request(`/jobs/${next.jobId}`, Job);
+
+    if (job.kind !== 'scenario-generation') throw new Error('Expected a scenario generation job');
+    expect(job.result).toMatchObject({ read: 3, covered: 1, drafted: 1 });
+    expect(job.items.find((item) => item.id === 'REQ-001')).toMatchObject({ drafted: 1 });
   });
 
   it('runs one generation at a time', async () => {

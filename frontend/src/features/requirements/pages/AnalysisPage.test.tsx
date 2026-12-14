@@ -85,6 +85,17 @@ describe('AI analysis', () => {
     );
   });
 
+  it('reports repeated requirements skipped during analysis', async () => {
+    const statement = 'The system shall archive orders securely';
+    const { jobId } = await start(`${statement}\n${statement.toUpperCase()}.`);
+    visit(`?job=${jobId}`);
+
+    expect(await screen.findByText(/1 duplicate requirement skipped/)).toHaveTextContent(
+      'Duplicate statements already in this project or repeated in this batch were not added.',
+    );
+    expect(getDb().requirements.filter((entry) => entry.text.startsWith(statement))).toHaveLength(1);
+  });
+
   it('says where a failed analysis stopped and offers to try again', async () => {
     setFlags({ failJob: true });
     await start();

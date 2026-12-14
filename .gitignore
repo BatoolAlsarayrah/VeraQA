@@ -28,6 +28,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 *.local
+
 # Backend local configuration
 /backend/config/database.php
 
@@ -40,3 +41,6 @@ Thumbs.db
 
 # Private database backups
 /database/private/
+
+# Test output
+test-results.txt

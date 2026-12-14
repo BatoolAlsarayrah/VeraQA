@@ -413,6 +413,7 @@ export const requirementHandlers = [
       items: [record.id],
       result: {
         requirements: 1,
+        duplicates: 0,
         sections: 1,
         ambiguous: kinds('ambiguous'),
         missingInformation: kinds('missing-information'),

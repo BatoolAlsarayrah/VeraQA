@@ -44,6 +44,7 @@ function scenarioResult(
     drafted: groups.reduce((sum, group) => sum + group.scenarios.length, 0),
     read: read.length,
     covered: groups.length,
+    duplicates: 0,
     tooVague: tooVague.map(([id, reason]) => ({ requirement: requirement(id), reason })),
     groups,
   };
@@ -142,6 +143,7 @@ export function jobs(t: Clock, records: Records): JobRecord[] {
       items: [],
       result: {
         requirements: 26,
+        duplicates: 0,
         sections: 9,
         ambiguous: 4,
         missingInformation: 2,

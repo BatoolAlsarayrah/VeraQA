@@ -41,6 +41,23 @@ describe('requirement lists', () => {
   });
 });
 
+describe('duplicate requirement intake', () => {
+  it('skips repeated and already-existing statements before saving analysis drafts', async () => {
+    const existing = getDb().requirements.find((entry) => entry.projectId === 'e-commerce-portal-v2');
+    if (!existing) throw new Error('Expected a seeded requirement');
+    const unique = 'The system shall archive orders securely';
+    const { jobId } = await request(`${BASE}/typed`, JobStart, {
+      method: 'POST',
+      body: { text: `${unique}\n${unique.toUpperCase()}.\n${existing.text}` },
+    });
+    const job = await request(`/jobs/${jobId}`, Job);
+
+    if (job.kind !== 'analysis') throw new Error('Expected an analysis job');
+    expect(job.result).toMatchObject({ requirements: 1, duplicates: 2 });
+    expect(getDb().requirements.filter((entry) => entry.text.startsWith(unique))).toHaveLength(1);
+  });
+});
+
 describe('requirement detail', () => {
   it('shows the findings, the rewrite and where it came from', async () => {
     const requirement = await get('REQ-015');

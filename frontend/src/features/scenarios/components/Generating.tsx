@@ -10,7 +10,7 @@ import type { ScenarioGeneration } from '../api';
 
 const steps = [
   'Reads each approved requirement and the AI flags you resolved.',
-  'Drafts scenarios that cover the normal case, edge cases and failures.',
+  'Drafts distinct scenarios for the stated behavior without inventing failure paths.',
   'Links every scenario to the requirement it came from.',
   'Saves them as AI drafts. Nothing is approved until a person reviews it.',
 ];
