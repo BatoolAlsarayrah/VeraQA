@@ -51,6 +51,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Requirements     | `POST /projects/{p}/requirements/{id}/return-to-review`     | Core  |
 | Requirements     | `POST /projects/{p}/requirements/approve-all`               | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/findings/{n}/resolve` | Core  |
+| Requirements     | `POST /projects/{p}/requirements/{id}/reanalyze`            | Later |
 | Jobs             | `GET /jobs/{jobId}`                                         | Core  |
 | Jobs             | `GET /projects/{p}/jobs?active=true`                        | Core  |
 | Jobs             | `POST /jobs/{jobId}/cancel`                                 | Later |
@@ -90,7 +91,6 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Defects          | `POST /projects/{p}/defects/{id}/start-retest`              | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/retest`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/{id}/reopen`                    | Core  |
-
 | Defects          | `POST /projects/{p}/defects/{id}/assign`                    | Core  |
 | Defects          | `POST /projects/{p}/defects/draft`                          | Later |
 | Dashboard        | `GET /projects/{p}/dashboard`                               | Core  |
