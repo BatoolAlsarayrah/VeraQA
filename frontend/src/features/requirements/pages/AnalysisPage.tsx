@@ -83,14 +83,24 @@ export function AnalysisPage() {
         />
       </Panel>
       {done && (
-        <div className="flex flex-wrap gap-3 max-tablet:flex-col">
-          <LinkButton variant="primary" to={paths.requirements(projectId)}>
-            Review requirements
-          </LinkButton>
-          <LinkButton to={paths.addRequirements(projectId)}>
-            {analysis.files.length ? 'Add another file' : 'Add more requirements'}
-          </LinkButton>
-        </div>
+        <>
+          {analysis.result?.duplicates ? (
+            <Panel>
+              <p role="status" className="text-body-sm text-text-2">
+                {counted(analysis.result.duplicates, 'duplicate requirement')} skipped. Duplicate
+                statements already in this project or repeated in this batch were not added.
+              </p>
+            </Panel>
+          ) : null}
+          <div className="flex flex-wrap gap-3 max-tablet:flex-col">
+            <LinkButton variant="primary" to={paths.requirements(projectId)}>
+              Review requirements
+            </LinkButton>
+            <LinkButton to={paths.addRequirements(projectId)}>
+              {analysis.files.length ? 'Add another file' : 'Add more requirements'}
+            </LinkButton>
+          </div>
+        </>
       )}
       {ended && (
         <div className="flex flex-wrap gap-3 max-tablet:flex-col">

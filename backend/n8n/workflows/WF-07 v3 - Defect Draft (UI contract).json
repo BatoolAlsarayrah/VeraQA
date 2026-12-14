@@ -1,0 +1,222 @@
+{
+  "name": "WF-07 v3 - Defect Draft (UI contract)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa-agent/v3/defect-draft",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7b78b012-4fbb-4f07-afa2-093230a9c49f",
+      "name": "Receive Job",
+      "webhookId": "5d17204e-e632-4c03-a9e5-f4789e9dc2f8"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\n\nconst body = $input.first().json.body;\nif (!body || typeof body !== \"object\" || Array.isArray(body)) throw new Error(\"Invalid request body.\");\nconst language = body.language === \"ar\" ? \"ar\" : \"en\";\nconst tc = body.testCase;\nif (!tc || !cleanStr(tc.title) || !Array.isArray(tc.steps) || tc.steps.length === 0) throw new Error(\"testCase needs a title and steps.\");\nconst steps = tc.steps.map((s, i) => ({ n: Number.isInteger(s && s.n) ? s.n : i + 1, action: cleanStr(s && s.action) || \"\", expected: cleanStr(s && s.expected) || \"\" }));\nconst failedStep = Number.isInteger(body.failedStep) ? body.failedStep : steps.length;\nconst failed = steps.find((s) => s.n === failedStep);\nif (!failed) throw new Error(\"failedStep is not one of the test case steps.\");\nconst rq = body.requirement && typeof body.requirement === \"object\" ? body.requirement : {};\nconst sc = body.scenario && typeof body.scenario === \"object\" ? body.scenario : {};\nconst existing = (Array.isArray(body.existingDefects) ? body.existingDefects : [])\n  .filter((d) => d && /^BUG-\\d{3,}$/.test(String(d.id)) && cleanStr(d.title)).slice(0, 40)\n  .map((d) => ({ id: d.id, title: cleanStr(d.title), status: cleanStr(d.status) }));\nreturn [{ json: {\n  language,\n  requirement: { id: cleanStr(rq.id), title: cleanStr(rq.title), text: cleanStr(rq.text) },\n  scenario: { id: cleanStr(sc.id), title: cleanStr(sc.title) },\n  testCase: { id: cleanStr(tc.id), title: cleanStr(tc.title), precondition: cleanStr(tc.precondition), testData: cleanTestData(tc.testData), steps },\n  failedStep, failed,\n  actualNote: cleanStr(body.actualNote) ? cleanStr(body.actualNote).slice(0, 2000) : null,\n  environment: cleanStr(body.environment),\n  existing\n} }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "0c6e377b-44f1-4853-8d81-ad199fc985c1",
+      "name": "Validate Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\nconst v = $input.first().json;\nconst lang = v.language === \"ar\" ? \"Arabic\" : \"English\";\nconst upto = v.testCase.steps.filter((s) => s.n <= v.failedStep).map((s) => `${s.n}. ${s.action} -> expected: ${s.expected}`).join(\"\\n\");\nconst data = v.testCase.testData.map((t) => `${t.label}: ${t.value}`).join(\"; \");\nconst prompt = `You are a senior QA engineer helping a tester write a defect report. A manual test failed. Draft the report fields.\n\nFACTS (all you know):\nRequirement ${v.requirement.id || \"\"}: ${v.requirement.text || v.requirement.title || \"n/a\"}\nTest case ${v.testCase.id || \"\"}: ${v.testCase.title}\nEnvironment: ${v.environment || \"not given\"}\nTest data: ${data || \"none\"}\nSteps up to the failure:\n${upto}\nFailed at step ${v.failedStep}. Expected there: ${v.failed.expected}\nWhat the tester wrote happened: ${v.actualNote || \"(nothing written yet)\"}\n${v.existing.length ? \"\\nEXISTING DEFECTS:\\n\" + v.existing.map((d) => `${d.id} [${d.status || \"?\"}]: ${d.title}`).join(\"\\n\") : \"\"}\n\nRULES:\n1. Use ONLY the facts above. Never invent what the system did, error messages, numbers, causes or fixes. If the tester wrote nothing, you do not know what happened.\n2. \"title\": one specific line, at most 90 characters, saying what is wrong, like \"Account locks after 6 failed attempts instead of 5\". When the tester's note is empty, base the title on what should have happened (\"... does not <expected behaviour>\") and do not claim a symptom.\n3. \"actual\": the tester's note rewritten clearly in ${lang}: same facts, fix wording only, no additions. null when the tester wrote nothing.\n4. \"severity\": critical (core function blocked, data loss or security hole), high (important function wrong and no workaround), medium (wrong but there is a workaround), low (cosmetic or minor). When the facts do not settle it, choose \"medium\". \"severity_reason\": one sentence in ${lang} naming the fact it rests on.\n5. \"possible_duplicate_of\": the id of an EXISTING DEFECT that clearly describes the same problem, else null. Never invent an id.\n6. Write title and severity_reason in ${lang}.\n7. Return valid JSON only. No Markdown, no code fences, no commentary.\n\nOUTPUT FORMAT:\n{ \"title\": \"...\", \"severity\": \"high\", \"severity_reason\": \"...\", \"actual\": null, \"possible_duplicate_of\": null }\n`;\nreturn [{ json: { prompt } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "2e0092f5-52df-4531-a0f4-24cd81de5508",
+      "name": "Build Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        660,
+        0
+      ],
+      "id": "373b6708-d548-4fa5-b03b-1829d5b0f185",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 900,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        660,
+        220
+      ],
+      "id": "9ef4c1d7-ca78-4c56-bac4-b1db69537fe6",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "ezvKVUjn95DDghxM",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cleanStr = (v) => (typeof v === \"string\" && v.trim() ? v.trim() : null);\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in model response.\");\n  let depth = 0, inStr = false, esc = false;\n  for (let i = start; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") depth++;\n    else if (ch === \"}\") { depth--; if (depth === 0) return text.slice(start, i + 1); }\n  }\n  throw new Error(\"The model response was cut off (token limit).\");\n};\nfunction salvageArray(text, key) {\n  const k = text.indexOf('\"' + key + '\"');\n  if (k === -1) return [];\n  const arrStart = text.indexOf(\"[\", k);\n  if (arrStart === -1) return [];\n  const found = [];\n  let depth = 0, inStr = false, esc = false, objStart = -1;\n  for (let i = arrStart + 1; i < text.length; i++) {\n    const ch = text[i];\n    if (inStr) { if (esc) esc = false; else if (ch === \"\\\\\") esc = true; else if (ch === '\"') inStr = false; continue; }\n    if (ch === '\"') inStr = true;\n    else if (ch === \"{\") { if (depth === 0) objStart = i; depth++; }\n    else if (ch === \"}\") { depth--; if (depth === 0 && objStart !== -1) { try { found.push(JSON.parse(text.slice(objStart, i + 1))); } catch (e) {} objStart = -1; } }\n    else if (ch === \"]\" && depth === 0) break;\n  }\n  return found;\n}\nfunction cleanTestData(list) {\n  if (!Array.isArray(list)) return [];\n  const out = [];\n  for (const t of list) {\n    const label = cleanStr(t && t.label);\n    if (!label || t.value === undefined || t.value === null) continue;\n    out.push({ label, value: String(t.value) });\n    if (out.length >= 8) break;\n  }\n  return out;\n}\nfunction mkSteps(labels, idx, details) {\n  return labels.map((label, i) => ({ label, detail: i < idx ? (details[i] ?? null) : null, status: i < idx ? \"done\" : (i === idx ? \"running\" : \"waiting\") }));\n}\nconst result = $input.first().json;\nconst v = $(\"Validate Input\").first().json;\nlet parsed = null, error = null;\ntry {\n  if (result.error) throw new Error(typeof result.error === \"string\" ? result.error : (result.error.message || \"model call failed\"));\n  if (typeof result.text !== \"string\" || !result.text.trim()) throw new Error(\"empty response from model\");\n  parsed = JSON.parse(extractJSONObject(result.text));\n} catch (e) { error = e.message; }\nif (error) {\n  return [{ json: { ok: false, error: { code: \"ai_failed\", message: \"The AI could not draft this defect right now. You can fill it in by hand. \" + error } } }];\n}\nconst titleRaw = cleanStr(parsed.title);\nconst sev = String(parsed.severity || \"\").toLowerCase();\nconst severity = [\"critical\", \"high\", \"medium\", \"low\"].includes(sev) ? sev : \"medium\";\nconst dupId = v.existing.some((d) => d.id === parsed.possible_duplicate_of) ? parsed.possible_duplicate_of : null;\nconst actual = v.actualNote ? (cleanStr(parsed.actual) || v.actualNote) : null;   // never invent what happened\nconst steps = [];\nif (v.testCase.precondition) steps.push(v.testCase.precondition);\nfor (const s of v.testCase.steps) if (s.n <= v.failedStep && s.action) steps.push(s.action);\nconst needsInput = [];\nif (!actual) needsInput.push(\"actual\");\nreturn [{ json: { ok: true, engine: \"wf07-v2.0\", draft: {\n  title: (titleRaw || `${v.testCase.title}: step ${v.failedStep} fails`).slice(0, 120),\n  severity,\n  severityReason: cleanStr(parsed.severity_reason),\n  actual,\n  expected: v.failed.expected,\n  steps,\n  possibleDuplicateOf: dupId,\n  needsInput\n} } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "3132addc-069c-4425-aab0-1042284eb9a9",
+      "name": "Parse Draft"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $json;\nconst out = JSON.parse(JSON.stringify(item));\nif (out.ok && out.draft) {\n  const sev = { \"critical\": \"Critical\", \"high\": \"High\", \"medium\": \"Medium\", \"low\": \"Low\" };\n  out.draft.ui = {\n    version: \"vera.defect/1.0\",\n    title: out.draft.title,\n    severity: sev[String(out.draft.severity || \"\").toLowerCase()] || \"Medium\",\n    status: \"Open\",\n    expected: out.draft.expected || null,\n    actual: out.draft.actual || null,\n    steps: out.draft.steps || [],\n    possibleDuplicateOf: out.draft.possibleDuplicateOf || null,\n    needsInput: out.draft.needsInput || []\n  };\n}\nreturn [{ json: out }];"
+      },
+      "id": "ui-map-wf-07",
+      "name": "Map to UI Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "5e620948-64c8-48fa-843c-a889dc2edf0f",
+      "name": "Respond Draft"
+    }
+  ],
+  "connections": {
+    "Receive Job": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Draft": {
+      "main": [
+        [
+          {
+            "node": "Map to UI Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to UI Contract": {
+      "main": [
+        [
+          {
+            "node": "Respond Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

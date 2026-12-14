@@ -129,8 +129,9 @@ describe('test case generation', () => {
     await request('/projects/e-commerce-portal-v2/scenarios/SC-002', Scenario, {
       method: 'PATCH',
       body: {
-        title: 'Refuse an email that is already registered',
-        description: 'Registering again with an email that already has an account is refused.',
+        title: 'Show an error for a registered email',
+        description:
+          '1. Action: Submit the registration form with an already registered email. | Expected: The registration request is sent.\n2. Action: Check the response. | Expected: The system displays an error message.',
         precondition: 'An account is already registered with the email used.',
         type: 'negative',
         testData: [{ label: 'Registered email', value: 'taken@shop.com' }],
@@ -141,8 +142,7 @@ describe('test case generation', () => {
 
     if (job.kind !== 'test-case-generation') throw new Error('Expected a test case generation job');
     expect(job.result?.groups[0]?.testCases.map((entry) => [entry.id, entry.type])).toEqual([
-      ['TC-053', 'normal'],
-      ['TC-054', 'wrong-input'],
+      ['TC-053', 'wrong-input'],
     ]);
     const draft = await request(`${BASE}/TC-053`, TestCase);
     expect(draft).toMatchObject({
@@ -150,6 +150,14 @@ describe('test case generation', () => {
       origin: 'ai',
       testData: [{ value: 'taken@shop.com' }],
       requirement: { id: 'REQ-011' },
+      steps: [
+        {
+          n: 1,
+          action: 'Submit the registration form with an already registered email.',
+          expected: 'The registration request is sent.',
+        },
+        { n: 2, action: 'Check the response.', expected: 'The system displays an error message.' },
+      ],
     });
   });
 });

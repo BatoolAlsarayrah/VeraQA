@@ -31,6 +31,7 @@ const ItemProgress = z.enum(['waiting', 'running', 'done']);
 
 export const AnalysisResult = z.object({
   requirements: z.number().int().nonnegative(),
+  duplicates: z.number().int().nonnegative().default(0),
   sections: z.number().int().nonnegative(),
   ambiguous: z.number().int().nonnegative(),
   missingInformation: z.number().int().nonnegative(),
@@ -43,6 +44,7 @@ export const ScenarioGenerationResult = z.object({
   drafted: z.number().int().nonnegative(),
   read: z.number().int().nonnegative(),
   covered: z.number().int().nonnegative(),
+  duplicates: z.number().int().nonnegative().default(0),
   tooVague: z.array(z.object({ requirement: RequirementRef, reason: z.string().min(1) })),
   groups: z.array(
     z.object({

@@ -1,0 +1,346 @@
+{
+  "name": "WF-06 - Duplicate Requirements Detection",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa-agent/v1/detect-duplicates",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -960,
+        112
+      ],
+      "id": "147aa8d4-1da9-4721-a2cb-570c4e591215",
+      "name": "Webhook",
+      "webhookId": "13c682ed-67aa-4a93-9465-8a8f5fd1cc23"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json.body;\n\nif (\n  !input ||\n  typeof input !== 'object' ||\n  Array.isArray(input)\n) {\n  throw new Error('Invalid request body.');\n}\n\nif (input.action !== 'detect_duplicates') {\n  throw new Error('Invalid action. Expected detect_duplicates.');\n}\n\nif (\n  typeof input.project_id !== 'string' ||\n  !input.project_id.trim()\n) {\n  throw new Error('project_id is required.');\n}\n\nif (\n  !Array.isArray(input.requirements) ||\n  input.requirements.length === 0\n) {\n  throw new Error('requirements must be a non-empty array.');\n}\n\nconst seen = new Set();\n\nconst reqs = input.requirements.map((r, i) => {\n  if (\n    !r ||\n    typeof r !== 'object' ||\n    Array.isArray(r)\n  ) {\n    throw new Error(\n      `Requirement at index ${i} must be an object.`\n    );\n  }\n\n  if (\n    typeof r.id !== 'string' ||\n    !r.id.trim()\n  ) {\n    throw new Error(\n      `Requirement at index ${i} has invalid ID.`\n    );\n  }\n\n  const normalizedId = r.id.trim();\n\n  if (seen.has(normalizedId)) {\n    throw new Error(\n      `Duplicate requirement ID found: ${normalizedId}.`\n    );\n  }\n\n  seen.add(normalizedId);\n\n  if (\n    typeof r.description !== 'string' ||\n    !r.description.trim()\n  ) {\n    throw new Error(\n      `Requirement ${normalizedId} has invalid description.`\n    );\n  }\n\n  const original_text =\n    typeof r.original_text === 'string' &&\n    r.original_text.trim()\n      ? r.original_text\n      : r.source;\n\n  if (\n    typeof original_text !== 'string' ||\n    !original_text.trim()\n  ) {\n    throw new Error(\n      `Requirement ${normalizedId} has no original source text.`\n    );\n  }\n\n  return {\n    ...r,\n    original_text\n  };\n});\n\nreturn [\n  {\n    json: {\n      success: true,\n      action: 'detect_duplicates',\n      project_id: input.project_id.trim(),\n      language: input.language === 'ar' ? 'ar' : 'en',\n      total_requirements: reqs.length,\n      requirements: reqs\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -736,
+        112
+      ],
+      "id": "86e350f1-a914-47e9-a692-abeaef845f69",
+      "name": "Validate and Prepare Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d=$input.first().json;const size=12;const out=[];\nfor(let i=0;i<d.requirements.length;i+=size){const batch=d.requirements.slice(i,i+size);const prompt=`You are a requirements analyst. Create compact normalized fingerprints for duplicate detection, translating Arabic meaning into canonical English. Do not classify duplicates. Preserve IDs. For each item output id, domain (short feature), behavior_key (canonical English behavior), conditions (array), constraints (array), keywords (3-8 canonical English keywords). Do not invent facts. Return JSON only: {\"fingerprints\":[{\"id\":\"REQ-001\",\"domain\":\"auth\",\"behavior_key\":\"login using email and password\",\"conditions\":[],\"constraints\":[],\"keywords\":[\"login\",\"email\",\"password\"]}]}. Requirements:\\n${JSON.stringify(batch.map(x=>({id:x.id,description:x.description,original_text:(x.original_text&&x.original_text!==x.description)?x.original_text:undefined,type:x.type,source_name:x.source_name})),null,2)}`;out.push({json:{project_id:d.project_id,batch_index:out.length,prompt}})}return out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        112
+      ],
+      "id": "e7ad56b5-825d-4e9f-830a-e94e4bb82d25",
+      "name": "Create Fingerprint Batches"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 20000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -304,
+        112
+      ],
+      "id": "118702f4-aedf-4faf-9a3e-e74fbc2fd680",
+      "name": "Extract Requirement Fingerprints",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 20000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 4000,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        304
+      ],
+      "id": "dcccfc4d-aa52-4a38-b41b-704aaa6396d1",
+      "name": "Groq Chat Model - Fingerprints",
+      "credentials": {
+        "groqApi": {
+          "id": "ezvKVUjn95DDghxM",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst base = $('Validate and Prepare Input').first().json;\nconst ids = new Set(base.requirements.map(r => r.id));\nconst map = new Map();\n\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in Groq response.\");\n  let depth = 0, insideString = false, escaped = false;\n  for (let i = start; i < text.length; i++) {\n    const char = text[i];\n    if (insideString) {\n      if (escaped) escaped = false;\n      else if (char === \"\\\\\") escaped = true;\n      else if (char === '\"') insideString = false;\n      continue;\n    }\n    if (char === '\"') insideString = true;\n    else if (char === \"{\") depth++;\n    else if (char === \"}\") {\n      depth--;\n      if (depth === 0) return text.slice(start, i + 1);\n    }\n  }\n  throw new Error(\"Groq returned an incomplete JSON object.\");\n};\n\nfor (const it of items) {\n  let raw = it.json.text ?? it.json.output ?? it.json.response ?? it.json.content ?? it.json.message?.content;\n  if (typeof raw !== 'string') continue; // fallback below fills it\n  \n  let parsed;\n  try {\n    parsed = JSON.parse(extractJSONObject(raw));\n  } catch (e) {\n    continue; // fallback below fills the missing fingerprints\n  }\n  \n  if (!Array.isArray(parsed.fingerprints)) continue;\n  \n  for (const f of parsed.fingerprints) {\n    if (!f || typeof f.id !== 'string' || !ids.has(f.id)) continue;\n    if (map.has(f.id)) continue;\n    \n    map.set(f.id, {\n      id: f.id,\n      domain: String(f.domain ?? 'general').toLowerCase().trim(),\n      behavior_key: (typeof f.behavior_key === 'string' && f.behavior_key.trim()) ? f.behavior_key.toLowerCase().trim() : f.id.toLowerCase(),\n      conditions: Array.isArray(f.conditions) ? f.conditions : [],\n      constraints: Array.isArray(f.constraints) ? f.constraints : [],\n      keywords: Array.isArray(f.keywords) ? f.keywords.map(v => String(v).toLowerCase().trim()).filter(Boolean) : []\n    });\n  }\n}\n\n// Fallback آمن لأي متطلب نسيه الموديل حتى لا ينهار النظام\nfor (const req of base.requirements) {\n  if (!map.has(req.id)) {\n    const fallbackWords = req.description.toLowerCase().split(/\\W+/).filter(w => w.length > 3).slice(0, 5);\n    map.set(req.id, {\n      id: req.id,\n      domain: 'general',\n      behavior_key: fallbackWords.join(' '),\n      conditions: [],\n      constraints: [],\n      keywords: fallbackWords\n    });\n  }\n}\n\nreturn [{\n  json: {\n    project_id: base.project_id,\n    requirements: base.requirements,\n    fingerprints: [...map.values()]\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        112
+      ],
+      "id": "3faf010d-bd19-4ea5-bf6d-c4e8ac910591",
+      "name": "Parse and Aggregate Fingerprints"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst fp = d.fingerprints;\nconst byId = new Map(d.requirements.map(r => [r.id, r]));\nconst pairs = [];\n\nfunction jac(a, b) {\n  const A = new Set(a), B = new Set(b);\n  if (!A.size || !B.size) return 0;\n  let n = 0;\n  for (const x of A) if (B.has(x)) n++;\n  return n / (A.size + B.size - n);\n}\n\nfor (let i = 0; i < fp.length; i++) {\n  for (let j = i + 1; j < fp.length; j++) {\n    const a = fp[i], b = fp[j];\n    const kw = jac(a.keywords, b.keywords);\n    const behavior = jac(\n      a.behavior_key.split(/\\W+/).filter(x => x.length > 2),\n      b.behavior_key.split(/\\W+/).filter(x => x.length > 2)\n    );\n\n    // تصفية ذكية: نرسل فقط الأزواج التي بينها تشابه فعلي في الكلمات أو السلوك\n    if (kw >= 0.25 || behavior >= 0.25) {\n      pairs.push({\n        a_id: a.id,\n        b_id: b.id,\n        a_text: byId.get(a.id).description,\n        b_text: byId.get(b.id).description,\n        behavior_a: a.behavior_key,\n        behavior_b: b.behavior_key\n      });\n    }\n  }\n}\n\nif (!pairs.length) {\n  return [{\n    json: {\n      project_id: d.project_id,\n      requirements: d.requirements,\n      fingerprints: d.fingerprints,\n      candidate_pairs: [],\n      total_candidate_pairs: 0,\n      prompt: 'No candidate pairs found. Return JSON only: {\"pair_results\":[]}.'\n    }\n  }];\n}\n\nconst batchSize = 10;\nconst REASON_LANG = $('Validate and Prepare Input').first().json.language === 'ar' ? 'Arabic' : 'English';\nconst out = [];\n\nfor (let i = 0; i < pairs.length; i += batchSize) {\n  const batch = pairs.slice(i, i + batchSize);\n  const prompt = `Compare each candidate pair as a Senior QA Analyst. Arabic-English comparison is supported.\nClassify each pair ONLY if they fall into one of these 4 categories (omit unrelated pairs):\n1. \"exact_duplicate\": Identical meaning and rules.\n2. \"semantic_duplicate\": Same core behavior and outcome, worded differently (including Arabic-English equivalents).\n3. \"contradictory\": Same feature/domain, but their conditions, numbers, or rules directly conflict with each other.\n4. \"similar_needs_review\": Closely related features that overlap and need human QA review.\n\nWrite every \"reason\" in ${REASON_LANG}, one short sentence; for a contradiction mention both conflicting values.\n\nReturn JSON only: {\"pair_results\":[{\"a_id\":\"REQ-001\",\"b_id\":\"REQ-011\",\"classification\":\"semantic_duplicate\",\"reason\":\"Brief explanation.\"}]}.\nCandidate pairs:\\n${JSON.stringify(batch)}`;\n\n  out.push({\n    json: {\n      project_id: d.project_id,\n      batch_index: out.length,\n      total_candidate_pairs: pairs.length,\n      candidate_pairs: batch,\n      prompt\n    }\n  });\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        112
+      ],
+      "id": "873cc661-5307-4662-939a-90f9232964a9",
+      "name": "Generate Candidate Pairs and Batches"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 20000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        608,
+        112
+      ],
+      "id": "30f97f26-5af6-4c7a-b464-c78a4d634b91",
+      "name": "Verify Candidate Pairs",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 20000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 4000,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        608,
+        304
+      ],
+      "id": "c6914d86-9a83-4412-b7b1-efe227e154e1",
+      "name": "Groq Chat Model - Pair Verification",
+      "credentials": {
+        "groqApi": {
+          "id": "ezvKVUjn95DDghxM",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst base = $('Parse and Aggregate Fingerprints').first().json;\nconst candidateItems = $('Generate Candidate Pairs and Batches').all();\n\nconst candidateSet = new Set(\n  candidateItems.flatMap(x =>\n    (x.json.candidate_pairs || []).map(p => [p.a_id, p.b_id].sort().join('|'))\n  )\n);\n\nconst totalCandidates = candidateItems[0]?.json?.total_candidate_pairs ?? 0;\nconst valid = new Set(base.requirements.map(r => r.id));\nconst accepted = [];\nconst errors = [];\nconst seenPair = new Set();\n\nconst extractJSONObject = (text) => {\n  const start = text.indexOf(\"{\");\n  if (start === -1) throw new Error(\"No JSON object found in Groq response.\");\n  let depth = 0, insideString = false, escaped = false;\n  for (let i = start; i < text.length; i++) {\n    const char = text[i];\n    if (insideString) {\n      if (escaped) escaped = false;\n      else if (char === \"\\\\\") escaped = true;\n      else if (char === '\"') insideString = false;\n      continue;\n    }\n    if (char === '\"') insideString = true;\n    else if (char === \"{\") depth++;\n    else if (char === \"}\") {\n      depth--;\n      if (depth === 0) return text.slice(start, i + 1);\n    }\n  }\n  throw new Error(\"Groq returned an incomplete JSON object.\");\n};\n\nconst allowedClassifications = [\n  'exact_duplicate',\n  'semantic_duplicate',\n  'contradictory',\n  'similar_needs_review'\n];\n\nfor (const it of items) {\n  let raw = it.json.text ?? it.json.output ?? it.json.response ?? it.json.content ?? it.json.message?.content;\n  let parsed;\n  try {\n    if (typeof raw !== 'string') throw new Error('response missing text');\n    parsed = JSON.parse(extractJSONObject(raw));\n    if (!Array.isArray(parsed.pair_results)) throw new Error('missing pair_results array');\n  } catch (e) {\n    errors.push({ batch: items.indexOf(it) + 1, message: e.message });\n    continue;\n  }\n\n  for (const p of parsed.pair_results) {\n    if (!p || !valid.has(p.a_id) || !valid.has(p.b_id) || p.a_id === p.b_id) {\n      continue;\n    }\n\n    const pairKey = [p.a_id, p.b_id].sort().join('|');\n    if (!candidateSet.has(pairKey) || seenPair.has(pairKey)) {\n      continue;\n    }\n\n    seenPair.add(pairKey);\n\n    if (!allowedClassifications.includes(p.classification)) {\n      continue;\n    }\n\n    if (typeof p.reason !== 'string' || !p.reason.trim()) {\n      continue;\n    }\n\n    accepted.push({\n      a_id: p.a_id,\n      b_id: p.b_id,\n      classification: p.classification,\n      reason: p.reason.trim()\n    });\n  }\n}\n\n// Union-Find Clustering لتجميع المتطلبات المتشابهة أو المتناقضة معاً\nconst parent = new Map([...valid].map(x => [x, x]));\n\nfunction root(x) {\n  let p = parent.get(x);\n  if (p !== x) {\n    p = root(p);\n    parent.set(x, p);\n  }\n  return p;\n}\n\nfunction join(a, b) {\n  const ra = root(a);\n  const rb = root(b);\n  if (ra !== rb) {\n    parent.set(rb, ra);\n  }\n}\n\nfor (const p of accepted) {\n  join(p.a_id, p.b_id);\n}\n\nconst clusters = new Map();\nfor (const id of valid) {\n  const r = root(id);\n  if (!clusters.has(r)) {\n    clusters.set(r, []);\n  }\n  clusters.get(r).push(id);\n}\n\nconst groups = [];\nlet idx = 1;\n\nfor (const ids of clusters.values()) {\n  if (ids.length < 2) continue;\n\n  const edges = accepted.filter(p => ids.includes(p.a_id) && ids.includes(p.b_id));\n  const cls = edges.map(x => x.classification);\n\n  // إعطاء الأولوية القصوى للتناقضات ثم التكرار التام\n  const classification = cls.includes('contradictory')\n    ? 'contradictory'\n    : cls.every(x => x === 'exact_duplicate')\n      ? 'exact_duplicate'\n      : cls.every(x => x === 'similar_needs_review')\n        ? 'similar_needs_review'\n        : 'semantic_duplicate';\n\n  const reason = [...new Set(edges.map(x => x.reason))].slice(0, 4).join(' | ');\n\n  groups.push({\n    group_id: `DUP-${String(idx++).padStart(3, '0')}`,\n    classification,\n    requirement_ids: ids,\n    reason,\n    decision: 'pending'\n  });\n}\n\nreturn [{\n  json: {\n    success: true,\n    action: 'detect_duplicates',\n    project_id: base.project_id,\n    total_requirements: base.requirements.length,\n    total_candidate_pairs: totalCandidates,\n    total_duplicate_groups: groups.length,\n    partial: errors.length > 0,\n    errors,\n    pairs: accepted,\n    duplicate_groups: groups,\n    requirements: base.requirements\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        112
+      ],
+      "id": "3ebfb0b4-f199-4dd4-9d0d-7158634ab896",
+      "name": "Merge and Validate Duplicate Groups"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1056,
+        112
+      ],
+      "id": "94e2afe2-2518-4871-b3cf-f5b1712c4577",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "amount": 5
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        112
+      ],
+      "id": "5dedfb01-e748-4360-b78d-2c9d778bbfd6",
+      "name": "Wait",
+      "webhookId": "c388b5a5-c1f2-4614-8a40-f3c8b69c5881"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "Create Fingerprint Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Fingerprint Batches": {
+      "main": [
+        [
+          {
+            "node": "Extract Requirement Fingerprints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Requirement Fingerprints": {
+      "main": [
+        [
+          {
+            "node": "Parse and Aggregate Fingerprints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model - Fingerprints": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Requirement Fingerprints",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Aggregate Fingerprints": {
+      "main": [
+        [
+          {
+            "node": "Generate Candidate Pairs and Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Candidate Pairs and Batches": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Candidate Pairs": {
+      "main": [
+        [
+          {
+            "node": "Merge and Validate Duplicate Groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model - Pair Verification": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Verify Candidate Pairs",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge and Validate Duplicate Groups": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Verify Candidate Pairs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "0370394e-03e8-47d6-93ef-55bd324cefcc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "28925bb2bfeb8ea1de09785f1ac1899176ca0b1f78ec3e4e3dff6a222728b689"
+  },
+  "nodeGroups": [],
+  "id": "NPZHvfCA9FUC5Sbx",
+  "tags": []
+}
