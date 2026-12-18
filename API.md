@@ -425,7 +425,7 @@ Errors: `422 validation` with `fields.confirmName` when the name isn't typed exa
 
 `workspace`. Members, and every assignee picker (assign work, run assignees, the developer on a defect report).
 
-Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, roles and `capabilities` (pickers use them to offer only people who can do the work); with `manage`, each member also has `email`, `status` and `workload`, and pending invitations are listed with `status: "invited"` and no capabilities.
+Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, roles and `capabilities` (pickers use them to offer only people who can do the work); with `manage`, each member also has `email`, `status` and `workload`, and pending invitations are listed with `status: "invited"`, the invited address as both `name` and `email`, and no capabilities. Members shows them as Invited, with no workload.
 
 ```json
 {
@@ -443,7 +443,7 @@ Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, r
 
 #### `POST /projects/{p}/invitations` · Core
 
-`manage`. Projects, the Invite people dialog that opens after creating a team project.
+`manage`. The Invite people dialog, on Members and after creating a team project on Your projects.
 
 Request: `{ "emails": ["name@company.com"], "role": "qa-engineer" }`. `role` is `qa-lead`, `qa-engineer` or `developer`; nobody is invited as project manager. Response `204`.
 
@@ -1623,6 +1623,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-18 · Members:** the Members screen is built. It reads `GET /projects/{p}/members` (pending invitations show as Invited) and opens Invite people, which calls `POST /projects/{p}/invitations`. Documentation only: the backend doesn't need to change anything.
 - **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
 - **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { Button, EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
-import { InviteDialog } from '@/features/members';
+import { InviteDialog, sentTo } from '@/features/members';
 import { paths } from '@/lib';
 import type { Project } from '@/types';
 
@@ -52,12 +52,6 @@ function Projects({ onCreate }: { onCreate: () => void }) {
     );
   }
   return <ProjectList projects={projects.data} />;
-}
-
-function sentTo(emails: string[]) {
-  return emails.length === 1
-    ? `Invite sent to ${emails[0] ?? ''}`
-    : `Invites sent to ${emails.length} people`;
 }
 
 export function ProjectsPage() {
