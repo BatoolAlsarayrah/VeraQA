@@ -43,7 +43,9 @@ describe('requirement lists', () => {
 
 describe('duplicate requirement intake', () => {
   it('skips repeated and already-existing statements before saving analysis drafts', async () => {
-    const existing = getDb().requirements.find((entry) => entry.projectId === 'e-commerce-portal-v2');
+    const existing = getDb().requirements.find(
+      (entry) => entry.projectId === 'e-commerce-portal-v2',
+    );
     if (!existing) throw new Error('Expected a seeded requirement');
     const unique = 'The system shall archive orders securely';
     const { jobId } = await request(`${BASE}/typed`, JobStart, {

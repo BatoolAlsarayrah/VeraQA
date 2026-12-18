@@ -93,7 +93,9 @@ describe('AI analysis', () => {
     expect(await screen.findByText(/1 duplicate requirement skipped/)).toHaveTextContent(
       'Duplicate statements already in this project or repeated in this batch were not added.',
     );
-    expect(getDb().requirements.filter((entry) => entry.text.startsWith(statement))).toHaveLength(1);
+    expect(getDb().requirements.filter((entry) => entry.text.startsWith(statement))).toHaveLength(
+      1,
+    );
   });
 
   it('says where a failed analysis stopped and offers to try again', async () => {
