@@ -11,7 +11,6 @@ export const ActivityType = z.enum([
   'defects',
   'invalid',
   'blocked',
-  'ai',
 ]);
 export type ActivityType = z.infer<typeof ActivityType>;
 
@@ -45,3 +44,9 @@ export const ActivityEntry = z.object({
   count: z.number().int().positive().nullable(),
 });
 export type ActivityEntry = z.infer<typeof ActivityEntry>;
+
+export const ActivityPage = z.object({
+  items: z.array(ActivityEntry),
+  nextCursor: z.string().min(1).nullable(),
+});
+export type ActivityPage = z.infer<typeof ActivityPage>;

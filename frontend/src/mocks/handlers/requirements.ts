@@ -200,7 +200,7 @@ onJobDone('analysis', (db, job) => {
   addActivity(db, {
     projectId: job.projectId,
     actor: { type: 'ai' },
-    type: 'ai',
+    type: 'srs',
     action: issues ? 'flagged' : 'analyzed',
     item: {
       type: 'file',

@@ -18,12 +18,12 @@ export type Filter = {
 
 type Props = {
   noun: string;
-  search: string;
   filters: Filter[];
-  shown: number;
-  onSearch: (text: string) => void;
   onPick: (name: string, value: string) => void;
-};
+} & (
+  | { search: string; shown: number; onSearch: (text: string) => void }
+  | { search?: undefined; shown?: undefined; onSearch?: undefined }
+);
 
 function Selects({ filters, onPick }: Pick<Props, 'filters' | 'onPick'>) {
   const id = useId();
@@ -65,15 +65,17 @@ export function ListFilters({ noun, search, filters, shown, onSearch, onPick }: 
       onSubmit={(event) => event.preventDefault()}
       className="flex flex-wrap items-center gap-x-4 gap-y-3"
     >
-      <Input
-        type="search"
-        aria-label={`Search ${noun}s`}
-        placeholder="Search IDs or titles"
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
-        className="min-w-0 flex-1 basis-48 tablet:max-w-72"
-      />
-      {wide ? (
+      {onSearch && (
+        <Input
+          type="search"
+          aria-label={`Search ${noun}s`}
+          placeholder="Search IDs or titles"
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          className="min-w-0 flex-1 basis-48 tablet:max-w-72"
+        />
+      )}
+      {wide || !onSearch ? (
         <Selects filters={filters} onPick={onPick} />
       ) : (
         <>
@@ -84,7 +86,7 @@ export function ListFilters({ noun, search, filters, shown, onSearch, onPick }: 
             <div className="flex flex-col gap-4 pt-2">
               <Selects filters={filters} onPick={onPick} />
               <Button variant="primary" onClick={() => setOpen(false)}>
-                {`Show ${counted(shown, noun)}`}
+                {`Show ${counted(shown ?? 0, noun)}`}
               </Button>
             </div>
           </Sheet>

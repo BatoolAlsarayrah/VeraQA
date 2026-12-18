@@ -4,6 +4,17 @@ export function actorName(entry: ActivityEntry) {
   return entry.actor.type === 'ai' ? 'AI analysis' : entry.actor.name;
 }
 
+const nouns: Partial<Record<ActivityEntry['type'], [string, string]>> = {
+  requirements: ['requirement', 'requirements'],
+  scenarios: ['scenario', 'scenarios'],
+  'test-cases': ['test case', 'test cases'],
+};
+
+function many(entry: ActivityEntry, kind = '') {
+  const [one, more] = nouns[entry.type] ?? ['item', 'items'];
+  return `${String(entry.count)} ${kind}${entry.count === 1 ? one : more}`;
+}
+
 export function activityText(entry: ActivityEntry) {
   const { id, title } = entry.item;
   const run = `Run ${id} · ${title}`;
@@ -15,9 +26,9 @@ export function activityText(entry: ActivityEntry) {
     case 'flagged':
       return `flagged ${String(entry.count ?? 1)} issues in ${title}`;
     case 'drafted':
-      return entry.count ? `drafted ${String(entry.count)} items from ${id}` : `drafted ${id}`;
+      return entry.count ? `drafted ${many(entry)} for ${id}` : `drafted ${id}`;
     case 'approved':
-      return `approved ${id}`;
+      return entry.count ? `approved ${many(entry, 'AI-drafted ')} for ${id}` : `approved ${id}`;
     case 'rejected':
       return `rejected ${id}`;
     case 'edited':

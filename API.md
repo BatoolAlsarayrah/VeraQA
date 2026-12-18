@@ -99,7 +99,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Traceability     | `GET /projects/{p}/traceability`                            | Core  |
 | Reports          | `GET /projects/{p}/reports`                                 | Later |
 | Reports          | `GET /projects/{p}/reports/export.csv`                      | Later |
-| Activity         | `GET /projects/{p}/activity`                                | Later |
+| Activity         | `GET /projects/{p}/activity`                                | Core  |
 | Search           | `GET /projects/{p}/search`                                  | Later |
 
 ## Conventions
@@ -1500,9 +1500,20 @@ REQ-014,Lock the account for 15 minutes after 5 failed logins,2,5,4,1
 
 ### Activity log
 
-#### `GET /projects/{p}/activity` · Later
+#### `GET /projects/{p}/activity` · Core
 
-`manage`. Activity log. The dashboard doesn't call it: `GET /projects/{p}/dashboard` carries its own four latest entries in `activity`, for every member with `workspace`. Query, all optional: `person` (a person ID, or `ai`) and `type`. Response `200`: `{ "items": [ActivityEntry] }`, newest first. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. The Activity log screen, which groups the entries by day and filters them by Person and Type. The dashboard doesn't call it: `GET /projects/{p}/dashboard` carries its own four latest entries in `activity`, for every member with `workspace`.
+
+Query, all optional:
+
+- `person`: a person ID, or `ai` for the AI's own entries.
+- `type`: one of the types below.
+- `limit`: how many entries to return, from 1 to 100. Defaults to 50; the screen asks for 50.
+- `cursor`: the `nextCursor` of the page before. Show older activity sends it.
+
+Response `200`: `{ "items": [ActivityEntry], "nextCursor": "act-…" }`, newest first. `nextCursor` is `null` on the last page. It's opaque to the frontend, which only sends it back with the same `person` and `type`.
+
+Errors: `403` without `manage`, and `422 validation` for a `limit` outside 1 to 100 or a `cursor` the server doesn't know.
 
 ```json
 {
@@ -1520,14 +1531,14 @@ REQ-014,Lock the account for 15 minutes after 5 failed logins,2,5,4,1
 }
 ```
 
-- **`type`, the filter:** `srs`, `requirements`, `scenarios`, `test-cases`, `runs`, `defects`, `invalid`, `blocked` or `ai`.
+- **`type`, the filter:** `srs`, `requirements`, `scenarios`, `test-cases`, `runs`, `defects`, `invalid` or `blocked`. There's no `ai` type: the AI's entries take the type of what they're about. An analysis (`analyzed`, `flagged`) is `srs`, scenario drafts are `scenarios`, and test-case drafts are `test-cases`, so `type=scenarios` finds them and `person=ai` finds all of them. The same goes for the dashboard's `activity`.
 - **`action`, what happened:**
   - files and AI: `uploaded`, `analyzed`, `flagged`, `drafted`
   - review: `approved`, `rejected`, `edited`
   - runs: `started-run`, `passed`, `failed`, `blocked`
   - defects: `reported`, `started-fixing`, `marked-fixed`, `marked-invalid`, `retest-passed`, `retest-failed`, `reopened`
   - members: `joined`
-- `item.type` may also be `file` (an uploaded SRS) or `run`. `count` is set when one entry covers several items ("drafted 3 scenarios for REQ-014", "flagged 8 issues in SRS_v2.pdf").
+- `item.type` may also be `file` (an uploaded SRS) or `run`. `count` is set when one entry covers several items ("AI analysis drafted 2 scenarios for REQ-014", "flagged 8 issues in SRS_v2.pdf", "approved 3 AI-drafted scenarios for REQ-019"). A generation job adds one `drafted` entry per requirement (or scenario) it drafted for, with that group's count.
 
 ### Search
 
@@ -1623,6 +1634,8 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-18 · `GET /projects/{p}/activity`:** moved to Core; the Activity log screen calls it. **Backend change:** build this endpoint (it isn't in the backend yet), with `person`, `type`, `limit` (1 to 100, default 50) and `cursor`, answering `{ "items", "nextCursor" }`, `403` without `manage`, and `422 validation` for a bad `limit` or `cursor`.
+- **2026-12-18 · Activity `type`:** `ai` is no longer a type. **Backend change:** store and return the AI's entries as `srs` (analysis), `scenarios` or `test-cases` (drafts), in this endpoint and in the dashboard's `activity`; the frontend now refuses `ai` there as a contract error. Log one `drafted` entry per requirement or scenario a generation job drafted for, with that group's `count`.
 - **2026-12-18 · `PATCH /projects/{p}/members/{memberId}`:** moved to Core; the Members role picker calls it. **Backend change:** build this endpoint (it isn't in the backend yet). It needs `manage`, takes `role` (`qa-lead`, `qa-engineer` or `developer`), answers `204`, and answers `422 validation` (not `409` as this document said before) for the project manager's row or the person's own row.
 - **2026-12-18 · Members:** the Members screen is built. It reads `GET /projects/{p}/members` (pending invitations show as Invited) and opens Invite people, which calls `POST /projects/{p}/invitations`. Documentation only: the backend doesn't need to change anything.
 - **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
@@ -1657,6 +1670,6 @@ Additions to the contract after the first full version, newest first.
 
 1. **Should the project manager get `fix`?** Resolved: yes. The project manager holds every permission, so in a solo project they can take a defect through its whole lifecycle. A developer still acts only on defects assigned to them, and so does a project manager acting with `fix`.
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
-3. **Paging.** Lists come back whole for now, wrapped as `{ "items": [...] }`. If a project grows too large, the plan is to add `cursor` and `limit` query params and a `nextCursor` next to `items`, which doesn't break the current shape.
+3. **Paging.** Resolved: the activity log pages with `limit`, `cursor` and `nextCursor` (see `GET /projects/{p}/activity`). Other lists still come back whole, wrapped as `{ "items": [...] }`, and can take the same params later without breaking their shape.
 4. **Report PDFs.** Reports offers Download CSV from the API. Download PDF currently uses the browser's print dialog on the Reports page. If the backend would rather render the PDF, a `GET /projects/{p}/reports/export.pdf` with the same `period` query would slot in next to the CSV export.
 5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.
