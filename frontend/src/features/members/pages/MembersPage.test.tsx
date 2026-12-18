@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
+import { getDb } from '@/mocks/db';
 import { mockServer, server } from '@/mocks/server';
 
 mockServer();
@@ -42,8 +43,8 @@ describe('Members', () => {
     ).toEqual(['Person', 'Role', 'Assigned now', 'Status']);
     expect(row('Maria Ayman')).toHaveTextContent('maria.ayman@shop-team.com');
     expect(row('Maria Ayman')).toHaveTextContent('Project manager');
-    expect(row('Batool Mahmoud')).toHaveTextContent(/QA engineer\d+ items?, \d+ done/);
-    expect(row('Qays Kaled')).toHaveTextContent(/Developer\d+ defects?, \d+ fixed/);
+    expect(row('Batool Mahmoud')).toHaveTextContent(/\d+ items?, \d+ done/);
+    expect(row('Qays Kaled')).toHaveTextContent(/\d+ defects?, \d+ fixed/);
     expect(row('Lina Saeed')).toHaveTextContent('Active');
     expect(screen.getByText(/Who’s on E-Commerce Portal v2/)).toBeInTheDocument();
   });
@@ -84,5 +85,88 @@ describe('Members', () => {
       expect(router.state.location.pathname).toBe('/projects/clinic-booking-app/dashboard'),
     );
     expect(screen.queryByRole('heading', { name: 'Members' })).not.toBeInTheDocument();
+  });
+
+  it('changes a role only for people whose role can change', async () => {
+    visit();
+
+    await screen.findByRole('table', { name: 'Members' });
+    expect(within(row('Maria Ayman')).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(row('Batool Hani')).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(row('Batool Hani')).getByText('QA lead')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Role for Qays Kaled' })).toHaveValue('developer');
+    expect(screen.getByRole('combobox', { name: 'Role for Batool Mahmoud' })).toHaveValue(
+      'qa-engineer',
+    );
+  });
+
+  it('asks before changing a role, then saves it', async () => {
+    const { user } = visit();
+    const open = getDb().defects.filter(
+      (defect) =>
+        defect.projectId === ECOM &&
+        defect.assigneeId === 'qays-kaled' &&
+        !['fixed', 'retest', 'closed', 'invalid'].includes(defect.status),
+    ).length;
+
+    const select = await screen.findByRole('combobox', { name: 'Role for Qays Kaled' });
+    await user.selectOptions(select, 'qa-engineer');
+
+    const dialog = screen.getByRole('dialog', { name: 'Make Qays Kaled a QA engineer?' });
+    expect(dialog).toHaveTextContent(
+      'QA engineers review, run tests and report defects. They can’t approve AI drafts.',
+    );
+    expect(dialog).toHaveTextContent(
+      `Their ${String(open)} open defect${open === 1 ? '' : 's'} ${open === 1 ? 'stays' : 'stay'} assigned to them.`,
+    );
+    expect(select).toHaveValue('developer');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Change role' }));
+
+    expect(await screen.findByText('Qays Kaled is now a QA engineer')).toBeInTheDocument();
+    await waitFor(() => expect(select).toHaveValue('qa-engineer'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(select).toHaveFocus();
+    expect(
+      getDb().memberships.find(
+        (entry) => entry.projectId === ECOM && entry.personId === 'qays-kaled',
+      )?.role,
+    ).toBe('qa-engineer');
+  });
+
+  it('keeps the role when the change is cancelled', async () => {
+    const { user } = visit();
+
+    const select = await screen.findByRole('combobox', { name: 'Role for Lina Saeed' });
+    await user.selectOptions(select, 'qa-lead');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(select).toHaveValue('developer');
+    expect(
+      getDb().memberships.find(
+        (entry) => entry.projectId === ECOM && entry.personId === 'lina-saeed',
+      )?.role,
+    ).toBe('developer');
+  });
+
+  it('shows the server’s reason when a role change is refused', async () => {
+    server.use(
+      http.patch('*/api/projects/:projectId/members/:memberId', () =>
+        HttpResponse.json(
+          { error: { code: 'validation', message: 'Lina Saeed left the project.' } },
+          { status: 422 },
+        ),
+      ),
+    );
+    const { user } = visit();
+
+    const select = await screen.findByRole('combobox', { name: 'Role for Lina Saeed' });
+    await user.selectOptions(select, 'qa-lead');
+    await user.click(screen.getByRole('button', { name: 'Change role' }));
+
+    expect(await screen.findByText('Lina Saeed left the project.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Make Lina Saeed a QA lead?' })).toBeInTheDocument();
+    expect(select).toHaveValue('developer');
   });
 });

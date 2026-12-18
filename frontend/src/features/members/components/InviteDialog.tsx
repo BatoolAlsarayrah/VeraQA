@@ -4,15 +4,8 @@ import { roleLabels } from '@/lib';
 import { InviteRole } from '@/types';
 
 import { invite } from '../api';
+import { roleHints, roles } from '../roles';
 import { InviteForm } from '../types';
-
-const hints: Record<InviteRole, string> = {
-  'qa-lead': 'QA leads coordinate the work and approve requirements and AI drafts.',
-  'qa-engineer': 'QA engineers review, run tests and report defects. They can’t approve AI drafts.',
-  developer: 'Developers fix the defects assigned to them, and see only those defects.',
-};
-
-const roles: InviteRole[] = ['qa-engineer', 'qa-lead', 'developer'];
 
 type Props = {
   projectId: string;
@@ -52,7 +45,7 @@ export function InviteDialog({ projectId, open, onClose, onSent, cancelLabel = '
             {...form.register('emails')}
           />
         </Field>
-        <Field label="Role" help={hints[role]}>
+        <Field label="Role" help={roleHints[role]}>
           <Select {...form.register('role')}>
             {roles.map((value) => (
               <option key={value} value={value}>

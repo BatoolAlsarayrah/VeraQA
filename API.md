@@ -35,7 +35,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Project settings | `DELETE /projects/{p}`                                      | Later |
 | Members          | `GET /projects/{p}/members`                                 | Core  |
 | Members          | `POST /projects/{p}/invitations`                            | Core  |
-| Members          | `PATCH /projects/{p}/members/{memberId}`                    | Later |
+| Members          | `PATCH /projects/{p}/members/{memberId}`                    | Core  |
 | Notifications    | `GET /notifications`                                        | Core  |
 | Notifications    | `POST /notifications/{id}/read`                             | Core  |
 | Notifications    | `POST /notifications/read-all`                              | Core  |
@@ -449,13 +449,13 @@ Request: `{ "emails": ["name@company.com"], "role": "qa-engineer" }`. `role` is 
 
 Errors: `422 validation` with `fields.emails` when an address is invalid or already in the project.
 
-#### `PATCH /projects/{p}/members/{memberId}` · Later
+#### `PATCH /projects/{p}/members/{memberId}` · Core
 
-`manage`. Members, the role picker on each row. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. Members, the role picker on each row. The picker opens a confirm dialog first ("Make Qays Kaled a QA engineer?") and saves only after Change role.
 
-Request: `{ "role": "qa-lead" }`. Response `204`.
+Request: `{ "role": "qa-engineer" }`. `role` is `qa-lead`, `qa-engineer` or `developer`; nobody becomes project manager here. Response `204`. Work already assigned to the member stays assigned to them.
 
-Errors: `409 conflict` for the project manager (changed only through Change project manager) or for the person's own role.
+Errors: `422 validation` for the project manager's row (the project manager changes only through `POST /projects/{p}/transfer`) or for the person's own role, with a `message` the dialog shows as it is; `422` with `fields.role` for any other role value; `404` for someone who isn't a member of the project. The Members table shows no picker on those rows, so these are safety nets.
 
 ### Notifications
 
@@ -1623,6 +1623,7 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-18 · `PATCH /projects/{p}/members/{memberId}`:** moved to Core; the Members role picker calls it. **Backend change:** build this endpoint (it isn't in the backend yet). It needs `manage`, takes `role` (`qa-lead`, `qa-engineer` or `developer`), answers `204`, and answers `422 validation` (not `409` as this document said before) for the project manager's row or the person's own row.
 - **2026-12-18 · Members:** the Members screen is built. It reads `GET /projects/{p}/members` (pending invitations show as Invited) and opens Invite people, which calls `POST /projects/{p}/invitations`. Documentation only: the backend doesn't need to change anything.
 - **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.

@@ -33,7 +33,7 @@ function Members({ projectId }: { projectId: string }) {
   }
   return (
     <Panel list>
-      <MemberTable members={members.data} />
+      <MemberTable projectId={projectId} members={members.data} />
     </Panel>
   );
 }

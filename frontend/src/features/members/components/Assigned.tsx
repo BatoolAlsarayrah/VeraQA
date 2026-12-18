@@ -5,7 +5,7 @@ type Props = { workload: NonNullable<Member['workload']> };
 
 export function Assigned({ workload }: Props) {
   const { assigned, done, unit } = workload;
-  if (assigned === 0) return <span className="text-text-2">Nothing assigned</span>;
+  if (assigned === 0) return <span>Nothing assigned</span>;
   const text =
     unit === 'defects'
       ? `${counted(assigned, 'defect')}, ${String(done)} fixed`

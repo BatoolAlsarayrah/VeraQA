@@ -119,13 +119,13 @@ export const memberHandlers = [
     );
     if (target.role === 'project-manager') {
       throw fail(
-        409,
-        'conflict',
+        422,
+        'validation',
         'The project manager’s role changes only through Change project manager in Project settings.',
       );
     }
     if (target.personId === me.id) {
-      throw fail(409, 'conflict', 'You can’t change your own role. Ask the project manager.');
+      throw fail(422, 'validation', 'You can’t change your own role. Ask the project manager.');
     }
     target.role = input.role;
   }),
