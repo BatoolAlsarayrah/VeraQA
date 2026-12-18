@@ -1,5 +1,87 @@
+import { useQuery } from '@tanstack/react-query';
+import { useParams, useSearchParams } from 'react-router';
+
 import { PageHeader } from '@/components/layout';
+import { Button, Panel, Segmented, Skeleton } from '@/components/ui';
+import { useProject } from '@/hooks';
+import { ReportPeriod } from '@/types';
+
+import { reportQuery } from '../api';
+import { AiSuggestions } from '../components/AiSuggestions';
+import { RunsChart } from '../components/RunsChart';
+import { SeverityList } from '../components/SeverityList';
+import { Summary } from '../components/Summary';
+import { Workload } from '../components/Workload';
+
+const PERIODS: { value: ReportPeriod; label: string }[] = [
+  { value: 'active', label: 'Active runs' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: 'all', label: 'All time' },
+];
+
+function Report({ projectId, period }: { projectId: string; period: ReportPeriod }) {
+  const report = useQuery(reportQuery(projectId, period));
+
+  if (report.isPending) {
+    return (
+      <Panel>
+        <Skeleton lines={6} />
+      </Panel>
+    );
+  }
+  if (report.isError) {
+    return (
+      <Panel>
+        <p className="text-text-2">
+          The report couldn’t load. Check your connection, then try again.
+        </p>
+        <Button className="self-start" onClick={() => void report.refetch()}>
+          Try again
+        </Button>
+      </Panel>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      <Summary report={report.data} />
+      <div className="grid gap-6 desktop:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] desktop:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <RunsChart runs={report.data.runs} />
+        </div>
+        <div className="grid min-w-0 gap-6 tablet:max-desktop:grid-cols-2">
+          <SeverityList counts={report.data.openDefects} />
+          <AiSuggestions counts={report.data.ai} />
+          <Workload rows={report.data.workload} className="tablet:max-desktop:col-span-2" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function ReportsPage() {
-  return <PageHeader title="Reports" />;
+  const { projectId = '' } = useParams();
+  const project = useProject();
+  const [params, setParams] = useSearchParams();
+  const period = ReportPeriod.catch('30d').parse(params.get('period') ?? '30d');
+
+  return (
+    <>
+      <PageHeader
+        title="Reports"
+        lede={`Where ${project?.projectName ?? 'this project'} stands, ready to share.`}
+        actions={
+          <Segmented
+            name="period"
+            label="Period"
+            options={PERIODS}
+            value={period}
+            onChange={(value) =>
+              setParams(value === '30d' ? {} : { period: value }, { replace: true })
+            }
+          />
+        }
+      />
+      <Report projectId={projectId} period={period} />
+    </>
+  );
 }

@@ -4,6 +4,7 @@ import { cn } from '@/lib';
 
 type Props = {
   title?: string;
+  description?: string;
   actions?: ReactNode;
   list?: boolean;
   level?: 2 | 3;
@@ -11,7 +12,15 @@ type Props = {
   className?: string;
 };
 
-export function Panel({ title, actions, list = false, level = 2, children, className }: Props) {
+export function Panel({
+  title,
+  description,
+  actions,
+  list = false,
+  level = 2,
+  children,
+  className,
+}: Props) {
   const id = useId();
   const Heading = level === 2 ? 'h2' : 'h3';
   const header = (title || actions) && (
@@ -22,9 +31,16 @@ export function Panel({ title, actions, list = false, level = 2, children, class
       )}
     >
       {title && (
-        <Heading id={id} className="text-title text-text">
-          {title}
-        </Heading>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Heading id={id} className="text-title text-text">
+            {title}
+          </Heading>
+          {description && (
+            <p id={`${id}-about`} className="text-body-sm text-text-2">
+              {description}
+            </p>
+          )}
+        </div>
       )}
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
@@ -33,6 +49,7 @@ export function Panel({ title, actions, list = false, level = 2, children, class
   return (
     <section
       aria-labelledby={title ? id : undefined}
+      aria-describedby={title && description ? `${id}-about` : undefined}
       className={cn(
         'flex min-w-0 flex-col rounded-panel border border-border bg-surface transition-theme',
         !list && 'gap-4 p-4 tablet:px-6 tablet:py-5',

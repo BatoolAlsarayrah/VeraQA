@@ -97,7 +97,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | My work          | `GET /projects/{p}/my-work`                                 | Core  |
 | My work          | `POST /projects/{p}/assignments`                            | Later |
 | Traceability     | `GET /projects/{p}/traceability`                            | Core  |
-| Reports          | `GET /projects/{p}/reports`                                 | Later |
+| Reports          | `GET /projects/{p}/reports`                                 | Core  |
 | Reports          | `GET /projects/{p}/reports/export.csv`                      | Later |
 | Activity         | `GET /projects/{p}/activity`                                | Core  |
 | Search           | `GET /projects/{p}/search`                                  | Later |
@@ -1446,13 +1446,13 @@ Response `200`:
 
 ### Reports
 
-#### `GET /projects/{p}/reports` · Later
+#### `GET /projects/{p}/reports` · Core
 
-`manage`. Reports. Query: `period` is `sprint` (the default: active runs), `30d` (runs started in the last 30 days) or `all`; it only changes `runs`. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. The Reports screen: the summary figures, Test results by run, Open defects by severity, AI suggestions and Team workload. Query: `period` is `active` (runs that are still active), `30d` (runs started in the last 30 days, the default) or `all`; it only changes `runs`. The screen opens on Last 30 days and always sends `period`.
 
 ```json
 {
-  "period": "sprint",
+  "period": "30d",
   "requirements": { "total": 26, "approved": 21, "pending": 5 },
   "scenarioCoverage": { "covered": 7, "total": 21 },
   "testCaseCoverage": { "covered": 7, "total": 21 },
@@ -1633,6 +1633,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-18 · `GET /projects/{p}/reports`:** moved to Core; the Reports screen calls it. The `period` value `sprint` is now `active`, and the default is `30d`. **Backend change:** build this endpoint (it isn't in the backend yet), taking `period` as `active`, `30d` or `all`.
 
 - **2026-12-18 · `GET /projects/{p}/activity`:** moved to Core; the Activity log screen calls it. **Backend change:** build this endpoint (it isn't in the backend yet), with `person`, `type`, `limit` (1 to 100, default 50) and `cursor`, answering `{ "items", "nextCursor" }`, `403` without `manage`, and `422 validation` for a bad `limit` or `cursor`.
 - **2026-12-18 · Activity `type`:** `ai` is no longer a type. **Backend change:** store and return the AI's entries as `srs` (analysis), `scenarios` or `test-cases` (drafts), in this endpoint and in the dashboard's `activity`; the frontend now refuses `ai` there as a contract error. Log one `drafted` entry per requirement or scenario a generation job drafted for, with that group's `count`.

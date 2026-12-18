@@ -7,7 +7,7 @@ import { Role } from './session';
 const count = z.number().int().nonnegative();
 const Share = z.object({ covered: count, total: count });
 
-export const ReportPeriod = z.enum(['sprint', '30d', 'all']);
+export const ReportPeriod = z.enum(['active', '30d', 'all']);
 export type ReportPeriod = z.infer<typeof ReportPeriod>;
 
 export const Report = z.object({
