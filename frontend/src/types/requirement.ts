@@ -46,6 +46,15 @@ export const RequirementSummary = z.object({
 });
 export type RequirementSummary = z.infer<typeof RequirementSummary>;
 
+export const RequirementRelation = z.object({
+  type: z.enum(['duplicate', 'contradiction']),
+  description: z.string().nullable(),
+  related: RequirementId,
+  relatedTitle: z.string().nullable(),
+  relatedText: z.string().nullable(),
+});
+export type RequirementRelation = z.infer<typeof RequirementRelation>;
+
 export const Requirement = RequirementSummary.extend({
   type: z.enum(['functional', 'non-functional']),
   origin: Origin,
@@ -59,6 +68,7 @@ export const Requirement = RequirementSummary.extend({
   rejectionReason: z.string().nullable(),
   decidedBy: Person.nullable(),
   decidedAt: Timestamp.nullable(),
+  relations: z.array(RequirementRelation).default([]),
   scenarios: z.array(ScenarioRef.extend({ status: ReviewStatus })),
   history: z.array(ItemEvent),
 });

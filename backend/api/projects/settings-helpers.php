@@ -1,0 +1,165 @@
+<?php
+
+function project_environments($pdo, $projectId)
+{
+    $stmt = $pdo->prepare("
+        SELECT environments
+        FROM projects
+        WHERE id = ?
+    ");
+
+    $stmt->execute([$projectId]);
+
+    $environments = json_decode(
+        $stmt->fetchColumn() ?? "null",
+        true
+    );
+
+    // Use configured environments when available.
+    if (is_array($environments)) {
+        return array_values($environments);
+    }
+
+    // Fallback for projects created before settings.
+    $stmt = $pdo->prepare("
+        SELECT DISTINCT environment
+        FROM test_runs
+        WHERE project_id = ?
+        ORDER BY environment ASC
+    ");
+
+    $stmt->execute([$projectId]);
+
+    $environments = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+    if (!empty($environments)) {
+        return $environments;
+    }
+
+    // Default environment for new projects.
+    return ["Testing, Chrome"];
+}
+
+function project_boolean_settings($stored, $defaults)
+{
+    $decoded = json_decode(
+        $stored ?? "null",
+        true
+    );
+
+    if (!is_array($decoded)) {
+        return $defaults;
+    }
+
+    foreach ($defaults as $key => $value) {
+        if (
+            array_key_exists($key, $decoded) &&
+            is_bool($decoded[$key])
+        ) {
+            $defaults[$key] = $decoded[$key];
+        }
+    }
+
+    return $defaults;
+}
+
+function project_settings($pdo, $projectId)
+{
+    $stmt = $pdo->prepare("
+        SELECT
+            name,
+            description,
+            target_date,
+            rules,
+            ai_settings,
+            language
+        FROM projects
+        WHERE id = ?
+    ");
+
+    $stmt->execute([$projectId]);
+
+    $project = $stmt->fetch();
+
+    if (!$project) {
+        return null;
+    }
+
+    // Find the current project manager by role.
+    $stmt = $pdo->prepare("
+        SELECT
+            u.id,
+            u.first_name,
+            u.last_name
+        FROM project_members pm
+        JOIN users u
+            ON u.id = pm.user_id
+        JOIN roles r
+            ON r.id = pm.role_id
+        WHERE pm.project_id = ?
+          AND LOWER(
+                REPLACE(
+                    REPLACE(r.name, ' ', '-'),
+                    '_',
+                    '-'
+                )
+              ) = 'project-manager'
+        ORDER BY u.id
+        LIMIT 1
+    ");
+
+    $stmt->execute([$projectId]);
+
+    $manager = $stmt->fetch();
+
+    if (!$manager) {
+        throw new RuntimeException(
+            "Project manager is missing."
+        );
+    }
+
+    $rules = project_boolean_settings(
+        $project["rules"],
+        [
+            "bulkApproval" => true,
+            "rejectReason" => true,
+            "engineersReportDefects" => true
+        ]
+    );
+
+    $ai = project_boolean_settings(
+        $project["ai_settings"],
+        [
+            "flagVague" => true,
+            "flagMissing" => true,
+            "flagContradictions" => true,
+            "suggestRewrites" => true
+        ]
+    );
+
+    return [
+        "name" => $project["name"],
+        "description" => $project["description"] ?? "",
+        "targetDate" => $project["target_date"],
+        "prefixes" => [
+            "requirement" => "REQ",
+            "scenario" => "SC",
+            "testCase" => "TC",
+            "defect" => "BUG"
+        ],
+        "environments" => project_environments(
+            $pdo,
+            $projectId
+        ),
+        "rules" => $rules,
+        "ai" => $ai,
+        "language" => $project["language"],
+        "projectManager" => [
+            "id" => (string) $manager["id"],
+            "name" => trim(
+                $manager["first_name"] . " " .
+                $manager["last_name"]
+            )
+        ]
+    ];
+}

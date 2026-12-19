@@ -40,6 +40,7 @@ function view(db: Db, record: RequirementRecord): Requirement {
     confidence: record.confidence,
     source: record.source,
     findings: record.findings,
+    relations: [],
     original: record.original,
     addedBy: record.addedBy ? person(db, record.addedBy) : null,
     addedAt: record.addedAt,

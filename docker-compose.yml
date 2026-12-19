@@ -1,0 +1,71 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: graduationproject
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-dev-change-this}
+      MYSQL_USER: veraqa_app
+      MYSQL_PASSWORD: ${VERAQA_DB_PASSWORD:-local-dev-app-change-this}
+    command: ["mysqld", "--default-authentication-plugin=mysql_native_password"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/graduationproject.sql:/docker-entrypoint-initdb.d/01-veraqa.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      VERAQA_DB_HOST: db
+      VERAQA_DB_NAME: graduationproject
+      VERAQA_DB_USER: veraqa_app
+      VERAQA_DB_PASSWORD: ${VERAQA_DB_PASSWORD:-local-dev-app-change-this}
+      VERAQA_STORAGE_DIR: /var/veraqa-storage
+      N8N_BASE_URL: http://n8n:5678
+      VERAQA_PUBLIC_API_BASE_URL: http://backend
+    volumes:
+      - veraqa_storage:/var/veraqa-storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${VERAQA_PORT:-5173}:80"
+    depends_on:
+      - backend
+
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-local-dev-change-this-encryption-key-32chars}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "true"
+      GENERIC_TIMEZONE: ${TZ:-Asia/Amman}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./backend/n8n/workflows:/opt/veraqa/workflows:ro
+      - ./docker/n8n-start.sh:/opt/veraqa/n8n-start.sh:ro
+    entrypoint: ["/bin/sh", "/opt/veraqa/n8n-start.sh"]
+
+volumes:
+  mysql_data:
+  n8n_data:
+  veraqa_storage:

@@ -87,8 +87,9 @@ export function AnalysisPage() {
           {analysis.result?.duplicates ? (
             <Panel>
               <p role="status" className="text-body-sm text-text-2">
-                {counted(analysis.result.duplicates, 'duplicate requirement')} skipped. Duplicate
-                statements already in this project or repeated in this batch were not added.
+                {counted(analysis.result.duplicates, 'duplicate requirement')} detected. Matching
+                submissions were retained as drafts for review instead of being skipped. Compare
+                them with the existing requirement before approving.
               </p>
             </Panel>
           ) : null}
