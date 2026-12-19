@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 
 import { ListFilters } from '@/components/domain';
@@ -23,6 +24,7 @@ export function ActivityPage() {
   const { projectId = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const members = useQuery(membersQuery(projectId));
+  const [cleared, setCleared] = useState(0);
   const filters: Filters = { person: params.get('person') ?? '', type: params.get('type') ?? '' };
   const people = (members.data ?? [])
     .filter((member) => member.status !== 'invited')
@@ -40,6 +42,7 @@ export function ActivityPage() {
       <PageHeader
         title="Activity log"
         lede="Every important change in this project, who made it, and when."
+        focusKey={cleared ? String(cleared) : undefined}
       />
       <ListFilters
         noun="change"
@@ -64,7 +67,10 @@ export function ActivityPage() {
       <ActivityFeed
         projectId={projectId}
         filters={filters}
-        onClear={() => setParams({}, { replace: true })}
+        onClear={() => {
+          setParams({}, { replace: true });
+          setCleared((times) => times + 1);
+        }}
       />
     </>
   );

@@ -415,7 +415,7 @@ Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` 
 
 Request: `{ "memberId": "batool-mahmoud" }`. Response `204`. The chosen member becomes project manager, and the person who made the change stays on as a QA lead. The frontend then reloads `GET /session`, so the Danger zone disappears for them.
 
-Errors: `422 validation` with `fields.memberId` when the member isn't in the project or is the person themselves.
+Errors: `422 validation` with `fields.memberId` ("Choose someone else who is already in this project.") when the member isn't in the project, is only invited, or is the person themselves. The dialog shows that message.
 
 #### `DELETE /projects/{p}` · Core
 
@@ -423,7 +423,7 @@ Errors: `422 validation` with `fields.memberId` when the member isn't in the pro
 
 Request: `{ "confirmName": "E-Commerce Portal v2" }`. Response `204`. Every requirement, test, result, defect and notification in the project is removed for everyone.
 
-Errors: `422 validation` with `fields.confirmName` when the name isn't typed exactly.
+Errors: `422 validation` with `fields.confirmName` ("Type the project name exactly as it’s shown.") when the name isn't typed exactly, case included. The dialog shows that message.
 
 ### Members
 

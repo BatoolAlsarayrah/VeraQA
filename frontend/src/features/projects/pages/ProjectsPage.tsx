@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { Button, EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
@@ -56,7 +56,10 @@ function Projects({ onCreate }: { onCreate: () => void }) {
 
 export function ProjectsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
+  // Arriving from a page that's gone, such as a deleted project, puts focus on the title.
+  const arrived = (location.state as { focus?: boolean } | null)?.focus ? location.key : undefined;
   const invitations = useQuery(invitationsQuery);
   const [creating, setCreating] = useState(false);
   const [inviting, setInviting] = useState<Project | null>(null);
@@ -68,6 +71,7 @@ export function ProjectsPage() {
       <PageHeader
         title="Your projects"
         lede="Only projects you’re a member of. Your role can differ in each one."
+        focusKey={arrived}
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
             Create project

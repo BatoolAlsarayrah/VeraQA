@@ -16,9 +16,11 @@ export function DownloadPdf({ projectId, project, period }: Props) {
   const client = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
 
   async function save() {
     setBusy(true);
+    setDone('');
     try {
       const [report, { savePdf }] = await Promise.all([
         client.fetchQuery(reportQuery(projectId, period)),
@@ -30,6 +32,7 @@ export function DownloadPdf({ projectId, project, period }: Props) {
         period: periods.find((entry) => entry.value === period)?.label ?? '',
         made: made.format(new Date()),
       });
+      setDone('Report PDF downloaded');
     } catch (error) {
       toast(errorMessage(error));
     } finally {
@@ -38,8 +41,13 @@ export function DownloadPdf({ projectId, project, period }: Props) {
   }
 
   return (
-    <Button loading={busy} onClick={() => void save()}>
-      Download PDF
-    </Button>
+    <>
+      <span role="status" className="sr-only">
+        {done}
+      </span>
+      <Button loading={busy} onClick={() => void save()}>
+        Download PDF
+      </Button>
+    </>
   );
 }

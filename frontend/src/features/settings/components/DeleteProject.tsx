@@ -54,7 +54,7 @@ export function DeleteProject({ projectId, name, counts }: Props) {
       return;
     }
     // Leave the project's screens before dropping their data, so nothing refetches a deleted project.
-    await navigate(paths.projects, { replace: true });
+    await navigate(paths.projects, { replace: true, state: { focus: true } });
     forget(projectId);
     toast(`${name} deleted`);
   }

@@ -50,7 +50,7 @@ export function ConfirmDialog({
       onConfirm();
       return;
     }
-    setError(`That doesn't match. Type ${typed.value} exactly.`);
+    setError(`That doesn’t match. Type ${typed.value} exactly.`);
   }
 
   return (
@@ -76,6 +76,10 @@ export function ConfirmDialog({
     >
       {children}
       <form id={formId} onSubmit={handleSubmit} noValidate>
+        {/* Focus stays in the field when the name doesn't match, so the message is announced here. */}
+        <p role="alert" className="sr-only">
+          {error}
+        </p>
         {typed && (
           <Field label={typed.label} error={error}>
             <Input

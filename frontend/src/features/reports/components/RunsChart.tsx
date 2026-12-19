@@ -29,31 +29,33 @@ export function RunsChart({ runs }: { runs: Run[] }) {
         <p className="text-text-2">No runs in this period.</p>
       ) : (
         <>
-          <table className="sr-only">
-            <caption>Test results by run</caption>
-            <thead>
-              <tr>
-                <th scope="col">Run</th>
-                {results.map((result) => (
-                  <th key={result.key} scope="col">
-                    {result.label}
-                  </th>
-                ))}
-                <th scope="col">Pass rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => (
-                <tr key={run.number}>
-                  <th scope="row">{`Run ${String(run.number)}`}</th>
+          <div className="sr-only">
+            <table>
+              <caption>Test results by run</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Run</th>
                   {results.map((result) => (
-                    <td key={result.key}>{run[result.key]}</td>
+                    <th key={result.key} scope="col">
+                      {result.label}
+                    </th>
                   ))}
-                  <td>{passRate(run)}</td>
+                  <th scope="col">Pass rate</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {runs.map((run) => (
+                  <tr key={run.number}>
+                    <th scope="row">{`Run ${String(run.number)}`}</th>
+                    {results.map((result) => (
+                      <td key={result.key}>{run[result.key]}</td>
+                    ))}
+                    <td>{passRate(run)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div
             aria-hidden="true"
             className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3"

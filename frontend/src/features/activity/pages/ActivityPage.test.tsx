@@ -67,12 +67,16 @@ describe('Activity log', () => {
     await waitFor(() =>
       expect(entries().every((row) => row.textContent.includes('AI analysis'))).toBe(true),
     );
+    const status = screen.getAllByRole('status').find((each) => each.matches('.sr-only'));
+    expect(status).toHaveTextContent(`${String(entries().length)} changes match`);
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'Blocked tests');
-    expect(await screen.findByText('No changes match')).toBeInTheDocument();
+    await waitFor(() => expect(status).toHaveTextContent('No changes match'));
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(screen.getByRole('heading', { name: 'Activity log', level: 1 })).toHaveFocus();
     expect(await screen.findByRole('region', { name: 'Today' })).toBeInTheDocument();
+    expect(status).toBeEmptyDOMElement();
   });
 
   it('loads older activity a page at a time', async () => {
@@ -94,6 +98,7 @@ describe('Activity log', () => {
 
     await waitFor(() => expect(entries()).toHaveLength(62));
     expect(screen.queryByRole('button', { name: 'Show older activity' })).not.toBeInTheDocument();
+    expect(entries()[50]).toHaveFocus();
   });
 
   it('sends people without manage to their home', async () => {

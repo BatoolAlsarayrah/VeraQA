@@ -198,6 +198,7 @@ describe('Project settings, Environments', () => {
     expect(list.getByLabelText('Environment 3')).toHaveFocus();
     await user.type(list.getByLabelText('Environment 3'), 'Staging, Safari 18');
     await user.click(list.getByRole('button', { name: 'Remove environment 1' }));
+    expect(list.getByLabelText('Environment 1')).toHaveFocus();
     await user.click(list.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByText('Environments saved')).toBeInTheDocument();
@@ -221,7 +222,7 @@ describe('Project settings, Environments', () => {
 
     await user.click(await list.findByRole('button', { name: 'Remove environment 2' }));
 
-    expect(list.getByLabelText('Environment 1')).toBeInTheDocument();
+    expect(list.getByLabelText('Environment 1')).toHaveFocus();
     expect(list.queryByRole('button', { name: /^Remove environment/ })).not.toBeInTheDocument();
   });
 
@@ -232,6 +233,9 @@ describe('Project settings, Environments', () => {
     await user.click(await list.findByRole('button', { name: 'Add environment' }));
     await user.click(list.getByRole('button', { name: 'Save changes' }));
     expect(await list.findByText('Name the environment.')).toBeInTheDocument();
+    expect(list.getByLabelText('Environment 3')).toHaveAccessibleDescription(
+      'Name the environment.',
+    );
 
     await user.type(list.getByLabelText('Environment 3'), ' staging, chrome 130 ');
     await user.click(list.getByRole('button', { name: 'Save changes' }));

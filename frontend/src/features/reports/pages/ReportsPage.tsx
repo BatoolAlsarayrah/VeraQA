@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
@@ -62,9 +63,15 @@ export function ReportsPage() {
   const project = useProject();
   const [params, setParams] = useSearchParams();
   const period = ReportPeriod.catch('30d').parse(params.get('period') ?? '30d');
+  const [picked, setPicked] = useState(false);
+  const report = useQuery(reportQuery(projectId, period));
+  const label = periods.find((entry) => entry.value === period)?.label ?? '';
 
   return (
     <>
+      <p role="status" className="sr-only">
+        {picked && report.isSuccess ? `Showing the report for ${label.toLowerCase()}` : ''}
+      </p>
       <PageHeader
         title="Reports"
         lede={`Where ${project?.projectName ?? 'this project'} stands, ready to share.`}
@@ -75,9 +82,10 @@ export function ReportsPage() {
               label="Period"
               options={periods}
               value={period}
-              onChange={(value) =>
-                setParams(value === '30d' ? {} : { period: value }, { replace: true })
-              }
+              onChange={(value) => {
+                setPicked(true);
+                setParams(value === '30d' ? {} : { period: value }, { replace: true });
+              }}
             />
             <DownloadCsv projectId={projectId} />
             <DownloadPdf

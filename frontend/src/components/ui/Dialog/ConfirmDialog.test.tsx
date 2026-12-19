@@ -47,7 +47,10 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
     expect(input).toBeInvalid();
     expect(input).toHaveAccessibleDescription(
-      "That doesn't match. Type E-Commerce Portal v2 exactly.",
+      'That doesn’t match. Type E-Commerce Portal v2 exactly.',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'That doesn’t match. Type E-Commerce Portal v2 exactly.',
     );
   });
 });

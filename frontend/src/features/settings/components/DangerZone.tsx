@@ -5,9 +5,9 @@ import type { Settings } from '@/types';
 import { ChangeManager } from './ChangeManager';
 import { DeleteProject } from './DeleteProject';
 
-type Props = { projectId: string; settings: Settings };
+type Props = { projectId: string; settings: Settings; onHandedOver: () => void };
 
-export function DangerZone({ projectId, settings }: Props) {
+export function DangerZone({ projectId, settings, onHandedOver }: Props) {
   const id = useId();
 
   return (
@@ -16,7 +16,7 @@ export function DangerZone({ projectId, settings }: Props) {
         Danger zone
       </h2>
       <div className="rounded-panel border border-bad-border bg-surface transition-theme">
-        <ChangeManager projectId={projectId} />
+        <ChangeManager projectId={projectId} onHandedOver={onHandedOver} />
         <DeleteProject projectId={projectId} name={settings.name} counts={settings.counts} />
       </div>
     </section>

@@ -81,6 +81,7 @@ describe('Project settings, Danger zone', () => {
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Danger zone' })).not.toBeInTheDocument(),
     );
+    expect(screen.getByRole('heading', { name: 'Project settings', level: 1 })).toHaveFocus();
     const roles = getDb()
       .memberships.filter((entry) => entry.projectId === ECOM)
       .map((entry) => [entry.personId, entry.role]);
@@ -107,6 +108,27 @@ describe('Project settings, Danger zone', () => {
 
     expect(await screen.findByText('Batool Mahmoud just left the project.')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: /project manager\?$/ })).toBeInTheDocument();
+  });
+
+  it('offers to try again when the members can’t load', async () => {
+    let fail = true;
+    server.use(
+      http.get('*/api/projects/:projectId/members', () =>
+        fail
+          ? HttpResponse.json({ error: { code: 'server', message: 'Down' } }, { status: 500 })
+          : undefined,
+      ),
+    );
+    const { user } = visit(ECOM, 'maria-ayman');
+    const zone = within(await dangerZone());
+
+    expect(
+      await zone.findByText('Members couldn’t load. Check your connection, then try again.'),
+    ).toBeInTheDocument();
+    fail = false;
+    await user.click(zone.getByRole('button', { name: 'Try again' }));
+
+    expect(await zone.findByRole('combobox', { name: 'New project manager' })).toBeInTheDocument();
   });
 
   it('says who can take over a solo project', async () => {
@@ -154,7 +176,9 @@ describe('Project settings, Danger zone', () => {
 
     expect(await screen.findByText('Library system deleted')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/projects');
-    expect(await screen.findByRole('heading', { name: 'Your projects' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Your projects', level: 1 })).toHaveFocus(),
+    );
     expect(screen.queryByText('Course project, solo workspace')).not.toBeInTheDocument();
     expect(getDb().projects.some((project) => project.id === LIB)).toBe(false);
   });

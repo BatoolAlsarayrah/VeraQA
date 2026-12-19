@@ -2,7 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Button, EmptyState, Panel, Skeleton } from '@/components/ui';
-import { dayHeading } from '@/lib';
+import { counted, dayHeading } from '@/lib';
 import type { ActivityEntry } from '@/types';
 
 import { activityQuery, type Filters } from '../api';
@@ -21,68 +21,87 @@ function byDay(entries: ActivityEntry[], now: number) {
 
 export function ActivityFeed({ projectId, filters, onClear }: Props) {
   const [now] = useState(() => Date.now());
+  const [focusId, setFocusId] = useState<string | null>(null);
   const feed = useInfiniteQuery(activityQuery(projectId, filters));
   const filtered = Boolean(filters.person || filters.type);
+  const entries = feed.data?.pages.flatMap((page) => page.items) ?? [];
+  const count = entries.length;
+  const matched =
+    count === 0
+      ? 'No changes match'
+      : feed.hasNextPage
+        ? `More than ${counted(count, 'change')} match`
+        : count === 1
+          ? '1 change matches'
+          : `${String(count)} changes match`;
 
-  if (feed.isPending) {
-    return (
-      <Panel>
-        <Skeleton lines={6} />
-      </Panel>
-    );
-  }
-  if (feed.isError) {
-    return (
-      <Panel>
-        <p className="text-text-2">
-          The activity log couldn’t load. Check your connection, then try again.
-        </p>
-        <Button className="self-start" onClick={() => void feed.refetch()}>
-          Try again
-        </Button>
-      </Panel>
-    );
-  }
-
-  const entries = feed.data.pages.flatMap((page) => page.items);
-  if (entries.length === 0) {
-    return (
-      <Panel>
-        {filtered ? (
-          <EmptyState
-            title="No changes match"
-            action={<Button onClick={onClear}>Clear filters</Button>}
-          >
-            Try another person or type.
-          </EmptyState>
-        ) : (
-          <EmptyState title="Nothing has happened yet">
-            Changes show up here once people start uploading, reviewing and testing.
-          </EmptyState>
-        )}
-      </Panel>
-    );
+  // The older entries take focus, since the button that loaded them is gone after the last page.
+  async function older() {
+    const result = await feed.fetchNextPage();
+    const first = result.data?.pages.flatMap((page) => page.items)[count];
+    if (first) setFocusId(first.id);
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {byDay(entries, now).map(([title, day]) => (
-        <ActivityDay key={title} projectId={projectId} title={title} entries={day} />
-      ))}
-      {feed.hasNextPage && (
-        <Button
-          className="self-center"
-          loading={feed.isFetchingNextPage}
-          onClick={() => void feed.fetchNextPage()}
-        >
-          Show older activity
-        </Button>
+    <>
+      <p role="status" className="sr-only">
+        {filtered && feed.isSuccess ? matched : ''}
+      </p>
+      {feed.isPending ? (
+        <Panel>
+          <Skeleton lines={6} />
+        </Panel>
+      ) : feed.isError ? (
+        <Panel>
+          <p className="text-text-2">
+            The activity log couldn’t load. Check your connection, then try again.
+          </p>
+          <Button className="self-start" onClick={() => void feed.refetch()}>
+            Try again
+          </Button>
+        </Panel>
+      ) : entries.length === 0 ? (
+        <Panel>
+          {filtered ? (
+            <EmptyState
+              title="No changes match"
+              action={<Button onClick={onClear}>Clear filters</Button>}
+            >
+              Try another person or type.
+            </EmptyState>
+          ) : (
+            <EmptyState title="Nothing has happened yet">
+              Changes show up here once people start uploading, reviewing and testing.
+            </EmptyState>
+          )}
+        </Panel>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {byDay(entries, now).map(([title, day]) => (
+            <ActivityDay
+              key={title}
+              projectId={projectId}
+              title={title}
+              entries={day}
+              focusId={focusId}
+            />
+          ))}
+          {feed.hasNextPage && (
+            <Button
+              className="self-center"
+              loading={feed.isFetchingNextPage}
+              onClick={() => void older()}
+            >
+              Show older activity
+            </Button>
+          )}
+          {feed.isFetchNextPageError && (
+            <p role="alert" className="text-center text-body-sm text-bad">
+              Older activity couldn’t load. Try again.
+            </p>
+          )}
+        </div>
       )}
-      {feed.isFetchNextPageError && (
-        <p role="alert" className="text-center text-body-sm text-bad">
-          Older activity couldn’t load. Try again.
-        </p>
-      )}
-    </div>
+    </>
   );
 }

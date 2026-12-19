@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useFieldArray } from 'react-hook-form';
 
 import { Button, FormError, Input, useToast } from '@/components/ui';
@@ -28,8 +28,18 @@ export function EnvironmentsForm({ projectId, onDirty, environments }: Props) {
   });
   const list = useFieldArray({ control: form.control, name: 'environments' });
   const { errors, isDirty } = form.formState;
+  const id = useId();
+  const removed = useRef<number | null>(null);
 
   useEffect(() => onDirty(isDirty), [isDirty, onDirty]);
+
+  // Remove takes its own button away, so focus moves to the row that took its place.
+  useEffect(() => {
+    if (removed.current === null) return;
+    const index = Math.min(removed.current, list.fields.length - 1);
+    removed.current = null;
+    form.setFocus(`environments.${index}.name`);
+  }, [list.fields, form]);
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
@@ -39,12 +49,14 @@ export function EnvironmentsForm({ projectId, onDirty, environments }: Props) {
           const problem = errors.environments?.[index];
           const message = problem?.name?.message ?? problem?.message;
           const label = `Environment ${String(index + 1)}`;
+          const hint = `${id}-${String(index)}`;
           return (
             <li key={row.id} className="flex flex-col gap-1">
               <div className="flex gap-2">
                 <Input
                   aria-label={label}
                   aria-invalid={Boolean(message)}
+                  aria-describedby={message ? hint : undefined}
                   placeholder="For example, Staging, Chrome 130"
                   className="min-w-0 flex-1"
                   {...form.register(`environments.${index}.name`)}
@@ -54,11 +66,18 @@ export function EnvironmentsForm({ projectId, onDirty, environments }: Props) {
                     variant="ghost"
                     icon="x"
                     aria-label={`Remove ${label.toLowerCase()}`}
-                    onClick={() => list.remove(index)}
+                    onClick={() => {
+                      removed.current = index;
+                      list.remove(index);
+                    }}
                   />
                 )}
               </div>
-              {message && <p className="text-body-sm text-bad">{message}</p>}
+              {message && (
+                <p id={hint} className="text-body-sm text-bad">
+                  {message}
+                </p>
+              )}
             </li>
           );
         })}

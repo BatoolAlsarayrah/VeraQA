@@ -56,6 +56,7 @@ describe('Reports', () => {
 
     await waitFor(() => expect(router.state.location.search).toBe('?period=all'));
     await screen.findByRole('row', { name: /Run 9/ }, { timeout: 4000 });
+    expect(await screen.findByText('Showing the report for all time')).toHaveClass('sr-only');
     const all = screen.getByRole('table', { name: 'Test results by run' });
     expect(within(all).getAllByRole('row')).toHaveLength(6);
     expect(within(all).getByRole('row', { name: /Run 12/ })).toHaveTextContent('82%');
@@ -106,6 +107,7 @@ describe('Reports', () => {
 
     await waitFor(() => expect(click).toHaveBeenCalledOnce());
     expect(save).toHaveBeenCalledOnce();
+    expect(await screen.findByText('Coverage CSV downloaded')).toHaveClass('sr-only');
     click.mockRestore();
     save.mockRestore();
   });
@@ -117,6 +119,7 @@ describe('Reports', () => {
     await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
 
     await waitFor(() => expect(savePdf).toHaveBeenCalledOnce());
+    expect(await screen.findByText('Report PDF downloaded')).toHaveClass('sr-only');
     expect(savePdf).toHaveBeenCalledWith(
       'e-commerce-portal-v2-report.pdf',
       expect.objectContaining({

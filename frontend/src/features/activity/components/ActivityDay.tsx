@@ -5,9 +5,14 @@ import type { ActivityEntry } from '@/types';
 
 import { ActivityRow } from './ActivityRow';
 
-type Props = { projectId: string; title: string; entries: ActivityEntry[] };
+type Props = {
+  projectId: string;
+  title: string;
+  entries: ActivityEntry[];
+  focusId: string | null;
+};
 
-export function ActivityDay({ projectId, title, entries }: Props) {
+export function ActivityDay({ projectId, title, entries, focusId }: Props) {
   const id = useId();
 
   return (
@@ -18,7 +23,12 @@ export function ActivityDay({ projectId, title, entries }: Props) {
       <Panel list>
         <ul>
           {entries.map((entry) => (
-            <ActivityRow key={entry.id} projectId={projectId} entry={entry} />
+            <ActivityRow
+              key={entry.id}
+              projectId={projectId}
+              entry={entry}
+              focused={entry.id === focusId}
+            />
           ))}
         </ul>
       </Panel>

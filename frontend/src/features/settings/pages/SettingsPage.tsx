@@ -18,6 +18,9 @@ export function SettingsPage() {
   const { projectId = '' } = useParams();
   const settings = useQuery(settingsQuery(projectId));
   const owner = useCan('owner');
+  // The Danger zone leaves with the hand-over, taking focus with it, so the page title takes it.
+  const [handedOver, setHandedOver] = useState(false);
+  const onHandedOver = useCallback(() => setHandedOver(true), []);
   // React Router honours one navigation blocker at a time, so the page guards every form at once.
   const [dirty, setDirty] = useState({ details: false, environments: false });
   const onDetails = useCallback((details: boolean) => setDirty((now) => ({ ...now, details })), []);
@@ -28,7 +31,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Project settings" />
+      <PageHeader title="Project settings" focusKey={handedOver ? 'handed-over' : undefined} />
       <DiscardChanges
         dirty={dirty.details || dirty.environments}
         title="Discard your changes to Project settings?"
@@ -72,7 +75,13 @@ export function SettingsPage() {
               <AiAnalysis projectId={projectId} settings={settings.data} />
             </Section>
           </div>
-          {owner && <DangerZone projectId={projectId} settings={settings.data} />}
+          {owner && (
+            <DangerZone
+              projectId={projectId}
+              settings={settings.data}
+              onHandedOver={onHandedOver}
+            />
+          )}
         </>
       )}
     </>

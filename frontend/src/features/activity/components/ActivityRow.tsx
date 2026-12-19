@@ -1,10 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
 import { IdTag } from '@/components/domain';
 import { activityText, actorName, clock, cn, itemPath, paths } from '@/lib';
 import type { ActivityEntry } from '@/types';
 
-type Props = { projectId: string; entry: ActivityEntry };
+type Props = { projectId: string; entry: ActivityEntry; focused?: boolean };
 
 // Teal is only for AI, so a person's SRS upload takes iris where Figma shows teal. Blocked tests
 // take ochre, the blocked color everywhere else.
@@ -61,9 +62,19 @@ function Sentence({ projectId, entry }: Props) {
   );
 }
 
-export function ActivityRow({ projectId, entry }: Props) {
+export function ActivityRow({ projectId, entry, focused = false }: Props) {
+  const ref = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    if (focused) ref.current?.focus();
+  }, [focused]);
+
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 border-t border-border px-4 py-3 first:border-t-0 tablet:px-6">
+    <li
+      ref={ref}
+      tabIndex={focused ? -1 : undefined}
+      className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 border-t border-border px-4 py-3 first:border-t-0 focus-visible:-outline-offset-2 tablet:px-6"
+    >
       <time dateTime={entry.at} className="text-caption text-text-3 tabular-nums">
         {clock(entry.at)}
       </time>

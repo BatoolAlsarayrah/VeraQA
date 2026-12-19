@@ -10,9 +10,9 @@ import { errorMessage, HttpError, paths } from '@/lib';
 import { transfer } from '../api';
 import { DangerRow } from './DangerRow';
 
-type Props = { projectId: string };
+type Props = { projectId: string; onHandedOver: () => void };
 
-export function ChangeManager({ projectId }: Props) {
+export function ChangeManager({ projectId, onHandedOver }: Props) {
   const { user } = useSession();
   const members = useQuery(membersQuery(projectId));
   const toast = useToast();
@@ -38,6 +38,7 @@ export function ChangeManager({ projectId }: Props) {
     try {
       await transfer(projectId, next.id);
       toast(`${next.name} is now the project manager`);
+      onHandedOver();
     } catch (reason) {
       setError(
         (reason instanceof HttpError ? reason.fields.memberId : undefined) ?? errorMessage(reason),
@@ -52,7 +53,14 @@ export function ChangeManager({ projectId }: Props) {
       caption="The new project manager gets full control. You stay on as a QA lead."
     >
       {members.isError ? (
-        <p className="text-body-sm text-text-2">The members couldn’t load. Reload the page.</p>
+        <>
+          <p className="text-body-sm text-text-2">
+            Members couldn’t load. Check your connection, then try again.
+          </p>
+          <Button size="sm" onClick={() => void members.refetch()}>
+            Try again
+          </Button>
+        </>
       ) : members.isPending ? null : next ? (
         <>
           <Select
