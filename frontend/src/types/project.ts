@@ -74,6 +74,12 @@ export const Settings = z.object({
   }),
   language: z.enum(['en', 'ar']),
   projectManager: Person,
+  counts: z.object({
+    requirements: z.number().int().nonnegative(),
+    testCases: z.number().int().nonnegative(),
+    runs: z.number().int().nonnegative(),
+    defects: z.number().int().nonnegative(),
+  }),
 });
 export type Settings = z.infer<typeof Settings>;
 
@@ -131,7 +137,7 @@ export type DetailsInput = z.infer<typeof DetailsInput>;
 
 // Each switch saves on its own, so rules and ai take any one of their keys. Asking for a reason
 // when rejecting is always on (PRODUCT.md), so rejectReason can't be sent.
-export const SettingsInput = Settings.omit({ prefixes: true, projectManager: true })
+export const SettingsInput = Settings.omit({ prefixes: true, projectManager: true, counts: true })
   .extend({
     ...DetailsInput.shape,
     environments: Environments,

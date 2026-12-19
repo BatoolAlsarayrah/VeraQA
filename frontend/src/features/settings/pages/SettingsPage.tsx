@@ -5,9 +5,11 @@ import { useParams } from 'react-router';
 import { DiscardChanges } from '@/components/domain';
 import { PageHeader, Section } from '@/components/layout';
 import { Button, Panel, Skeleton } from '@/components/ui';
+import { useCan } from '@/hooks';
 
 import { settingsQuery } from '../api';
 import { AiAnalysis } from '../components/AiAnalysis';
+import { DangerZone } from '../components/DangerZone';
 import { DetailsForm } from '../components/DetailsForm';
 import { EnvironmentsForm } from '../components/EnvironmentsForm';
 import { ReviewRules } from '../components/ReviewRules';
@@ -15,6 +17,7 @@ import { ReviewRules } from '../components/ReviewRules';
 export function SettingsPage() {
   const { projectId = '' } = useParams();
   const settings = useQuery(settingsQuery(projectId));
+  const owner = useCan('owner');
   // React Router honours one navigation blocker at a time, so the page guards every form at once.
   const [dirty, setDirty] = useState({ details: false, environments: false });
   const onDetails = useCallback((details: boolean) => setDirty((now) => ({ ...now, details })), []);
@@ -44,30 +47,33 @@ export function SettingsPage() {
           </Button>
         </Panel>
       ) : (
-        <div className="rounded-panel border border-border bg-surface transition-theme">
-          <Section title="Details">
-            <DetailsForm projectId={projectId} settings={settings.data} onDirty={onDetails} />
-          </Section>
-          <Section
-            title="Environments"
-            caption="New test run and Run a test offer these. Changing the list doesn’t change runs that already used one."
-          >
-            <EnvironmentsForm
-              projectId={projectId}
-              environments={settings.data.environments}
-              onDirty={onEnvironments}
-            />
-          </Section>
-          <Section
-            title="Review rules"
-            caption="Locked rules are always on, so AI output never reaches testing unreviewed."
-          >
-            <ReviewRules projectId={projectId} settings={settings.data} />
-          </Section>
-          <Section title="AI analysis" caption="What the AI looks for when it reads a new SRS.">
-            <AiAnalysis projectId={projectId} settings={settings.data} />
-          </Section>
-        </div>
+        <>
+          <div className="rounded-panel border border-border bg-surface transition-theme">
+            <Section title="Details">
+              <DetailsForm projectId={projectId} settings={settings.data} onDirty={onDetails} />
+            </Section>
+            <Section
+              title="Environments"
+              caption="New test run and Run a test offer these. Changing the list doesn’t change runs that already used one."
+            >
+              <EnvironmentsForm
+                projectId={projectId}
+                environments={settings.data.environments}
+                onDirty={onEnvironments}
+              />
+            </Section>
+            <Section
+              title="Review rules"
+              caption="Locked rules are always on, so AI output never reaches testing unreviewed."
+            >
+              <ReviewRules projectId={projectId} settings={settings.data} />
+            </Section>
+            <Section title="AI analysis" caption="What the AI looks for when it reads a new SRS.">
+              <AiAnalysis projectId={projectId} settings={settings.data} />
+            </Section>
+          </div>
+          {owner && <DangerZone projectId={projectId} settings={settings.data} />}
+        </>
       )}
     </>
   );

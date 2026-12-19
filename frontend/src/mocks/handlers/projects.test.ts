@@ -106,6 +106,21 @@ describe('settings', () => {
     expect(settings.projectManager.name).toBe('Maria Ayman');
   });
 
+  it('counts what deleting the project would remove', async () => {
+    const { counts } = await request(`${ECOM}/settings`, Settings);
+    const db = getDb();
+    const mine = (items: { projectId: string }[]) =>
+      items.filter((entry) => entry.projectId === 'e-commerce-portal-v2').length;
+
+    expect(counts).toEqual({
+      requirements: mine(db.requirements),
+      testCases: mine(db.testCases),
+      runs: mine(db.runs),
+      defects: mine(db.defects),
+    });
+    expect(counts.requirements).toBeGreaterThan(0);
+  });
+
   it('refuses them to a QA engineer', async () => {
     await expect(request('/projects/clinic-booking-app/settings', Settings)).rejects.toMatchObject({
       status: 403,

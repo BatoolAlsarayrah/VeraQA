@@ -33,11 +33,19 @@ function settingsOf(db: Db, project: ProjectRecord): Settings {
     (entry) => entry.projectId === project.id && entry.role === 'project-manager',
   );
   if (!manager) throw new Error(`${project.id} has no project manager`);
+  const count = (items: { projectId: string }[]) =>
+    items.filter((entry) => entry.projectId === project.id).length;
   return {
     name: project.name,
     description: project.description,
     prefixes: { requirement: 'REQ', scenario: 'SC', testCase: 'TC', defect: 'BUG' },
     projectManager: person(db, manager.personId),
+    counts: {
+      requirements: count(db.requirements),
+      testCases: count(db.testCases),
+      runs: count(db.runs),
+      defects: count(db.defects),
+    },
     ...project.settings,
   };
 }

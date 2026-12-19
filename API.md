@@ -31,8 +31,8 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Invitations      | `POST /invitations/{id}/decline`                            | Core  |
 | Project settings | `GET /projects/{p}/settings`                                | Core  |
 | Project settings | `PATCH /projects/{p}/settings`                              | Core  |
-| Project settings | `POST /projects/{p}/transfer`                               | Later |
-| Project settings | `DELETE /projects/{p}`                                      | Later |
+| Project settings | `POST /projects/{p}/transfer`                               | Core  |
+| Project settings | `DELETE /projects/{p}`                                      | Core  |
 | Members          | `GET /projects/{p}/members`                                 | Core  |
 | Members          | `POST /projects/{p}/invitations`                            | Core  |
 | Members          | `PATCH /projects/{p}/members/{memberId}`                    | Core  |
@@ -391,13 +391,15 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
     "suggestRewrites": true
   },
   "language": "en",
-  "projectManager": { "id": "maria-ayman", "name": "Maria Ayman" }
+  "projectManager": { "id": "maria-ayman", "name": "Maria Ayman" },
+  "counts": { "requirements": 26, "testCases": 41, "runs": 12, "defects": 15 }
 }
 ```
 
 - `prefixes` are fixed and shown read-only.
 - The two rules that are always on (AI output stays a draft until approved, and a defect is retested before it closes) aren't settings, so they aren't in `rules`. `rejectReason` is always `true`: Project settings shows Ask for a reason when rejecting as locked on.
 - `language` is `en` or `ar`, the language of AI suggestions and test steps.
+- `counts` is what deleting the project removes: every requirement (drafts and rejected ones included), test case, run and defect in it. The Delete project dialog shows them, leaving out the zeros.
 
 #### `PATCH /projects/{p}/settings` · Core
 
@@ -407,17 +409,17 @@ Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `a
 
 Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` ("Give the project a name." or "Keep it under 80 characters.") and `fields.description` ("Keep it under 240 characters."); `fields.environments` ("Keep at least one environment."), or `fields["environments.1"]` for one entry ("Name the environment.", "Keep it under 80 characters." or "That environment is already in the list.").
 
-#### `POST /projects/{p}/transfer` · Later
+#### `POST /projects/{p}/transfer` · Core
 
-`owner`. Project settings, Danger zone, Change project manager. The screen isn't built yet, so nothing calls this endpoint for now.
+`owner`. Project settings, Danger zone, Change project manager. The picker lists the project's members (from `GET /projects/{p}/members`) other than the person themselves, leaving out pending invitations; after a confirm dialog, Change project manager sends the choice.
 
-Request: `{ "memberId": "batool-mahmoud" }`. Response `204`. The chosen member becomes project manager, and the person who made the change stays on as a QA lead.
+Request: `{ "memberId": "batool-mahmoud" }`. Response `204`. The chosen member becomes project manager, and the person who made the change stays on as a QA lead. The frontend then reloads `GET /session`, so the Danger zone disappears for them.
 
 Errors: `422 validation` with `fields.memberId` when the member isn't in the project or is the person themselves.
 
-#### `DELETE /projects/{p}` · Later
+#### `DELETE /projects/{p}` · Core
 
-`owner`. Project settings, Danger zone, Delete project. The screen isn't built yet, so nothing calls this endpoint for now.
+`owner`. Project settings, Danger zone, Delete project. The dialog asks the person to type the project name, then Delete forever sends it. The frontend goes to Your projects and forgets everything it held for the project.
 
 Request: `{ "confirmName": "E-Commerce Portal v2" }`. Response `204`. Every requirement, test, result, defect and notification in the project is removed for everyone.
 
@@ -1638,6 +1640,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-19 · Project settings, Danger zone:** `POST /projects/{p}/transfer` and `DELETE /projects/{p}` moved from Later to Core; Change project manager and Delete project call them. `GET /projects/{p}/settings` gains `counts` (`requirements`, `testCases`, `runs`, `defects`) for the delete dialog. **Backend change:** build both endpoints (they aren't in the backend yet), with `owner`, the request bodies, `204` answers and `422` messages above: the transfer makes the chosen member project manager and the caller a QA lead in one step; the delete removes everything in the project for everyone, only when `confirmName` matches the name exactly. Add `counts` to the GET settings response.
 
 - **2026-12-19 · Project settings, Environments:** Project settings can add, rename and remove the environments that New test run and Run a test offer, saved as the whole list through `PATCH /projects/{p}/settings` `{ "environments": [...] }`. **Backend change:** accept `environments` in the PATCH: trim each name, require at least one, 1–80 characters each, no duplicates ignoring case (`422` with the messages above), and replace the stored list. Don't touch runs or results that recorded an environment that's no longer in the list; the frontend keeps showing it there.
 

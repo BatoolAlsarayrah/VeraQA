@@ -47,7 +47,7 @@ export type ProjectRecord = {
   solo: boolean;
   stage: Stage;
   createdAt: string;
-  settings: Omit<Settings, 'name' | 'description' | 'prefixes' | 'projectManager'>;
+  settings: Omit<Settings, 'name' | 'description' | 'prefixes' | 'projectManager' | 'counts'>;
 };
 
 export type MembershipRecord = { projectId: string; personId: string; role: Role };

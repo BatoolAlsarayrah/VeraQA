@@ -1,6 +1,6 @@
 import { queryOptions, useMutation } from '@tanstack/react-query';
 
-import { keys, queryClient, request } from '@/lib';
+import { keys, none, queryClient, request } from '@/lib';
 import { Settings, type SettingsInput } from '@/types';
 
 const path = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/settings`;
@@ -19,6 +19,31 @@ export async function saveSettings(projectId: string, input: SettingsInput) {
     queryClient.invalidateQueries({ queryKey: keys.projects, exact: true }),
   ]);
   return settings;
+}
+
+export async function transfer(projectId: string, memberId: string) {
+  await request(`/projects/${encodeURIComponent(projectId)}/transfer`, none, {
+    method: 'POST',
+    body: { memberId },
+  });
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: keys.session }),
+    queryClient.invalidateQueries({ queryKey: keys.project(projectId) }),
+  ]);
+}
+
+export async function deleteProject(projectId: string, confirmName: string) {
+  await request(`/projects/${encodeURIComponent(projectId)}`, none, {
+    method: 'DELETE',
+    body: { confirmName },
+  });
+}
+
+export function forget(projectId: string) {
+  queryClient.removeQueries({ queryKey: keys.project(projectId) });
+  queryClient.removeQueries({ queryKey: keys.notifications(projectId) });
+  void queryClient.invalidateQueries({ queryKey: keys.session });
+  void queryClient.invalidateQueries({ queryKey: keys.projects, exact: true });
 }
 
 type Change = Pick<SettingsInput, 'rules' | 'ai' | 'language'>;
