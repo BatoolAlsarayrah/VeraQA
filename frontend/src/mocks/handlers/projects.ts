@@ -195,10 +195,15 @@ export const projectHandlers = [
     const { projectId } = inProject(context, 'manage');
     const input = await body(context.request, SettingsInput);
     const project = projectRecord(context.db, projectId);
-    const { name, description, ...settings } = input;
+    const { name, description, rules, ai, ...settings } = input;
     if (name !== undefined) project.name = name;
     if (description !== undefined) project.description = description;
-    project.settings = { ...project.settings, ...settings };
+    project.settings = {
+      ...project.settings,
+      ...settings,
+      rules: { ...project.settings.rules, ...rules },
+      ai: { ...project.settings.ai, ...ai },
+    };
     return settingsOf(context.db, project);
   }),
 

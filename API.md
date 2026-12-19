@@ -394,14 +394,14 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
 ```
 
 - `prefixes` are fixed and shown read-only.
-- The two rules that are always on (AI output stays a draft until approved, and a defect is retested before it closes) aren't settings, so they aren't in `rules`.
+- The two rules that are always on (AI output stays a draft until approved, and a defect is retested before it closes) aren't settings, so they aren't in `rules`. `rejectReason` is always `true`: Project settings shows Ask for a reason when rejecting as locked on.
 - `language` is `en` or `ar`, the language of AI suggestions and test steps.
 
 #### `PATCH /projects/{p}/settings` · Core
 
-`manage`. Project settings, Details, Save changes, which sends `{ "name": "…", "description": "…" }`.
+`manage`. Project settings: Details, Save changes, sends `{ "name": "…", "description": "…" }`. Each Review rules and AI analysis switch saves as soon as it's flipped and sends only its own key, for example `{ "rules": { "bulkApproval": false } }` or `{ "ai": { "flagVague": false } }`; Language of suggestions sends `{ "language": "ar" }`. On an error the switch goes back and the error's `message` shows in a toast.
 
-Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`; leave out what isn't changing. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings. The new name shows in `GET /session` and `GET /projects` straight away.
+Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`; leave out what isn't changing. `rules` and `ai` are partial: merge the keys sent into the stored ones and keep the rest. `rules` takes `bulkApproval` and `engineersReportDefects` only; `rejectReason` is always `true` (rejecting always needs a reason) and can't be changed. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings. The new name shows in `GET /session` and `GET /projects` straight away.
 
 Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` ("Give the project a name." or "Keep it under 80 characters.") and `fields.description` ("Keep it under 240 characters.").
 
@@ -1636,6 +1636,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-19 · Project settings, Review rules and AI analysis:** each switch, and Language of suggestions, saves on its own through `PATCH /projects/{p}/settings`. **Backend change:** treat `rules` and `ai` in the PATCH body as partial (merge the keys sent and keep the others, so `{ "rules": { "bulkApproval": false } }` leaves `engineersReportDefects` alone), and keep `rejectReason` `true`: don't let a PATCH turn it off.
 
 - **2026-12-19 · Project settings, Details:** `PATCH /projects/{p}/settings` moved from Later to Core; Project settings saves the name and description with it. **Backend change:** build the endpoint for `name` and `description` now, with the same checks and messages as `POST /projects` (name 1–80 characters after trimming, description up to 240), and return the full settings. The rest of the body (rules, AI switches, language) follows with the review rules.
 

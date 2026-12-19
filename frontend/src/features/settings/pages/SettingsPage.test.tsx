@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,7 @@ import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { setCurrentProject } from '@/lib';
 import { getDb } from '@/mocks/db';
-import { mockServer } from '@/mocks/server';
+import { mockServer, server } from '@/mocks/server';
 
 mockServer();
 
@@ -80,5 +81,85 @@ describe('Project settings, Details', () => {
     });
     await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`${P}/reports`));
+  });
+});
+
+const library = () => getDb().projects.find((project) => project.id === 'library-system')!;
+
+describe('Project settings, Review rules and AI analysis', () => {
+  it('saves a rule as soon as it’s switched', async () => {
+    const { user } = visit(`${P}/settings`);
+    const rule = await screen.findByRole('switch', { name: 'QA engineers can report defects' });
+
+    expect(rule).toHaveAccessibleDescription(
+      'Turn off so only QA leads and project managers can report defects.',
+    );
+    await user.click(rule);
+
+    expect(rule).not.toBeChecked();
+    expect(
+      await screen.findByText('QA engineers can report defects turned off'),
+    ).toBeInTheDocument();
+    expect(library().settings.rules).toMatchObject({
+      engineersReportDefects: false,
+      bulkApproval: true,
+    });
+  });
+
+  it('keeps the three product rules locked on', async () => {
+    const { user } = visit(`${P}/settings`);
+    const section = within(await screen.findByRole('region', { name: 'Review rules' }));
+
+    for (const name of [
+      'AI output stays a draft until approved',
+      'Ask for a reason when rejecting',
+      'Retest before closing a defect',
+    ]) {
+      const rule = await section.findByRole('switch', { name });
+      await user.click(rule);
+      expect(rule).toBeChecked();
+      expect(rule).toHaveAttribute('aria-disabled', 'true');
+    }
+    expect(section.getAllByText('Always on')).toHaveLength(3);
+    expect(library().settings.rules.rejectReason).toBe(true);
+  });
+
+  it('saves the AI checks and the language of suggestions', async () => {
+    const { user } = visit(`${P}/settings`);
+    const section = within(await screen.findByRole('region', { name: 'AI analysis' }));
+
+    await user.click(await section.findByRole('switch', { name: 'Flag vague wording' }));
+    expect(await screen.findByText('Flag vague wording turned off')).toBeInTheDocument();
+    await user.selectOptions(section.getByLabelText('Language of suggestions'), 'ar');
+    expect(await screen.findByText('Suggestions now in Arabic')).toBeInTheDocument();
+
+    expect(library().settings.ai).toMatchObject({ flagVague: false, flagMissing: true });
+    expect(library().settings.language).toBe('ar');
+  });
+
+  it('switches back and shows the server’s reason when a change is refused', async () => {
+    server.use(
+      http.patch('*/api/projects/:projectId/settings', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'forbidden',
+              message: 'Only a QA lead or the project manager can change this.',
+            },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    const { user } = visit(`${P}/settings`);
+    const rule = await screen.findByRole('switch', { name: 'Allow bulk approval' });
+
+    await user.click(rule);
+
+    expect(
+      await screen.findByText('Only a QA lead or the project manager can change this.'),
+    ).toBeInTheDocument();
+    expect(rule).toBeChecked();
+    expect(library().settings.rules.bulkApproval).toBe(true);
   });
 });

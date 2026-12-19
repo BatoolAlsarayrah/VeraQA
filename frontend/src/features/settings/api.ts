@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, useMutation } from '@tanstack/react-query';
 
 import { keys, queryClient, request } from '@/lib';
 import { Settings, type SettingsInput } from '@/types';
@@ -19,4 +19,38 @@ export async function saveSettings(projectId: string, input: SettingsInput) {
     queryClient.invalidateQueries({ queryKey: keys.projects, exact: true }),
   ]);
   return settings;
+}
+
+type Change = Pick<SettingsInput, 'rules' | 'ai' | 'language'>;
+
+export function useSetting(projectId: string) {
+  const { queryKey } = settingsQuery(projectId);
+  const mutationKey = [...queryKey, 'save'];
+
+  return useMutation({
+    mutationKey,
+    mutationFn: (change: Change) =>
+      request(path(projectId), Settings, { method: 'PATCH', body: change }),
+    onMutate: async (change) => {
+      await queryClient.cancelQueries({ queryKey });
+      const before = queryClient.getQueryData(queryKey);
+      queryClient.setQueryData(
+        queryKey,
+        (current) =>
+          current && {
+            ...current,
+            language: change.language ?? current.language,
+            rules: { ...current.rules, ...change.rules },
+            ai: { ...current.ai, ...change.ai },
+          },
+      );
+      return { before };
+    },
+    onError: (_, __, context) => queryClient.setQueryData(queryKey, context?.before),
+    onSuccess: (settings) => {
+      // A reply from an earlier switch would undo one flipped after it, so only the last one lands.
+      if (queryClient.isMutating({ mutationKey }) === 1)
+        queryClient.setQueryData(queryKey, settings);
+    },
+  });
 }

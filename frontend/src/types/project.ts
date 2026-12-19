@@ -80,8 +80,14 @@ export type Settings = z.infer<typeof Settings>;
 export const DetailsInput = ProjectInput.pick({ name: true, description: true });
 export type DetailsInput = z.infer<typeof DetailsInput>;
 
+// Each switch saves on its own, so rules and ai take any one of their keys. Asking for a reason
+// when rejecting is always on (PRODUCT.md), so rejectReason can't be sent.
 export const SettingsInput = Settings.omit({ prefixes: true, projectManager: true })
-  .extend(DetailsInput.shape)
+  .extend({
+    ...DetailsInput.shape,
+    rules: Settings.shape.rules.omit({ rejectReason: true }).partial(),
+    ai: Settings.shape.ai.partial(),
+  })
   .partial();
 export type SettingsInput = z.infer<typeof SettingsInput>;
 
