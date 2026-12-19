@@ -13,6 +13,7 @@ type Props = {
 
 export function RailRow({ projectId, requirement, open }: Props) {
   const { id, title, status, openFindings } = requirement;
+  const sidebarLabel = /[\u0600-\u06FF]/u.test(requirement.text) ? requirement.text : title;
   const { search } = useLocation();
 
   return (
@@ -46,12 +47,13 @@ export function RailRow({ projectId, requirement, open }: Props) {
           </span>
         </span>
         <span
+          dir="auto"
           className={cn(
             'line-clamp-2 text-body-sm',
             open ? 'font-medium text-text' : 'text-text-2',
           )}
         >
-          {title}
+          {sidebarLabel}
         </span>
       </Link>
     </m.li>

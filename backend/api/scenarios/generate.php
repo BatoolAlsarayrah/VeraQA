@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
+require_once __DIR__ . "/../n8n-integration.php";
 
 /** @var string $projectId */
 
@@ -56,7 +57,9 @@ try {
     // Find approved requirements without scenarios.
 
     $stmt = $pdo->prepare("
-        SELECT r.id, r.public_id, r.title
+        SELECT r.id, r.public_id, r.title,
+               COALESCE(NULLIF(r.original_text, ''), r.description) AS requirement_text,
+               r.type AS requirement_type
         FROM specifications r
         WHERE r.project_id = ?
         AND r.status = 'approved'
@@ -152,9 +155,10 @@ try {
 
     $pdo->commit();
 
-    json_response([
-        "jobId" => $jobId
-    ], 202);
+    // Dispatch only after the job is committed so progress callbacks can resolve it.
+    n8n_dispatch_scenario_generation($pdo, $jobId, $projectId, $requirements);
+
+    json_response(["jobId" => $jobId], 202);
 
 } catch (Throwable $e) {
 

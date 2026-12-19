@@ -1,103 +1,70 @@
 # VeraQA
 
-VeraQA is an AI-supported web system for software quality assurance. A team uploads an SRS or types in its requirements, and the AI flags ambiguous, missing or contradictory requirements and drafts test scenarios and test cases. Everything stays an AI draft until a QA lead or project manager approves it. Testers then run the approved test cases by hand, record results and report defects, and every defect traces back to the requirement it broke.
+VeraQA is an AI-supported web system for software quality assurance. Teams can manage requirements, review AI-drafted scenarios and test cases, run tests manually, report defects, and trace defects back to requirements.
 
-## Repo layout
+## Run the complete project with Docker (recommended)
 
-| Path             | What it holds                                                                                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frontend/`      | This app: the React frontend. Every command below runs from here.                                                                                                                         |
-| `backend/`       | The PHP API, the MySQL database and the n8n workflows, built by the backend team. |
-| [API.md](API.md) | The contract between them: every endpoint the frontend calls, with its request, response and errors. The backend must follow it.                                                          |
+This is the quickest, reproducible setup for a fresh clone. It starts the React frontend, PHP API, MySQL database, and n8n workflow service together.
 
-## Stack
+### Requirements
 
-- Vite, React 19 and strict TypeScript
-- React Router (data router), TanStack Query, React Hook Form and Zod, with Zod schemas checking every API response
-- MSW for the in-browser mock API, and Recharts for charts
-- Tailwind CSS v4, reading the design tokens as CSS variables, with light and dark themes
-- IBM Plex Sans and JetBrains Mono, self-hosted with Fontsource
-- Vitest, React Testing Library and jsdom
-- ESLint (typescript-eslint, react-hooks, react-refresh, jsx-a11y, simple-import-sort) and Prettier with the Tailwind plugin
+- Git
+- Docker Desktop (Windows/macOS) or Docker Engine with the Docker Compose plugin (Linux)
+- At least 4 GB of free memory recommended for the containers
 
-## Setup
+### Start
 
-Requires Node 24 (see `frontend/.nvmrc`; Node 22.12 or later works).
+```bash
+git clone <repository-url>
+cd <repository-folder>
+cp .env.docker.example .env
+docker compose up --build -d
+```
+
+On Windows PowerShell, use `Copy-Item .env.docker.example .env` instead of `cp`. Open [http://localhost:5173](http://localhost:5173) when the containers are ready. The n8n editor is at [http://localhost:5678](http://localhost:5678); create its local owner account the first time you open it.
+
+The first startup can take a few minutes while Docker downloads images and builds the frontend and backend. MySQL imports the development schema and seed data automatically the first time the database volume is created. No local Node.js, PHP, Apache, or MySQL installation is needed for this Docker workflow.
+
+### Useful commands
+
+```bash
+docker compose ps                 # check service status
+docker compose logs -f             # follow all service logs
+docker compose logs -f backend db  # inspect API/database startup
+docker compose down                # stop services; keep database and n8n data
+docker compose up -d                # start them again
+```
+
+To reset the local database and n8n state and re-import the seed database, run `docker compose down -v` before starting again. **This permanently deletes the data stored in those Docker volumes.**
+
+### Local settings
+
+`.env.docker.example` supplies development-only defaults so the stack can start locally. Before sharing the project or exposing services to a network, copy the example to `.env` and replace `MYSQL_ROOT_PASSWORD` and `N8N_ENCRYPTION_KEY` with private values. Never commit `.env`; it is excluded by `.gitignore`. Keep the default ports unless they are already in use; otherwise set `VERAQA_PORT` and/or `N8N_PORT` in `.env`.
+
+This compose setup is for local development and demonstration, not production deployment. It uses development credentials/settings and does not configure TLS, production secrets management, or hardened public access controls.
+
+## Frontend-only development
+
+To work on the frontend without the PHP/MySQL services, install Node.js 24 (or a compatible Node.js version as declared in `frontend/package.json`) and run:
 
 ```bash
 cd frontend
-nvm use
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
 
-The variables live in `frontend/.env`:
+The development frontend uses the mock API by default. For frontend scripts, run `npm run build`, `npm run lint`, `npm run typecheck`, or `npm run test` from `frontend/`.
 
-| Variable            | Values                                                            |
-| ------------------- | ----------------------------------------------------------------- |
-| `VITE_API_MODE`     | `mock` uses the in-browser mock API, `live` uses the real backend |
-| `VITE_API_BASE_URL` | The backend URL when `VITE_API_MODE=live`, without `/api`         |
+## Project layout
 
-The frontend starts with its mock API, so it runs without the backend. To run against the real backend, see [Connecting the frontend](API.md#connecting-the-frontend) in `API.md`, which also lists the cookie and CORS settings the server needs.
+| Path | Contents |
+| --- | --- |
+| `frontend/` | React 19, TypeScript, and Vite application |
+| `backend/` | PHP API, Dockerfile, and n8n workflows |
+| `database/graduationproject.sql` | Development schema and seed data used on first Docker startup |
+| `docker-compose.yml` | Local multi-service stack |
+| `API.md` | API contract and frontend integration notes |
+| `INSTALLATION.md` | Concise setup and troubleshooting guide |
 
-## Demo accounts
-
-These accounts exist only in the mock API (`VITE_API_MODE=mock`). They are demo data for the mock only: the password works nowhere else. Every account uses the password `VeraQA#2026`.
-
-| Person         | Email                          | E-Commerce Portal v2 | Clinic booking app | Payments API    | Library system  | Mobile banking app     |
-| -------------- | ------------------------------ | -------------------- | ------------------ | --------------- | --------------- | ---------------------- |
-| Batool Hani    | `batool.hani@shop-team.com`    | QA lead              | QA engineer        | Developer       | Project manager | Invited as QA engineer |
-| Batool Mahmoud | `batool.mahmoud@shop-team.com` | QA engineer          | QA lead            | QA lead         |                 |                        |
-| Qays Kaled     | `qays.kaled@shop-team.com`     | Developer            | Developer          | Developer       |                 |                        |
-| Lina Saeed     | `lina.saeed@shop-team.com`     | Developer            | Project manager    |                 |                 | Project manager        |
-| Maria Ayman    | `maria.ayman@shop-team.com`    | Project manager      |                    | Project manager |                 |                        |
-
-The mock starts signed in as Batool Hani. Its data lives in the browser's localStorage until it's reset.
-
-## Scripts
-
-Run these from `frontend/` (`cd frontend` first).
-
-| Command                | What it does                                             |
-| ---------------------- | -------------------------------------------------------- |
-| `npm run dev`          | Starts the dev server                                    |
-| `npm run build`        | Typechecks, then builds to `frontend/dist/`              |
-| `npm run preview`      | Serves the production build                              |
-| `npm run lint`         | Runs ESLint                                              |
-| `npm run typecheck`    | Runs the TypeScript compiler without emitting            |
-| `npm run test`         | Runs the unit tests once                                 |
-| `npm run test:watch`   | Runs the unit tests in watch mode                        |
-| `npm run format`       | Formats the code, this README and `API.md` with Prettier |
-| `npm run format:check` | Checks formatting without changing files                 |
-
-## Folder map
-
-```
-frontend/
-  src/
-    app/          App entry, router and providers
-    assets/       Logo
-    components/
-      ui/         Generic primitives (Button, Input, Dialog…)
-      layout/     App shell, sidebar, top bar, phone header and tab bar
-      domain/     QA-specific shared pieces (Logo, status badges, chain strip…)
-    features/     One folder per area, each with pages/ (and components/ once needed):
-                  auth, projects, dashboard, my-work, notifications, search,
-                  account, requirements, scenarios, test-cases, runs, defects,
-                  traceability, members, reports, activity, settings
-    hooks/        Shared hooks (useTheme…)
-    lib/          Shared utilities (cn…)
-    mocks/        Mock API handlers and seed data
-    styles/       tokens.css, globals.css, motion.css
-    types/        Shared domain types
-    test/         Test helpers
-```
-
-Import from `src/` with the `@/` alias, for example `import { Logo } from '@/components/domain'`.
-
-## Themes and breakpoints
-
-The theme is `data-theme="light"` or `"dark"` on `<html>`. A first visit follows the OS setting, and the choice is saved in `localStorage` once the person picks one.
-
-Breakpoints are mobile-first: phone styles take no prefix, `tablet:` starts at 901px, `desktop:` at 1101px and `wide:` at 1600px.
+Uploaded files and database state live in Docker volumes, not in the repository. The SQL seed is for development/demo use only.

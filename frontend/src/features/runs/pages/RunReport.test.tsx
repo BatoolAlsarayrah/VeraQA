@@ -100,6 +100,34 @@ describe('Report defect on Run a test', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('uses AI to fill an editable draft without creating the defect', async () => {
+    const user = userEvent.setup();
+    visit(ECOM, 12, 'TC-032');
+    const actual = 'The account locked after the second try.';
+    const defectsBefore = getDb().defects.length;
+
+    await mark(user, 1, 'Pass');
+    await mark(user, 2, 'Fail');
+    expect(entry('TC-032')?.result).toBe('not-run');
+    await user.type(screen.getByLabelText('What actually happened?'), actual);
+    await user.click(screen.getByRole('button', { name: 'Report defect' }));
+
+    const form = await dialog();
+    await user.click(within(form).getByRole('button', { name: 'Draft with AI' }));
+
+    await waitFor(() =>
+      expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
+    );
+    expect(within(form).getByLabelText('Severity')).toHaveValue('medium');
+    expect(within(form).getByLabelText('Expected')).toHaveValue(
+      'The expected behavior occurs.',
+    );
+    expect(within(form).getByLabelText('Actual')).toHaveValue(actual);
+    expect(getDb().defects).toHaveLength(defectsBefore);
+    expect(entry('TC-032')?.result).toBe('not-run');
+    expect(within(form).getByRole('button', { name: 'Report defect' })).toBeEnabled();
+  });
+
   it('fills a failed step’s actual result from the report, so it saves', async () => {
     const user = userEvent.setup();
     visit(ECOM, 12, 'TC-032');

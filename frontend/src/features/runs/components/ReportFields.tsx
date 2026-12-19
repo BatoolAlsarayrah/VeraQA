@@ -1,6 +1,9 @@
+import { useState } from 'react';
+
 import { TestDataList } from '@/components/domain';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui';
 import { useApiForm } from '@/hooks';
+import { errorMessage } from '@/lib';
 import type { Defect, RunTest, Severity } from '@/types';
 
 import { ReportForm, type Source } from '../report';
@@ -22,6 +25,12 @@ type Props = {
   defaults: ReportForm;
   environment: string;
   screenshots: Shots;
+  onDraft: (actualNote: string) => Promise<{
+    title: string;
+    severity: Severity;
+    expected: string | null;
+    actual: string | null;
+  }>;
   onSubmit: (values: ReportForm) => Promise<Defect>;
   onReported: (defect: Defect) => void;
   onClose: () => void;
@@ -29,7 +38,9 @@ type Props = {
 
 export function ReportFields(props: Props) {
   const { test, source, developers, defaults, environment, screenshots } = props;
-  const { onSubmit, onReported, onClose } = props;
+  const { onDraft, onSubmit, onReported, onClose } = props;
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const {
     form,
     onSubmit: submit,
@@ -44,10 +55,49 @@ export function ReportFields(props: Props) {
   const { register } = form;
   const { errors } = form.formState;
 
+  async function draft() {
+    setDraftError(null);
+    setDrafting(true);
+    try {
+      const values = await onDraft(form.getValues('actual'));
+      const options = {
+        shouldDirty: true,
+        shouldValidate: form.formState.isSubmitted,
+      };
+      form.setValue('title', values.title, options);
+      form.setValue('severity', values.severity, options);
+      if (values.expected !== null) form.setValue('expected', values.expected, options);
+      if (values.actual !== null) form.setValue('actual', values.actual, options);
+    } catch (error) {
+      setDraftError(errorMessage(error));
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <FormError message={error} />
       <ReportLinks test={test} source={source} />
+      {source.kind === 'failed' && (
+        <div className="flex flex-col gap-2 rounded-control border border-ai-border bg-ai-bg p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-body-sm text-text-2">
+              AI uses this failed test and its test data to prepare editable suggestions.
+            </p>
+            <Button
+              type="button"
+              variant="ai"
+              loading={drafting}
+              disabled={busy}
+              onClick={() => void draft()}
+            >
+              Draft with AI
+            </Button>
+          </div>
+          {draftError && <p role="alert" className="text-body-sm text-bad">{draftError}</p>}
+        </div>
+      )}
       <Field label="Title" error={errors.title?.message}>
         <Input {...register('title')} />
       </Field>

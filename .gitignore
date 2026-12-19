@@ -1,21 +1,24 @@
 # Dependencies
 node_modules/
+**/node_modules/
+/backend/vendor/
 
-# Build output
+# Build and test output
 dist/
 dist-ssr/
 *.tsbuildinfo
 coverage/
-
-# Playwright
 test-results/
+test-results.txt
 playwright-report/
 **/playwright/.cache/
+/frontend/test-failures.txt
 
-# Env files
+# Environment files and local secrets
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 # Logs
 *.log
@@ -29,18 +32,18 @@ npm-debug.log*
 Thumbs.db
 *.local
 
-# Backend local configuration
+# Backend local configuration and runtime data
 /backend/config/database.php
-
-# Backend dependencies
-/backend/vendor/
-
-# Private runtime storage
 /backend/storage/
 /storage/
 
-# Private database backups
+# Local database backups and runtime database archives (keep database/graduationproject.sql seed)
 /database/private/
+/backup-*.sql
+/mysql_data_backup*.tar.gz
+*.sql.gz
+*.dump
 
-# Test output
-test-results.txt
+# Local uploads and generated artifacts
+/uploads/
+*.zip

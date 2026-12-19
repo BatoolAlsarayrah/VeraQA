@@ -4,6 +4,7 @@ require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/helpers.php";
+require_once __DIR__ . "/relationships.php";
 
 /** @var string $projectId */
 /** @var string $requirementId */
@@ -38,6 +39,25 @@ try {
     $internalId = $row["id"];
 
     $requirement = requirement_summary($row);
+    requirement_relationships_ensure_table($pdo);
+
+    $stmt = $pdo->prepare("SELECT r.relationship_type, r.description,
+            related.public_id AS related_id, related.title AS related_title, related.description AS related_text
+        FROM requirement_relationships r
+        INNER JOIN specifications related ON related.id = r.related_requirement_id AND related.project_id = r.project_id
+        WHERE r.project_id = ? AND r.requirement_id = ?
+        ORDER BY r.relationship_type, related.public_id");
+    $stmt->execute([$projectId, $internalId]);
+    $relations = [];
+    foreach ($stmt->fetchAll() as $relation) {
+        $relations[] = [
+            "type" => $relation["relationship_type"],
+            "description" => $relation["description"],
+            "related" => $relation["related_id"],
+            "relatedTitle" => $relation["related_title"],
+            "relatedText" => $relation["related_text"],
+        ];
+    }
 
     // Retrieve the original SRS document.
     $sourceFile = null;
@@ -247,6 +267,7 @@ $requirement["addedAt"] = requirement_utc_date(
     ];
 
     $requirement["findings"] = $findings;
+    $requirement["relations"] = $relations;
 
     $requirement["rewrite"] =
         $row["rewrite_text"] !== null

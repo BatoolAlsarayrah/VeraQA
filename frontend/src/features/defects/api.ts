@@ -1,12 +1,35 @@
 import { queryOptions } from '@tanstack/react-query';
+import { z } from 'zod';
 
 import { keys, queryClient, request, settled } from '@/lib';
-import { Attachment, Defect, type DefectInput, DefectSummary, list } from '@/types';
+import { Attachment, Defect, type DefectInput, DefectSummary, list, Severity } from '@/types';
 
 import { heldKey } from './held';
 import type { Action } from './moves';
 
 const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/defects`;
+
+const DefectDraft = z.object({
+  draft: z.object({
+    title: z.string().min(1),
+    severity: Severity,
+    expected: z.string().nullable(),
+    actual: z.string().nullable(),
+  }),
+});
+
+export type DefectDraftInput = {
+  source: { run: number; testCaseId: string; step: number; result: 'failed' };
+  actualNote: string;
+};
+
+export async function draftDefect(projectId: string, input: DefectDraftInput) {
+  const result = await request(`${base(projectId)}/draft`, DefectDraft, {
+    method: 'POST',
+    body: input,
+  });
+  return result.draft;
+}
 
 export const defectsQuery = (projectId: string) =>
   queryOptions({

@@ -18,6 +18,7 @@ import {
 import { BuiltOn } from './BuiltOn';
 import { Findings } from './Findings';
 import { PanelMeta } from './PanelMeta';
+import { RequirementRelations } from './RequirementRelations';
 import { Rewrite } from './Rewrite';
 import { Statement } from './Statement';
 
@@ -107,6 +108,7 @@ export function RequirementPanel({
           meId={meId}
           canDecide={canDecide}
         />
+        <RequirementRelations projectId={projectId} relations={requirement.relations} />
         <Statement requirement={requirement} active={active} onActive={setActive} />
         {requirement.findings.length > 0 && (
           <Findings
