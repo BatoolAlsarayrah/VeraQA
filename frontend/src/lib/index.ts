@@ -11,6 +11,7 @@ export {
   setUnauthorizedHandler,
 } from './api-client';
 export { cn } from './cn';
+export { saveFile } from './file';
 export {
   clock,
   counted,

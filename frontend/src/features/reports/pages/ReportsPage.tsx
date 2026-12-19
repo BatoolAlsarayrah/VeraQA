@@ -10,16 +10,12 @@ import { reportQuery } from '../api';
 import { AiSuggestions } from '../components/AiSuggestions';
 import { CoverageTable } from '../components/CoverageTable';
 import { DownloadCsv } from '../components/DownloadCsv';
+import { DownloadPdf } from '../components/DownloadPdf';
 import { RunsChart } from '../components/RunsChart';
 import { SeverityList } from '../components/SeverityList';
 import { Summary } from '../components/Summary';
 import { Workload } from '../components/Workload';
-
-const PERIODS: { value: ReportPeriod; label: string }[] = [
-  { value: 'active', label: 'Active runs' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: 'all', label: 'All time' },
-];
+import { periods } from '../periods';
 
 function Report({ projectId, period }: { projectId: string; period: ReportPeriod }) {
   const report = useQuery(reportQuery(projectId, period));
@@ -77,13 +73,18 @@ export function ReportsPage() {
             <Segmented
               name="period"
               label="Period"
-              options={PERIODS}
+              options={periods}
               value={period}
               onChange={(value) =>
                 setParams(value === '30d' ? {} : { period: value }, { replace: true })
               }
             />
             <DownloadCsv projectId={projectId} />
+            <DownloadPdf
+              projectId={projectId}
+              project={project?.projectName ?? 'Project'}
+              period={period}
+            />
           </>
         }
       />

@@ -1635,6 +1635,8 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 
+- **2026-12-19 · Report PDF:** Download PDF on Reports makes an A4 PDF in the browser from `GET /projects/{p}/reports`, so no PDF endpoint is needed. Documentation only: the backend doesn't need to change anything.
+
 - **2026-12-19 · `GET /projects/{p}/reports/export.csv`:** moved to Core; Download CSV on Reports calls it and saves the file under the name in `Content-Disposition`. Errors come back as the usual JSON error body, which the screen shows in a toast. **Backend change:** build this endpoint (it isn't in the backend yet), with `manage`, answering `text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`.
 
 - **2026-12-18 · `GET /projects/{p}/reports`:** moved to Core; the Reports screen calls it. The `period` value `sprint` is now `active`, and the default is `30d`. **Backend change:** build this endpoint (it isn't in the backend yet), taking `period` as `active`, `30d` or `all`.
@@ -1676,5 +1678,5 @@ Additions to the contract after the first full version, newest first.
 1. **Should the project manager get `fix`?** Resolved: yes. The project manager holds every permission, so in a solo project they can take a defect through its whole lifecycle. A developer still acts only on defects assigned to them, and so does a project manager acting with `fix`.
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
 3. **Paging.** Resolved: the activity log pages with `limit`, `cursor` and `nextCursor` (see `GET /projects/{p}/activity`). Other lists still come back whole, wrapped as `{ "items": [...] }`, and can take the same params later without breaking their shape.
-4. **Report PDFs.** Reports offers Download CSV from the API. Download PDF currently uses the browser's print dialog on the Reports page. If the backend would rather render the PDF, a `GET /projects/{p}/reports/export.pdf` with the same `period` query would slot in next to the CSV export.
+4. **Report PDFs.** Resolved: Download PDF on Reports builds the PDF in the browser from `GET /projects/{p}/reports` (same `period`), so there's no `export.pdf` endpoint for the backend to build.
 5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.

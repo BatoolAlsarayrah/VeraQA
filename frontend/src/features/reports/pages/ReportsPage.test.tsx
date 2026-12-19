@@ -10,6 +10,9 @@ import { setCurrentProject } from '@/lib';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
 
+const savePdf = vi.hoisted(() => vi.fn<(name: string, props: unknown) => Promise<void>>());
+vi.mock('../pdf/save', () => ({ savePdf }));
+
 mockServer();
 
 const P = '/projects/e-commerce-portal-v2';
@@ -105,6 +108,32 @@ describe('Reports', () => {
     expect(save).toHaveBeenCalledOnce();
     click.mockRestore();
     save.mockRestore();
+  });
+
+  it('downloads the report for the chosen period as a PDF', async () => {
+    savePdf.mockResolvedValueOnce();
+    const { user } = visit(`${P}/reports?period=all`);
+
+    await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
+
+    await waitFor(() => expect(savePdf).toHaveBeenCalledOnce());
+    expect(savePdf).toHaveBeenCalledWith(
+      'e-commerce-portal-v2-report.pdf',
+      expect.objectContaining({
+        project: 'E-Commerce Portal v2',
+        period: 'All time',
+        report: expect.objectContaining({ period: 'all' }) as unknown,
+      }),
+    );
+  });
+
+  it('says so when the PDF can’t be made', async () => {
+    savePdf.mockRejectedValueOnce(new Error('font failed'));
+    const { user } = visit(`${P}/reports`);
+
+    await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
+
+    expect(await screen.findByText('That didn’t go through. Try again.')).toBeInTheDocument();
   });
 
   it('leaves people with no work out of Team workload', async () => {

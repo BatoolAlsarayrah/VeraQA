@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { ApiError } from '@/types';
 
+import { saveFile } from './file';
+
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 type Options = {
@@ -171,11 +173,6 @@ function fileName(response: Response, fallback: string) {
 export async function download(path: string, fallback: string, options: Options = {}) {
   const response = await send(path, options, '*/*');
   const name = fileName(response, fallback);
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(await response.blob());
-  link.download = name;
-  link.click();
-  // Some browsers start the download after click() returns, so the URL is freed a moment later.
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  saveFile(await response.blob(), name);
   return name;
 }
