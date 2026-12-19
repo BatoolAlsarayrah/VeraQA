@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
@@ -69,6 +69,50 @@ describe('Reports', () => {
     expect(screen.getByRole('region', { name: 'Team workload' })).toHaveTextContent(
       'Batool HaniQA lead11 of 19 done',
     );
+  });
+
+  it('lists coverage with open defects first, and shows the rest in place', async () => {
+    const { user } = visit(`${P}/reports`);
+
+    const table = await screen.findByRole('table', { name: 'Requirement coverage' });
+    const rows = () => within(table).getAllByRole('row').slice(1);
+    expect(rows()).toHaveLength(4);
+    const last = rows()[3] as HTMLElement;
+    expect(last).toHaveTextContent(/^REQ-014Lock the account/);
+    expect(
+      within(last)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent.at(-1)),
+    ).toEqual(['2', '5', '4', '1']);
+    expect(within(last).getByRole('link')).toHaveAttribute('href', `${P}/requirements/REQ-014`);
+
+    const more = screen.getByRole('button', { name: 'Show all 21 requirements' });
+    await user.click(more);
+    expect(rows()).toHaveLength(21);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('downloads the coverage table as CSV', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const save = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv');
+    const { user } = visit(`${P}/reports`);
+
+    await user.click(await screen.findByRole('button', { name: 'Download CSV' }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(save).toHaveBeenCalledOnce();
+    click.mockRestore();
+    save.mockRestore();
+  });
+
+  it('leaves people with no work out of Team workload', async () => {
+    visit(`${P}/reports`);
+
+    const team = await screen.findByRole('region', { name: 'Team workload' });
+    expect(within(team).getAllByRole('listitem')).toHaveLength(4);
+    expect(team).not.toHaveTextContent('Maria Ayman');
   });
 
   it('sends people without manage to their home', async () => {

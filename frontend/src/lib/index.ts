@@ -2,6 +2,7 @@ export { activityText, actorName } from './activity';
 export { place } from './anchor';
 export {
   ContractError,
+  download,
   errorMessage,
   HttpError,
   NetworkError,

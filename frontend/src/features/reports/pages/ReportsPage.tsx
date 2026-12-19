@@ -8,6 +8,8 @@ import { ReportPeriod } from '@/types';
 
 import { reportQuery } from '../api';
 import { AiSuggestions } from '../components/AiSuggestions';
+import { CoverageTable } from '../components/CoverageTable';
+import { DownloadCsv } from '../components/DownloadCsv';
 import { RunsChart } from '../components/RunsChart';
 import { SeverityList } from '../components/SeverityList';
 import { Summary } from '../components/Summary';
@@ -47,6 +49,7 @@ function Report({ projectId, period }: { projectId: string; period: ReportPeriod
       <div className="grid gap-6 desktop:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] desktop:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <RunsChart runs={report.data.runs} />
+          <CoverageTable projectId={projectId} rows={report.data.coverage} />
         </div>
         <div className="grid min-w-0 gap-6 tablet:max-desktop:grid-cols-2">
           <SeverityList counts={report.data.openDefects} />
@@ -70,15 +73,18 @@ export function ReportsPage() {
         title="Reports"
         lede={`Where ${project?.projectName ?? 'this project'} stands, ready to share.`}
         actions={
-          <Segmented
-            name="period"
-            label="Period"
-            options={PERIODS}
-            value={period}
-            onChange={(value) =>
-              setParams(value === '30d' ? {} : { period: value }, { replace: true })
-            }
-          />
+          <>
+            <Segmented
+              name="period"
+              label="Period"
+              options={PERIODS}
+              value={period}
+              onChange={(value) =>
+                setParams(value === '30d' ? {} : { period: value }, { replace: true })
+              }
+            />
+            <DownloadCsv projectId={projectId} />
+          </>
         }
       />
       <Report projectId={projectId} period={period} />

@@ -107,14 +107,9 @@ async function toHttpError(response: Response) {
   return new HttpError(response.status, 'unknown', message);
 }
 
-export async function request<T extends z.ZodType>(
-  path: string,
-  schema: T,
-  options: Options = {},
-): Promise<z.infer<T>> {
+async function send(path: string, options: Options, accept: string) {
   const method = options.method ?? 'GET';
-  const endpoint = `${method} /api${path}`;
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: accept };
   let body: BodyInit | undefined;
   if (options.form) body = options.form;
   else if (options.body !== undefined) {
@@ -144,7 +139,16 @@ export async function request<T extends z.ZodType>(
     if (response.status === 401 && options.unauthorized !== 'throw') onUnauthorized();
     throw error;
   }
+  return response;
+}
 
+export async function request<T extends z.ZodType>(
+  path: string,
+  schema: T,
+  options: Options = {},
+): Promise<z.infer<T>> {
+  const endpoint = `${options.method ?? 'GET'} /api${path}`;
+  const response = await send(path, options, 'application/json');
   const data = response.status === 204 ? undefined : await readJson(response);
   const result = schema.safeParse(data);
   if (!result.success) {
@@ -156,4 +160,22 @@ export async function request<T extends z.ZodType>(
     );
   }
   return result.data;
+}
+
+function fileName(response: Response, fallback: string) {
+  const header = response.headers.get('Content-Disposition') ?? '';
+  return /filename="?([^";]+)"?/.exec(header)?.[1] ?? fallback;
+}
+
+// Saves a file the API sends (a CSV export), named as the server names it.
+export async function download(path: string, fallback: string, options: Options = {}) {
+  const response = await send(path, options, '*/*');
+  const name = fileName(response, fallback);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = name;
+  link.click();
+  // Some browsers start the download after click() returns, so the URL is freed a moment later.
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return name;
 }

@@ -98,7 +98,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | My work          | `POST /projects/{p}/assignments`                            | Later |
 | Traceability     | `GET /projects/{p}/traceability`                            | Core  |
 | Reports          | `GET /projects/{p}/reports`                                 | Core  |
-| Reports          | `GET /projects/{p}/reports/export.csv`                      | Later |
+| Reports          | `GET /projects/{p}/reports/export.csv`                      | Core  |
 | Activity         | `GET /projects/{p}/activity`                                | Core  |
 | Search           | `GET /projects/{p}/search`                                  | Later |
 
@@ -1483,15 +1483,16 @@ Response `200`:
 - **Coverage:** `scenarioCoverage` and `testCaseCoverage` count approved requirements that have at least one approved scenario or test case.
 - **Pass rate:** `passRate` covers the current run and counts only tests that were run (`passed` out of `ran`).
 - **The coverage table:** `coverage` has one row per approved requirement. `passed` counts its approved test cases whose last result is Passed, and `openDefects` counts the open defects reported from them.
+- **Team workload:** `workload` lists every member. The screen leaves out people with nothing assigned and nothing done, so the backend doesn't need to filter them.
 - **AI drafts:** `ai` counts what reviewers did with the AI's drafts:
   - accepted: approved with no edits
   - edited: approved after an edit or an accepted rewrite
   - rejected
 - **Workload:** `workload` matches each member's workload on the Members screen.
 
-#### `GET /projects/{p}/reports/export.csv` · Later
+#### `GET /projects/{p}/reports/export.csv` · Core
 
-`manage`. Reports, Download CSV. Response `200` with `Content-Type: text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, holding the coverage table: The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. Reports, Download CSV. Response `200` with `Content-Type: text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, holding the coverage table with one row per approved requirement, all of them, whatever the period:
 
 ```
 Requirement,Title,Scenarios,Test cases,Passed,Open defects
@@ -1633,6 +1634,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-19 · `GET /projects/{p}/reports/export.csv`:** moved to Core; Download CSV on Reports calls it and saves the file under the name in `Content-Disposition`. Errors come back as the usual JSON error body, which the screen shows in a toast. **Backend change:** build this endpoint (it isn't in the backend yet), with `manage`, answering `text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`.
 
 - **2026-12-18 · `GET /projects/{p}/reports`:** moved to Core; the Reports screen calls it. The `period` value `sprint` is now `active`, and the default is `30d`. **Backend change:** build this endpoint (it isn't in the backend yet), taking `period` as `active`, `30d` or `all`.
 
