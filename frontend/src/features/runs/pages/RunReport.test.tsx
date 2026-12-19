@@ -183,7 +183,7 @@ describe('Report defect on Run a test', () => {
     expect(screen.getByText(new RegExp(`^Blocked at step 1 by ${id} \\(Open\\)`))).toBeVisible();
   });
 
-  it('shows the server’s answer when QA engineers can’t report defects', async () => {
+  it('doesn’t offer Report defect when QA engineers can’t report defects', async () => {
     const user = userEvent.setup();
     const project = getDb().projects.find((item) => item.id === CLINIC);
     if (project) {
@@ -193,15 +193,8 @@ describe('Report defect on Run a test', () => {
 
     await mark(user, 1, 'Fail');
     await user.type(screen.getByLabelText('What actually happened?'), 'Double booked.');
-    await user.click(screen.getByRole('button', { name: 'Report defect' }));
-    const form = await dialog();
-    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 
-    expect(
-      await within(form).findByText(
-        'In this project, a QA lead reports defects. Ask your QA lead to report it.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
   });
 
   it('doesn’t offer a second report once one exists', async () => {

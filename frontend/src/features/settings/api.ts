@@ -47,10 +47,12 @@ export function useSetting(projectId: string) {
       return { before };
     },
     onError: (_, __, context) => queryClient.setQueryData(queryKey, context?.before),
-    onSuccess: (settings) => {
+    onSuccess: async (settings, change) => {
       // A reply from an earlier switch would undo one flipped after it, so only the last one lands.
       if (queryClient.isMutating({ mutationKey }) === 1)
         queryClient.setQueryData(queryKey, settings);
+      // Review rules change what people can do, which the session's capabilities carry.
+      if (change.rules) await queryClient.invalidateQueries({ queryKey: keys.session });
     },
   });
 }

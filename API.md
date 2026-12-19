@@ -159,28 +159,30 @@ Every error is a non-2xx status with this body:
 
 The frontend never decides permissions from a role name. It shows or hides each action from the `capabilities` array the API sends for the current project, and the backend enforces every permission on its side.
 
-| Capability  | Lets the person                                                                                                                                           |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace` | Open the dashboard, My work, requirements, test scenarios, test cases and test runs                                                                       |
-| `upload`    | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                                 |
-| `approve`   | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, bulk-approve, and start scenario or test-case generation |
-| `edit`      | Edit scenario and test-case drafts                                                                                                                        |
-| `test`      | Run tests, record results, report defects and retest; add approved test cases to an active run                                                            |
-| `trace`     | Open traceability and follow trace links                                                                                                                  |
-| `manage`    | Open reports, members, the activity log and project settings; create test runs and assign work                                                            |
-| `owner`     | Use the danger zone: change the project manager, delete the project                                                                                       |
-| `fix`       | Start fixing a defect assigned to them, mark it fixed or mark it invalid                                                                                  |
+| Capability    | Lets the person                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`   | Open the dashboard, My work, requirements, test scenarios, test cases and test runs                                                            |
+| `upload`      | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                      |
+| `approve`     | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, and start scenario or test-case generation    |
+| `edit`        | Edit scenario and test-case drafts                                                                                                             |
+| `test`        | Run tests, record results and retest; add approved test cases to an active run                                                                 |
+| `trace`       | Open traceability and follow trace links                                                                                                       |
+| `manage`      | Open reports, members, the activity log and project settings; create test runs and assign work                                                 |
+| `owner`       | Use the danger zone: change the project manager, delete the project                                                                            |
+| `fix`         | Start fixing a defect assigned to them, mark it fixed or mark it invalid                                                                       |
+| `report`      | Report a defect from a failed or blocked test. Leave it out for QA engineers while Project settings has "QA engineers can report defects" off  |
+| `approve-all` | Use Approve all on Requirements, Test scenarios and Test cases. Leave it out for everyone while Project settings has "Allow bulk approval" off |
 
 Everyone in a project can open Defects (developers see only the defects assigned to them), Search, Notifications and their account.
 
-The mock assigns these per role:
+The mock assigns these per role, then takes away `report` and `approve-all` as the project's review rules say:
 
-| Role            | Capabilities                                                                        |
-| --------------- | ----------------------------------------------------------------------------------- |
-| Project manager | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`, `owner`, `fix` |
-| QA lead         | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`                 |
-| QA engineer     | `workspace`, `edit`, `test`, `trace`                                                |
-| Developer       | `fix`                                                                               |
+| Role            | Capabilities                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| Project manager | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`, `owner`, `fix`, `report`, `approve-all` |
+| QA lead         | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`, `report`, `approve-all`                 |
+| QA engineer     | `workspace`, `edit`, `test`, `trace`, `report`                                                               |
+| Developer       | `fix`                                                                                                        |
 
 ## Endpoints
 
@@ -600,7 +602,7 @@ All need `approve` and answer `200` with the full requirement. Requirements, the
 - `POST /projects/{p}/requirements/{id}/approve` · Core. `409` if it's already approved.
 - `POST /projects/{p}/requirements/{id}/reject` · Core. Request: `{ "reason": "Duplicate of REQ-017." }`; the reason is required and kept with the requirement. `409` if it's already rejected, or if approved scenarios are built on it.
 - `POST /projects/{p}/requirements/{id}/return-to-review` · Core. Used by Undo after an approve or reject, and by Return to review on a decided requirement. `409` if it's already pending review, or if approved scenarios are built on it.
-- `POST /projects/{p}/requirements/approve-all` · Core. Requirements, Approve all without findings. Approves every requirement in Pending review that has no open findings; Undo returns each one to review. Response `200`: `{ "approved": ["REQ-012", "REQ-020"] }`.
+- `POST /projects/{p}/requirements/approve-all` · Core. Requirements, Approve all without findings. `approve-all`. Approves every requirement in Pending review that has no open findings; Undo returns each one to review. Response `200`: `{ "approved": ["REQ-012", "REQ-020"] }`. `403` while Project settings has "Allow bulk approval" off, with the message "Bulk approval is turned off in Project settings. Approve each item on its own."
 
 #### `PATCH /projects/{p}/requirements/{id}` · Core
 
@@ -721,7 +723,7 @@ Errors: `409` when it's already pending review, or when approved test cases are 
 
 #### `POST /projects/{p}/scenarios/approve-all` · Core
 
-`approve`. Test scenarios, Approve all pending, which shows only while something is pending. Approves every scenario in Pending review. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`. Undo on its toast sends `return-to-review` for each ID.
+`approve-all`. Test scenarios, Approve all pending, which shows only while something is pending. Approves every scenario in Pending review. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`. Undo on its toast sends `return-to-review` for each ID. Errors: `403` while Project settings has "Allow bulk approval" off, with the message "Bulk approval is turned off in Project settings. Approve each item on its own."
 
 #### `POST /projects/{p}/scenarios/generate` · Core
 
@@ -874,7 +876,7 @@ Errors: `409` when it's already pending review, or when it's in a run.
 
 #### `POST /projects/{p}/test-cases/approve-all` · Core
 
-`approve`. Test cases, Approve all pending, which shows only while something is pending. Approves every test case in Pending review. Response `200`: `{ "approved": ["TC-045"] }`. Undo on its toast sends `return-to-review` for each ID.
+`approve-all`. Test cases, Approve all pending, which shows only while something is pending. Approves every test case in Pending review. Response `200`: `{ "approved": ["TC-045"] }`. Undo on its toast sends `return-to-review` for each ID. Errors: `403` while Project settings has "Allow bulk approval" off, with the message "Bulk approval is turned off in Project settings. Approve each item on its own."
 
 #### `POST /projects/{p}/test-cases/generate` · Core
 
@@ -1197,7 +1199,7 @@ Errors: `422 validation` with `fields.file`. Until the backend has it, attaching
 
 #### `POST /projects/{p}/defects` · Core
 
-`test`. Run a test, Report defect: from a failed step, or "Or report a new defect" under a blocked step. Run a test sends `steps` as the actions up to the step it was reported from, and `source.step` as that step.
+`report`. Run a test, Report defect: from a failed step, or "Or report a new defect" under a blocked step. Run a test sends `steps` as the actions up to the step it was reported from, and `source.step` as that step.
 
 ```json
 {
@@ -1220,7 +1222,7 @@ Errors: `422 validation` with `fields.file`. Until the backend has it, attaching
 
 Response `201`: the full defect, Open, with the next `BUG-` number and the screenshots as its `evidence`. The developer is notified.
 
-Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
+Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` without `report`, that is for a QA engineer while Project settings has "QA engineers can report defects" off; the frontend hides Report defect then.
 
 #### `POST /projects/{p}/defects/draft` · Later
 
@@ -1636,6 +1638,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-19 · Review rules apply across the app:** two new capabilities, `report` and `approve-all`. **Backend change:** add `report` for project managers, QA leads and QA engineers, but leave it out for QA engineers while "QA engineers can report defects" is off; add `approve-all` for project managers and QA leads, but leave it out for everyone while "Allow bulk approval" is off. Send both in `GET /session` memberships and `GET /projects/{p}/members`. The three approve-all endpoints check `approve-all` and return `403` while bulk approval is off; `POST /projects/{p}/defects` checks `report` (before validating the body). Until the backend sends the new capabilities, the frontend hides Report defect and Approve all.
 
 - **2026-12-19 · Project settings, Review rules and AI analysis:** each switch, and Language of suggestions, saves on its own through `PATCH /projects/{p}/settings`. **Backend change:** treat `rules` and `ai` in the PATCH body as partial (merge the keys sent and keep the others, so `{ "rules": { "bulkApproval": false } }` leaves `engineersReportDefects` alone), and keep `rejectReason` `true`: don't let a PATCH turn it off.
 

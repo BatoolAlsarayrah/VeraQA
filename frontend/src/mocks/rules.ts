@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 import { capabilitiesFor } from '@/lib/permissions';
-import type { Actor, Capability, Person } from '@/types';
+import type { Actor, Capability, Person, Role } from '@/types';
 
 import { type Context, fail } from './api';
 import type { ActorRecord, Db, MembershipRecord, PersonRecord } from './db';
@@ -14,6 +14,11 @@ export function signedIn(db: Db): PersonRecord {
   return person;
 }
 
+export function capabilitiesIn(db: Db, projectId: string, role: Role) {
+  const project = db.projects.find((entry) => entry.id === projectId);
+  return capabilitiesFor(role, project?.settings.rules);
+}
+
 export function membership(db: Db, personId: string, projectId: string): Member {
   const record = db.memberships.find(
     (entry) => entry.projectId === projectId && entry.personId === personId,
@@ -21,7 +26,7 @@ export function membership(db: Db, personId: string, projectId: string): Member 
   if (!record || !db.projects.some((project) => project.id === projectId)) {
     throw fail(404, 'not_found', 'That project doesn’t exist, or you’re not a member of it.');
   }
-  return { ...record, capabilities: capabilitiesFor(record.role) };
+  return { ...record, capabilities: capabilitiesIn(db, projectId, record.role) };
 }
 
 export function can(member: Member, capability: Capability) {

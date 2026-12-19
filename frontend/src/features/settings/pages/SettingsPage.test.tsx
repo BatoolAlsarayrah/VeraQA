@@ -162,4 +162,20 @@ describe('Project settings, Review rules and AI analysis', () => {
     expect(rule).toBeChecked();
     expect(library().settings.rules.bulkApproval).toBe(true);
   });
+
+  it('takes Approve all away as soon as bulk approval is switched off', async () => {
+    const ecom = '/projects/e-commerce-portal-v2';
+    const { user, router } = visit(`${ecom}/scenarios`);
+    expect(await screen.findByRole('button', { name: /Approve all pending/ })).toBeInTheDocument();
+
+    await router.navigate(`${ecom}/settings`);
+    await user.click(await screen.findByRole('switch', { name: 'Allow bulk approval' }));
+    expect(await screen.findByText('Allow bulk approval turned off')).toBeInTheDocument();
+    await router.navigate(`${ecom}/scenarios`);
+
+    expect((await screen.findAllByText(/^SC-0\d\d$/)).length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Approve all pending/ })).not.toBeInTheDocument(),
+    );
+  });
 });

@@ -5,9 +5,10 @@ import { queryClient, sessionQuery } from '@/lib';
 
 import { setFlags } from './api';
 import { resetDb } from './db';
+import { guards } from './guards';
 import { handlers } from './handlers';
 
-export const server = setupServer(...handlers);
+export const server = setupServer(...guards, ...handlers);
 
 export function mockServer() {
   beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
