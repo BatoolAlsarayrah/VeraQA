@@ -127,9 +127,7 @@ try {
     begin_analysis($pdo, $projectId);
 
     // Store files outside Apache's public htdocs folder.
-    require_once __DIR__ . "/../../config/storage.php";
-
-    $uploadDirectory = STORAGE_DIRECTORY . "/srs/" . $projectId;
+    $uploadDirectory = "D:/xampp/vera-qa-storage/srs/" . $projectId;
 
     if (
         !is_dir($uploadDirectory) &&

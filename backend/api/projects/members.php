@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
+require_once __DIR__ . "/workload-helpers.php";
 /** @var string $projectId */
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     api_error("method_not_allowed", "This request method is not allowed.", 405);
@@ -50,73 +51,18 @@ try {
             "capabilities" => role_capabilities($role)
         ];
 
-        // Additional information for managers.
+                // Additional information for managers.
         if ($canManage) {
-
-            $assigned = 0;
-            $done = 0;
-
-            if ($role === "developer") {
-
-                $stmt = $pdo->prepare(
-                    "SELECT COUNT(*) AS assigned,
-                            SUM(status IN ('fixed', 'closed')) AS done
-                     FROM defects
-                     WHERE project_id = ?
-                     AND assignee_id = ?"
-                );
-
-                $stmt->execute([$projectId, $row["id"]]);
-                $workload = $stmt->fetch();
-
-                $assigned = (int) $workload["assigned"];
-                $done = (int) $workload["done"];
-                $unit = "defects";
-
-            } else {
-
-                // Count assigned requirements.
-                $stmt = $pdo->prepare(
-                    "SELECT COUNT(*) AS assigned,
-                            SUM(status IN ('approved', 'rejected', 'declined')) AS done
-                     FROM specifications
-                     WHERE project_id = ?
-                     AND assignee_id = ?"
-                );
-
-                $stmt->execute([$projectId, $row["id"]]);
-                $workload = $stmt->fetch();
-
-                $assigned += (int) $workload["assigned"];
-                $done += (int) $workload["done"];
-
-                // Count assigned tests in active runs.
-                $stmt = $pdo->prepare(
-                    "SELECT COUNT(*) AS assigned,
-                            SUM(e.result != 'not-run') AS done
-                     FROM test_run_entries e
-                     JOIN test_runs r ON r.id = e.run_id
-                     WHERE r.project_id = ?
-                     AND r.status = 'active'
-                     AND e.assignee_id = ?"
-                );
-
-                $stmt->execute([$projectId, $row["id"]]);
-                $workload = $stmt->fetch();
-
-                $assigned += (int) $workload["assigned"];
-                $done += (int) $workload["done"];
-                $unit = "items";
-            }
 
             $item["email"] = $row["email"];
             $item["status"] = "active";
 
-            $item["workload"] = [
-                "assigned" => $assigned,
-                "done" => $done,
-                "unit" => $unit
-            ];
+            $item["workload"] = project_member_workload(
+                $pdo,
+                $projectId,
+                $row["id"],
+                $role
+            );
         }
 
         $members[] = $item;
