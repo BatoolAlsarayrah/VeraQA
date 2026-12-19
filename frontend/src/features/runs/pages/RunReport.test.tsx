@@ -203,3 +203,22 @@ describe('Report defect on Run a test', () => {
     expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
   });
 });
+
+describe('Environment on Run a test', () => {
+  it('keeps the environment a test used after Project settings removes it', async () => {
+    const project = getDb().projects.find((item) => item.id === ECOM);
+    if (project) project.settings.environments = ['Staging, Edge 131'];
+    const test = entry('TC-032');
+    if (test) test.environment = 'Staging, Firefox 132';
+    visit(ECOM, 12, 'TC-032');
+
+    const select = await screen.findByLabelText('Environment');
+
+    expect(select).toHaveValue('Staging, Firefox 132');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Staging, Firefox 132', 'Staging, Chrome 130', 'Staging, Edge 131']);
+  });
+});

@@ -120,6 +120,34 @@ describe('settings', () => {
 
     expect(settings).toMatchObject({ description: 'Online store rebuild', language: 'ar' });
   });
+
+  it('saves the environments, trimmed', async () => {
+    const settings = await request(`${ECOM}/settings`, Settings, {
+      method: 'PATCH',
+      body: { environments: [' Staging, Edge 131 '] },
+    });
+
+    expect(settings.environments).toEqual(['Staging, Edge 131']);
+  });
+
+  it.each([
+    [[], { environments: 'Keep at least one environment.' }],
+    [
+      ['Staging, Chrome 130', 'staging, chrome 130'],
+      {
+        'environments.1': 'That environment is already in the list.',
+      },
+    ],
+    [['Staging, Chrome 130', ' '], { 'environments.1': 'Name the environment.' }],
+  ])('refuses the environments %j', async (environments, fields) => {
+    await expect(
+      request(`${ECOM}/settings`, Settings, { method: 'PATCH', body: { environments } }),
+    ).rejects.toMatchObject({ status: 422, fields });
+    expect(
+      getDb().projects.find((project) => project.id === 'e-commerce-portal-v2')?.settings
+        .environments,
+    ).toEqual(['Staging, Chrome 130', 'Staging, Firefox 132']);
+  });
 });
 
 describe('danger zone', () => {

@@ -77,7 +77,7 @@ describe('Project settings, Details', () => {
     await user.click(screen.getAllByRole('link', { name: /Reports/ })[0]!);
 
     const dialog = await screen.findByRole('dialog', {
-      name: 'Discard your changes to the project details?',
+      name: 'Discard your changes to Project settings?',
     });
     await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`${P}/reports`));
@@ -177,5 +177,65 @@ describe('Project settings, Review rules and AI analysis', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /Approve all pending/ })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe('Project settings, Environments', () => {
+  const ecom = '/projects/e-commerce-portal-v2';
+  const stored = () =>
+    getDb().projects.find((project) => project.id === 'e-commerce-portal-v2')?.settings
+      .environments;
+  const section = async () => within(await screen.findByRole('region', { name: 'Environments' }));
+
+  it('adds, renames and removes environments, and New test run offers the new list', async () => {
+    const { user, router } = visit(`${ecom}/settings`);
+    const list = await section();
+
+    expect(await list.findByLabelText('Environment 1')).toHaveValue('Staging, Chrome 130');
+    await user.clear(list.getByLabelText('Environment 2'));
+    await user.type(list.getByLabelText('Environment 2'), 'Staging, Firefox 133');
+    await user.click(list.getByRole('button', { name: 'Add environment' }));
+    expect(list.getByLabelText('Environment 3')).toHaveFocus();
+    await user.type(list.getByLabelText('Environment 3'), 'Staging, Safari 18');
+    await user.click(list.getByRole('button', { name: 'Remove environment 1' }));
+    await user.click(list.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Environments saved')).toBeInTheDocument();
+    expect(stored()).toEqual(['Staging, Firefox 133', 'Staging, Safari 18']);
+    expect(getDb().runs.find((run) => run.projectId === 'e-commerce-portal-v2')?.environment).toBe(
+      'Staging, Chrome 130',
+    );
+
+    await router.navigate(`${ecom}/runs/new`);
+    const select = await screen.findByLabelText('Environment');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Staging, Firefox 133', 'Staging, Safari 18']);
+  });
+
+  it('keeps at least one environment', async () => {
+    const { user } = visit(`${ecom}/settings`);
+    const list = await section();
+
+    await user.click(await list.findByRole('button', { name: 'Remove environment 2' }));
+
+    expect(list.getByLabelText('Environment 1')).toBeInTheDocument();
+    expect(list.queryByRole('button', { name: /^Remove environment/ })).not.toBeInTheDocument();
+  });
+
+  it('asks for a name and refuses the same environment twice', async () => {
+    const { user } = visit(`${ecom}/settings`);
+    const list = await section();
+
+    await user.click(await list.findByRole('button', { name: 'Add environment' }));
+    await user.click(list.getByRole('button', { name: 'Save changes' }));
+    expect(await list.findByText('Name the environment.')).toBeInTheDocument();
+
+    await user.type(list.getByLabelText('Environment 3'), ' staging, chrome 130 ');
+    await user.click(list.getByRole('button', { name: 'Save changes' }));
+    expect(await list.findByText('That environment is already in the list.')).toBeInTheDocument();
+    expect(stored()).toEqual(['Staging, Chrome 130', 'Staging, Firefox 132']);
   });
 });

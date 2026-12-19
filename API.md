@@ -401,11 +401,11 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
 
 #### `PATCH /projects/{p}/settings` · Core
 
-`manage`. Project settings: Details, Save changes, sends `{ "name": "…", "description": "…" }`. Each Review rules and AI analysis switch saves as soon as it's flipped and sends only its own key, for example `{ "rules": { "bulkApproval": false } }` or `{ "ai": { "flagVague": false } }`; Language of suggestions sends `{ "language": "ar" }`. On an error the switch goes back and the error's `message` shows in a toast.
+`manage`. Project settings: Details, Save changes, sends `{ "name": "…", "description": "…" }`. Each Review rules and AI analysis switch saves as soon as it's flipped and sends only its own key, for example `{ "rules": { "bulkApproval": false } }` or `{ "ai": { "flagVague": false } }`; Language of suggestions sends `{ "language": "ar" }`. Environments, Save changes, sends the whole list in order, for example `{ "environments": ["Staging, Firefox 133", "Staging, Safari 18"] }`. On an error the switch goes back and the error's `message` shows in a toast.
 
-Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`; leave out what isn't changing. `rules` and `ai` are partial: merge the keys sent into the stored ones and keep the rest. `rules` takes `bulkApproval` and `engineersReportDefects` only; `rejectReason` is always `true` (rejecting always needs a reason) and can't be changed. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings. The new name shows in `GET /session` and `GET /projects` straight away.
+Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`; leave out what isn't changing. `rules` and `ai` are partial: merge the keys sent into the stored ones and keep the rest. `rules` takes `bulkApproval` and `engineersReportDefects` only; `rejectReason` is always `true` (rejecting always needs a reason) and can't be changed. `environments` replaces the whole list: trim each name; the list must have at least one, each 1–80 characters, with no two the same ignoring case. Runs and results keep the environment they recorded, even after it leaves the list. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings. The new name shows in `GET /session` and `GET /projects` straight away.
 
-Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` ("Give the project a name." or "Keep it under 80 characters.") and `fields.description` ("Keep it under 240 characters.").
+Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` ("Give the project a name." or "Keep it under 80 characters.") and `fields.description` ("Keep it under 240 characters."); `fields.environments` ("Keep at least one environment."), or `fields["environments.1"]` for one entry ("Name the environment.", "Keep it under 80 characters." or "That environment is already in the list.").
 
 #### `POST /projects/{p}/transfer` · Later
 
@@ -1638,6 +1638,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-19 · Project settings, Environments:** Project settings can add, rename and remove the environments that New test run and Run a test offer, saved as the whole list through `PATCH /projects/{p}/settings` `{ "environments": [...] }`. **Backend change:** accept `environments` in the PATCH: trim each name, require at least one, 1–80 characters each, no duplicates ignoring case (`422` with the messages above), and replace the stored list. Don't touch runs or results that recorded an environment that's no longer in the list; the frontend keeps showing it there.
 
 - **2026-12-19 · Review rules apply across the app:** two new capabilities, `report` and `approve-all`. **Backend change:** add `report` for project managers, QA leads and QA engineers, but leave it out for QA engineers while "QA engineers can report defects" is off; add `approve-all` for project managers and QA leads, but leave it out for everyone while "Allow bulk approval" is off. Send both in `GET /session` memberships and `GET /projects/{p}/members`. The three approve-all endpoints check `approve-all` and return `403` while bulk approval is off; `POST /projects/{p}/defects` checks `report` (before validating the body). Until the backend sends the new capabilities, the frontend hides Report defect and Approve all.
 

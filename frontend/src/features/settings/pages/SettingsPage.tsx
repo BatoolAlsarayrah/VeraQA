@@ -1,21 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 
+import { DiscardChanges } from '@/components/domain';
 import { PageHeader, Section } from '@/components/layout';
 import { Button, Panel, Skeleton } from '@/components/ui';
 
 import { settingsQuery } from '../api';
 import { AiAnalysis } from '../components/AiAnalysis';
 import { DetailsForm } from '../components/DetailsForm';
+import { EnvironmentsForm } from '../components/EnvironmentsForm';
 import { ReviewRules } from '../components/ReviewRules';
 
 export function SettingsPage() {
   const { projectId = '' } = useParams();
   const settings = useQuery(settingsQuery(projectId));
+  // React Router honours one navigation blocker at a time, so the page guards every form at once.
+  const [dirty, setDirty] = useState({ details: false, environments: false });
+  const onDetails = useCallback((details: boolean) => setDirty((now) => ({ ...now, details })), []);
+  const onEnvironments = useCallback(
+    (environments: boolean) => setDirty((now) => ({ ...now, environments })),
+    [],
+  );
 
   return (
     <>
       <PageHeader title="Project settings" />
+      <DiscardChanges
+        dirty={dirty.details || dirty.environments}
+        title="Discard your changes to Project settings?"
+      />
       {settings.isPending ? (
         <Panel>
           <Skeleton lines={5} />
@@ -32,7 +46,17 @@ export function SettingsPage() {
       ) : (
         <div className="rounded-panel border border-border bg-surface transition-theme">
           <Section title="Details">
-            <DetailsForm projectId={projectId} settings={settings.data} />
+            <DetailsForm projectId={projectId} settings={settings.data} onDirty={onDetails} />
+          </Section>
+          <Section
+            title="Environments"
+            caption="New test run and Run a test offer these. Changing the list doesn’t change runs that already used one."
+          >
+            <EnvironmentsForm
+              projectId={projectId}
+              environments={settings.data.environments}
+              onDirty={onEnvironments}
+            />
           </Section>
           <Section
             title="Review rules"

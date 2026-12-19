@@ -1,13 +1,14 @@
-import { DiscardChanges } from '@/components/domain';
+import { useEffect } from 'react';
+
 import { Button, Field, FormError, Input, Textarea, useToast } from '@/components/ui';
 import { useApiForm } from '@/hooks';
 import { DetailsInput, type Settings } from '@/types';
 
 import { saveSettings } from '../api';
 
-type Props = { projectId: string; settings: Settings };
+type Props = { projectId: string; onDirty: (dirty: boolean) => void; settings: Settings };
 
-export function DetailsForm({ projectId, settings }: Props) {
+export function DetailsForm({ projectId, onDirty, settings }: Props) {
   const toast = useToast();
   const { form, onSubmit, error, busy } = useApiForm({
     schema: DetailsInput,
@@ -19,6 +20,8 @@ export function DetailsForm({ projectId, settings }: Props) {
     },
   });
   const { errors, isDirty } = form.formState;
+
+  useEffect(() => onDirty(isDirty), [isDirty, onDirty]);
   const { prefixes } = settings;
 
   return (
@@ -46,10 +49,6 @@ export function DetailsForm({ projectId, settings }: Props) {
       <Button type="submit" variant="primary" loading={busy} className="self-start">
         Save changes
       </Button>
-      <DiscardChanges
-        dirty={isDirty && !busy}
-        title="Discard your changes to the project details?"
-      />
     </form>
   );
 }

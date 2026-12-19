@@ -12,9 +12,12 @@ type Props = {
 export function TestSide({ test, editing }: Props) {
   const { register, formState } = useFormContext<ResultInput>();
   const { precondition, testData } = test.testCase;
-  const environments = test.environments.includes(test.run.environment)
-    ? test.environments
-    : [test.run.environment, ...test.environments];
+  // A run or test keeps the environment it used even after Project settings removes it.
+  const kept = [test.environment, test.run.environment].filter(
+    (environment): environment is string =>
+      environment !== null && !test.environments.includes(environment),
+  );
+  const environments = [...new Set([...kept, ...test.environments])];
 
   return (
     <Panel className="flex flex-col gap-5">
