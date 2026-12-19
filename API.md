@@ -1222,7 +1222,73 @@ Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defe
 
 #### `POST /projects/{p}/defects/draft` · Later
 
-Planned by the backend team. Its request and response aren't defined yet, and no screen calls it. Until they are, the mock answers `501` with `{ "error": { "code": "not_implemented", "message": "…" } }`. See [Open questions](#open-questions-for-the-backend).
+
+`test`. Generates a preliminary defect report from a test step and its observed failure. The tester reviews the draft before submitting it through `POST /projects/{p}/defects`.
+
+Request:
+
+```json
+{
+  "source": {
+    "run": 1,
+    "testCaseId": "TC-001",
+    "step": 2
+  },
+  "actual": "Valid credentials are rejected."
+}
+```
+
+Response `200`:
+
+```json
+{
+  "title": "Valid credentials are rejected.",
+  "severity": "medium",
+  "assigneeId": null,
+  "steps": [
+    "Open the login page.",
+    "Enter valid credentials."
+  ],
+  "expected": "The credentials are accepted.",
+  "actual": "Valid credentials are rejected.",
+  "environment": "Testing, Chrome",
+  "testData": [
+    {
+      "label": "Email",
+      "value": "test@example.com"
+    }
+  ],
+  "attachmentIds": [],
+  "source": {
+    "run": 1,
+    "testCaseId": "TC-001",
+    "step": 2
+  }
+}
+```
+
+- `source` is required. `run` and `step` are positive integers, and `testCaseId` is the public test case ID.
+- `actual` is required, non-empty text, up to 65,535 bytes.
+- The test case must belong to the specified run and project.
+- The execution result does not need to have been saved before requesting a draft.
+- `steps` contains the test case actions up to and including the selected step.
+- `expected` is copied from the selected step.
+- `environment` is taken from the recorded execution, falling back to the run's environment. The frontend should preserve the currently selected environment when submitting the final report.
+- `testData` is copied from the test case.
+- The initial severity is `medium`, the assignee is `null`, and the attachment list is empty.
+- The current implementation generates the title deterministically from the actual result, normalizing whitespace and limiting it to 255 characters. AI-assisted generation is planned.
+- Generating a draft does not create a defect, reserve a BUG number, save execution results, record activity or send notifications.
+- The frontend must submit the completed report through the existing defect creation endpoint.
+
+Errors:
+
+- `401` without an authenticated session.
+- `403` without `test`, or when a QA engineer is not allowed to report defects under Project settings.
+- `404` when the project is unavailable to the requester.
+- `422 validation` with `fields.source` for an invalid run, test case or step, or `fields.actual` for an invalid actual result.
+- `405` for unsupported request methods.
+- `500` if draft generation fails.
+
 
 #### Lifecycle actions · Core
 
@@ -1622,7 +1688,7 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
-
+- **2026-12-19 · `POST /projects/{p}/defects/draft`:** Defined and implemented the defect draft contract (Later). Requires `test`, accepts a test execution source and actual result, and returns a non-persistent defect draft. AI-assisted generation and frontend integration remain pending.
 - **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
 - **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
@@ -1654,7 +1720,12 @@ Additions to the contract after the first full version, newest first.
 ## Open questions for the backend
 
 1. **Should the project manager get `fix`?** Resolved: yes. The project manager holds every permission, so in a solo project they can take a defect through its whole lifecycle. A developer still acts only on defects assigned to them, and so does a project manager acting with `fix`.
+   **Backend answer:** Yes. The project manager has all capabilities, including `fix`. Both developers and project managers performing fix actions must be assigned to the defect.
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
+   **Backend answer:** Cookie-based authentication is implemented using PHP sessions. The frontend should continue sending requests with `credentials: 'include'`. No bearer token is required.
 3. **Paging.** Lists come back whole for now, wrapped as `{ "items": [...] }`. If a project grows too large, the plan is to add `cursor` and `limit` query params and a `nextCursor` next to `items`, which doesn't break the current shape.
+   **Backend answer:** Pagination is not implemented at this stage. List endpoints return complete collections wrapped in `{ "items": [...] }`. Cursor-based pagination can be introduced later if needed.
 4. **Report PDFs.** Reports offers Download CSV from the API. Download PDF currently uses the browser's print dialog on the Reports page. If the backend would rather render the PDF, a `GET /projects/{p}/reports/export.pdf` with the same `period` query would slot in next to the CSV export.
+   **Backend answer:** The backend provides CSV export through `GET /projects/{p}/reports/export.csv`. PDF export will remain frontend-side using the browser's print functionality. No backend PDF endpoint is currently planned.
 5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.
+   **Backend answer:** Implemented. The endpoint requires `test` and accepts a source containing the run number, test case ID and step number, together with the actual result. It returns an editable defect draft without persisting it. The complete request and response are documented in the Defects section. AI-assisted generation and frontend integration remain pending.
