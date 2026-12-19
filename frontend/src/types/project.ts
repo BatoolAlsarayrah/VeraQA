@@ -77,7 +77,12 @@ export const Settings = z.object({
 });
 export type Settings = z.infer<typeof Settings>;
 
-export const SettingsInput = Settings.omit({ prefixes: true, projectManager: true }).partial();
+export const DetailsInput = ProjectInput.pick({ name: true, description: true });
+export type DetailsInput = z.infer<typeof DetailsInput>;
+
+export const SettingsInput = Settings.omit({ prefixes: true, projectManager: true })
+  .extend(DetailsInput.shape)
+  .partial();
 export type SettingsInput = z.infer<typeof SettingsInput>;
 
 export const TransferInput = z.object({ memberId: PersonId });

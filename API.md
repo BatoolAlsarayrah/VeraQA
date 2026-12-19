@@ -30,7 +30,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Invitations      | `POST /invitations/{id}/accept`                             | Core  |
 | Invitations      | `POST /invitations/{id}/decline`                            | Core  |
 | Project settings | `GET /projects/{p}/settings`                                | Core  |
-| Project settings | `PATCH /projects/{p}/settings`                              | Later |
+| Project settings | `PATCH /projects/{p}/settings`                              | Core  |
 | Project settings | `POST /projects/{p}/transfer`                               | Later |
 | Project settings | `DELETE /projects/{p}`                                      | Later |
 | Members          | `GET /projects/{p}/members`                                 | Core  |
@@ -397,11 +397,13 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
 - The two rules that are always on (AI output stays a draft until approved, and a defect is retested before it closes) aren't settings, so they aren't in `rules`.
 - `language` is `en` or `ar`, the language of AI suggestions and test steps.
 
-#### `PATCH /projects/{p}/settings` · Later
+#### `PATCH /projects/{p}/settings` · Core
 
-`manage`. Project settings, Save changes. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. Project settings, Details, Save changes, which sends `{ "name": "…", "description": "…" }`.
 
-Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings.
+Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`; leave out what isn't changing. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings. The new name shows in `GET /session` and `GET /projects` straight away.
+
+Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` ("Give the project a name." or "Keep it under 80 characters.") and `fields.description` ("Keep it under 240 characters.").
 
 #### `POST /projects/{p}/transfer` · Later
 
@@ -1634,6 +1636,8 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
+- **2026-12-19 · Project settings, Details:** `PATCH /projects/{p}/settings` moved from Later to Core; Project settings saves the name and description with it. **Backend change:** build the endpoint for `name` and `description` now, with the same checks and messages as `POST /projects` (name 1–80 characters after trimming, description up to 240), and return the full settings. The rest of the body (rules, AI switches, language) follows with the review rules.
 
 - **2026-12-19 · Report PDF:** Download PDF on Reports makes an A4 PDF in the browser from `GET /projects/{p}/reports`, so no PDF endpoint is needed. Documentation only: the backend doesn't need to change anything.
 
