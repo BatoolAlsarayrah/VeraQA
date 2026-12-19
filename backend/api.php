@@ -234,6 +234,114 @@ if ($route === "account/password") {
     require __DIR__ . "/api/account/password.php";
     exit;
 }
+if (preg_match(
+    '#^projects/([^/]+)/members/([^/]+)$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+    $memberId = $matches[2];
+
+    require __DIR__ . "/api/projects/update-member.php";
+    exit;
+}
+if (preg_match(
+    '#^projects/([^/]+)/transfer$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/projects/transfer.php";
+    exit;
+}
+if (
+    $_SERVER["REQUEST_METHOD"] === "DELETE" &&
+    preg_match(
+        '#^projects/([^/]+)$#',
+        $route,
+        $matches
+    )
+) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/projects/delete.php";
+    exit;
+}
+if (preg_match(
+    '#^projects/([^/]+)/requirements/([^/]+)/reanalyze$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+    $requirementId = $matches[2];
+
+    require __DIR__ . "/api/requirements/reanalyze.php";
+    exit;
+}
+
+if (preg_match(
+    '#^jobs/([^/]+)/cancel$#',
+    $route,
+    $matches
+)) {
+    $jobId = $matches[1];
+
+    require __DIR__ . "/api/jobs/cancel.php";
+    exit;
+}
+
+if (preg_match(
+    '#^projects/([^/]+)/attachments$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/defects/upload-attachment.php";
+    exit;
+}
+if (preg_match(
+    '#^projects/([^/]+)/assignments$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/projects/assignments.php";
+    exit;
+}
+if (preg_match(
+    '#^projects/([^/]+)/reports/export\.csv$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/projects/export-reports.php";
+    exit;
+}
+if (preg_match('#^projects/([^/]+)/activity$#', $route, $matches)) {
+    $projectId = $matches[1];
+    require __DIR__ . "/api/projects/activity.php";
+    exit;
+}
+
+if (preg_match('#^projects/([^/]+)/search$#', $route, $matches)) {
+    $projectId = $matches[1];
+    require __DIR__ . "/api/projects/search.php";
+    exit;
+}
+if (preg_match(
+    '#^projects/([^/]+)/reports$#',
+    $route,
+    $matches
+)) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/projects/reports.php";
+    exit;
+}
 if ($route === "account/profile") {
     require __DIR__ . "/api/account/profile.php";
     exit;

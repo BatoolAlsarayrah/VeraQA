@@ -68,8 +68,7 @@ function workspace_review_counts($pdo, $projectId, $table)
         "SELECT
             COUNT(*) AS total,
             SUM(status = 'approved') AS approved,
-            SUM(status = 'pending-review') AS pending
-         FROM $table
+            SUM(status IN ('pending', 'pending-review')) AS pending         FROM $table
          WHERE project_id = ?",
         [$projectId]
     );
@@ -137,44 +136,78 @@ function workspace_attention(
     ];
 }
 
-function workspace_activity($pdo, $projectId)
-{
-    $rows = workspace_rows(
-        $pdo,
-        "SELECT
-            a.*,
-            u.first_name,
-            u.last_name
-         FROM activity_logs a
-         LEFT JOIN users u
-            ON u.id = a.actor_id
-            AND a.actor_type = 'person'
-         WHERE a.project_id = ?
-AND a.action IN (
-    'uploaded',
-    'analyzed',
-    'flagged',
-    'drafted',
-    'approved',
-    'rejected',
-    'edited',
-    'started-run',
-    'passed',
-    'failed',
-    'blocked',
-    'reported',
-    'started-fixing',
-    'marked-fixed',
-    'marked-invalid',
-    'retest-passed',
-    'retest-failed',
-    'reopened',
-    'joined'
-)
-         ORDER BY a.created_at DESC, a.id DESC
-         LIMIT 4",
-        [$projectId]
-    );
+function workspace_activity(
+    $pdo,
+    $projectId,
+    $person = null,
+    $type = null,
+    $limit = 4
+) {
+    $sql = "SELECT
+                a.*,
+                u.first_name,
+                u.last_name
+            FROM activity_logs a
+            LEFT JOIN users u
+                ON u.id = a.actor_id
+                AND a.actor_type = 'person'
+            WHERE a.project_id = ?
+            AND a.action IN (
+                'uploaded',
+                'analyzed',
+                'flagged',
+                'drafted',
+                'approved',
+                'rejected',
+                'edited',
+                'started-run',
+                'passed',
+                'failed',
+                'blocked',
+                'reported',
+                'started-fixing',
+                'marked-fixed',
+                'marked-invalid',
+                'retest-passed',
+                'retest-failed',
+                'reopened',
+                'joined'
+            )";
+
+    $params = [$projectId];
+
+    if ($person === "ai") {
+        $sql .= " AND a.actor_type = 'ai'";
+    } elseif ($person !== null) {
+        $sql .= " AND a.actor_type = 'person'
+                  AND a.actor_id = ?";
+        $params[] = $person;
+    }
+
+    if ($type !== null) {
+        $condition = match ($type) {
+            "srs" => "a.type IN ('srs', 'file')",
+            "requirements" => "a.type IN ('requirement', 'requirements')",
+            "scenarios" => "a.type IN ('scenario', 'scenarios')",
+            "test-cases" => "a.type IN ('test-case', 'test-cases')",
+            "runs" => "a.type IN ('run', 'runs')",
+            "defects" => "a.type IN ('defect', 'defects')",
+            "invalid" => "(a.type = 'invalid' OR a.action = 'marked-invalid')",
+            "blocked" => "(a.type = 'blocked' OR a.action = 'blocked')",
+            "ai" => "(a.type = 'ai' OR a.actor_type = 'ai')",
+            default => "1 = 0"
+        };
+
+        $sql .= " AND ($condition)";
+    }
+
+    $sql .= " ORDER BY a.created_at DESC, a.id DESC";
+
+    if ($limit !== null) {
+        $sql .= " LIMIT " . max(1, (int) $limit);
+    }
+
+    $rows = workspace_rows($pdo, $sql, $params);
 
     $items = [];
 
@@ -192,13 +225,13 @@ AND a.action IN (
             ];
         }
 
-        // Normalize older activity category names.
-        $type = match ($row["type"]) {
+        $category = match ($row["type"]) {
             "requirement" => "requirements",
             "scenario" => "scenarios",
             "test-case" => "test-cases",
             "run" => "runs",
             "defect" => "defects",
+            "file" => "srs",
             default => $row["type"]
         };
 
@@ -206,7 +239,7 @@ AND a.action IN (
             "id" => "act-" . $row["id"],
             "at" => defect_utc_date($row["created_at"]),
             "actor" => $actor,
-            "type" => $type,
+            "type" => $category,
             "action" => $row["action"],
             "item" => workspace_item(
                 $row["item_type"],
@@ -298,8 +331,7 @@ function workspace_my_work(
                 ON u.id = s.assigned_by
              WHERE s.project_id = ?
                AND s.assignee_id = ?
-               AND s.status = 'pending-review'
-             ORDER BY s.public_id",
+               AND s.status IN ('pending', 'pending-review')             ORDER BY s.public_id",
             [$projectId, $userId]
         );
 

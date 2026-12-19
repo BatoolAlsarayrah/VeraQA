@@ -13,6 +13,16 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 try {
     $member = require_project_member($pdo, $projectId);
+    $rulesStmt = $pdo->prepare("SELECT rules FROM projects WHERE id = ?");
+$rulesStmt->execute([$projectId]);
+$rules = json_decode($rulesStmt->fetchColumn() ?: "{}", true) ?? [];
+
+if (
+    $member["role"] === "qa-engineer" &&
+    ($rules["engineersReportDefects"] ?? true) === false
+) {
+    api_error("forbidden", "QA engineers cannot report defects in this project.", 403);
+}
     require_capability($member, "test");
 
     $body = json_decode(file_get_contents("php://input"), true);

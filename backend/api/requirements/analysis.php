@@ -35,16 +35,30 @@ function begin_analysis($pdo, $projectId)
     }
 }
 
-function create_analysis_job($pdo, $projectId, $files, $typed = false)
+function create_analysis_job(
+    $pdo,
+    $projectId,
+    $files,
+    $typed = false,
+    $reanalyze = false
+)
 {
     $jobId = "job-" . bin2hex(random_bytes(16));
 
+    if ($reanalyze) {
+    $labels = [
+        "Reading the requirement",
+        "Checking the requirement",
+        "Drafting a suggested rewrite"
+    ];
+} else {
     $labels = [
         $typed ? "Reading typed requirements" : "Reading uploaded files",
         "Splitting them into requirements",
         "Checking each one",
         "Drafting suggested rewrites"
     ];
+}
 
     $steps = [];
 

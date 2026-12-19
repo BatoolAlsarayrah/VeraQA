@@ -6,7 +6,10 @@ require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/settings-helpers.php";
 
 /** @var string $projectId */
-
+if ($_SERVER["REQUEST_METHOD"] === "PATCH") {
+    require __DIR__ . "/update-settings.php";
+    exit;
+}
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     api_error("method_not_allowed", "Method not allowed.", 405);
 }

@@ -1222,8 +1222,7 @@ Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defe
 
 #### `POST /projects/{p}/defects/draft` · Later
 
-
-`test`. Generates a preliminary defect report from a test step and its observed failure. The tester reviews the draft before submitting it through `POST /projects/{p}/defects`.
+`test`. Generates an AI-assisted defect draft from a failed test step. The tester reviews and completes the draft before submitting it through `POST /projects/{p}/defects`.
 
 Request:
 
@@ -1232,9 +1231,10 @@ Request:
   "source": {
     "run": 1,
     "testCaseId": "TC-001",
-    "step": 2
+    "step": 2,
+    "result": "failed"
   },
-  "actual": "Valid credentials are rejected."
+  "actualNote": "Valid credentials are rejected."
 }
 ```
 
@@ -1242,53 +1242,36 @@ Response `200`:
 
 ```json
 {
-  "title": "Valid credentials are rejected.",
-  "severity": "medium",
-  "assigneeId": null,
-  "steps": [
-    "Open the login page.",
-    "Enter valid credentials."
-  ],
-  "expected": "The credentials are accepted.",
-  "actual": "Valid credentials are rejected.",
-  "environment": "Testing, Chrome",
-  "testData": [
-    {
-      "label": "Email",
-      "value": "test@example.com"
-    }
-  ],
-  "attachmentIds": [],
-  "source": {
-    "run": 1,
-    "testCaseId": "TC-001",
-    "step": 2
+  "draft": {
+    "title": "Valid credentials are rejected during login",
+    "severity": "medium",
+    "expected": "The credentials are accepted.",
+    "actual": "Valid credentials are rejected."
   }
 }
 ```
 
-- `source` is required. `run` and `step` are positive integers, and `testCaseId` is the public test case ID.
-- `actual` is required, non-empty text, up to 65,535 bytes.
+- `source` is required. `run` and `step` must be positive integers, and `testCaseId` is the public test case ID.
+- `source.result` must be `failed`.
+- `actualNote` is optional text, limited to 2,000 characters.
 - The test case must belong to the specified run and project.
+- The selected step must exist.
 - The execution result does not need to have been saved before requesting a draft.
-- `steps` contains the test case actions up to and including the selected step.
-- `expected` is copied from the selected step.
-- `environment` is taken from the recorded execution, falling back to the run's environment. The frontend should preserve the currently selected environment when submitting the final report.
-- `testData` is copied from the test case.
-- The initial severity is `medium`, the assignee is `null`, and the attachment list is empty.
-- The current implementation generates the title deterministically from the actual result, normalizing whitespace and limiting it to 255 characters. AI-assisted generation is planned.
-- Generating a draft does not create a defect, reserve a BUG number, save execution results, record activity or send notifications.
-- The frontend must submit the completed report through the existing defect creation endpoint.
+- The draft is generated through the n8n defect draft workflow using the requirement, scenario, test case, selected step, environment and existing defects.
+- Severity is one of `critical`, `high`, `medium` or `low`.
+- `actual` may be null.
+- Generating a draft does not persist a defect.
+- The frontend submits the completed report through the existing defect creation endpoint.
 
 Errors:
 
 - `401` without an authenticated session.
-- `403` without `test`, or when a QA engineer is not allowed to report defects under Project settings.
-- `404` when the project is unavailable to the requester.
-- `422 validation` with `fields.source` for an invalid run, test case or step, or `fields.actual` for an invalid actual result.
-- `405` for unsupported request methods.
-- `500` if draft generation fails.
-
+- `403` without the required capability or when project rules prohibit QA engineers from reporting defects.
+- `404` if the project, run or test case cannot be found.
+- `405` for unsupported HTTP methods.
+- `422` for invalid request data or an invalid step.
+- `500` for an internal server error.
+- `502` when the AI workflow is unavailable or returns an invalid response.
 
 #### Lifecycle actions · Core
 
@@ -1688,7 +1671,7 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
-- **2026-12-19 · `POST /projects/{p}/defects/draft`:** Defined and implemented the defect draft contract (Later). Requires `test`, accepts a test execution source and actual result, and returns a non-persistent defect draft. AI-assisted generation and frontend integration remain pending.
+- **2026-12-19 · `POST /projects/{p}/defects/draft`:** Implemented the AI-assisted defect draft endpoint using n8n, aligned the contract with the frontend, and enforced project defect reporting permissions.
 - **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
 - **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
