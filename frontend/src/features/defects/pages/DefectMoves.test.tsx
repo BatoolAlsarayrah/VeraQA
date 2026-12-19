@@ -237,5 +237,8 @@ describe('Moving defects on phones', () => {
     expect(screen.getByRole('tab', { name: 'Fixed 1' })).toHaveFocus();
     expect(screen.getByRole('tab', { name: 'Retest 2' })).toBeInTheDocument();
     expect(card('BUG-005')).not.toHaveClass('cursor-grab');
+
+    cleanup();
+    await waitFor(() => expect(record('BUG-007')?.status).toBe('retest'));
   });
 });
