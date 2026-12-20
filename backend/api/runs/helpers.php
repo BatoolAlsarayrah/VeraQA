@@ -162,7 +162,7 @@ function run_entries($pdo, $projectId, $runId)
                     : null,
 
                 "reason" => $row["blocked_reason"],
-                "details" => $row["blocked_details"],
+                "details" => $row["blocked_details"] ?? "",
                 "defect" => $defect
             ];
 

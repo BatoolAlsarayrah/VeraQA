@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { Dialog } from '@/components/ui';
-import { reportDefect } from '@/features/defects';
+import { draftDefect, reportDefect } from '@/features/defects';
 import { membersQuery } from '@/features/members';
 import type { Defect, RunTest } from '@/types';
 
@@ -43,6 +43,17 @@ export function ReportDefect(props: Props) {
           defaults={reportValues(test, source, actual, developers[0]?.id ?? '')}
           environment={environment}
           screenshots={screenshots}
+          onDraft={(actualNote) =>
+            draftDefect(projectId, {
+              source: {
+                run: test.run.number,
+                testCaseId: test.testCase.id,
+                step: source.n,
+                result: 'failed',
+              },
+              actualNote,
+            })
+          }
           onSubmit={async (values) =>
             reportDefect(
               projectId,

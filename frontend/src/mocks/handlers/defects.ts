@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import {
   AssignInput,
   type Defect,
@@ -299,13 +301,28 @@ export const defectHandlers = [
     };
   }),
 
-  api.post(`${BASE}/draft`, (context) => {
-    inProject(context);
-    throw fail(
-      501,
-      'not_implemented',
-      'Drafting a defect isn’t available yet. The backend team is still planning it.',
+  api.post(`${BASE}/draft`, async (context) => {
+    inProject(context, 'test');
+    const input = await body(
+      context.request,
+      z.object({
+        source: z.object({
+          run: z.number().int().positive(),
+          testCaseId: z.string().min(1),
+          step: z.number().int().positive(),
+          result: z.literal('failed'),
+        }),
+        actualNote: z.string().max(2000),
+      }),
     );
+    return {
+      draft: {
+        title: `Draft defect for ${input.source.testCaseId}`,
+        severity: 'medium',
+        expected: 'The expected behavior occurs.',
+        actual: input.actualNote || null,
+      },
+    };
   }),
 
   api.post(BASE, async (context) => {

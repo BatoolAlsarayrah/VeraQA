@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { none, request } from '@/lib';
+import { draftDefect } from '@/features/defects/api';
+import { request } from '@/lib';
 import { Defect, DefectSummary, list, Run } from '@/types';
 
 import { getDb } from '../db';
@@ -246,10 +247,21 @@ describe('defect lifecycle', () => {
 });
 
 describe('defect draft', () => {
-  it('answers 501 until the backend team defines it', async () => {
-    await expect(request(`${ECOM}/draft`, none, { method: 'POST' })).rejects.toMatchObject({
-      status: 501,
-      code: 'not_implemented',
+  it('returns a draft for the failed test step without creating a defect', async () => {
+    const actualNote = 'The account locked after the second try.';
+    const defectsBefore = getDb().defects.length;
+
+    await expect(
+      draftDefect('e-commerce-portal-v2', {
+        source: { run: 12, testCaseId: 'TC-032', step: 2, result: 'failed' },
+        actualNote,
+      }),
+    ).resolves.toMatchObject({
+      title: 'Draft defect for TC-032',
+      severity: 'medium',
+      expected: 'The expected behavior occurs.',
+      actual: actualNote,
     });
+    expect(getDb().defects).toHaveLength(defectsBefore);
   });
 });

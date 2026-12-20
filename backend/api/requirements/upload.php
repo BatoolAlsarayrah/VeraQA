@@ -4,6 +4,8 @@ require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/analysis.php";
+require_once __DIR__ . "/document-text.php";
+require_once __DIR__ . "/../n8n-integration.php";
 
 /** @var string $projectId */
 
@@ -12,6 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 $savedPaths = [];
+$databaseCommitted = false;
 
 try {
 
@@ -139,6 +142,7 @@ try {
     }
 
     $files = [];
+    $documents = [];
 
     foreach ($validatedFiles as $file) {
 
@@ -155,6 +159,8 @@ try {
         }
 
         $savedPaths[] = $filePath;
+
+        $pages = extract_srs_document_pages($filePath, $file["extension"]);
 
         $stmt = $pdo->prepare(
             "INSERT INTO srs_documents (
@@ -178,6 +184,10 @@ try {
             "name" => $file["name"],
             "source" => "upload"
         ];
+        $documents[] = [
+            "file" => $file["name"],
+            "pages" => $pages
+        ];
     }
 
     $jobId = create_analysis_job(
@@ -187,6 +197,14 @@ try {
     );
 
     $pdo->commit();
+    $databaseCommitted = true;
+
+    n8n_dispatch_uploaded_analysis(
+        $pdo,
+        $jobId,
+        $projectId,
+        $documents
+    );
 
     json_response(["jobId" => $jobId], 202);
 
@@ -197,7 +215,7 @@ try {
     }
 
     // Remove saved files if the database operation failed.
-    foreach ($savedPaths as $path) {
+    foreach ($databaseCommitted ? [] : $savedPaths as $path) {
 
         if (is_file($path)) {
             unlink($path);

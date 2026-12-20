@@ -4,6 +4,11 @@ require_once __DIR__ . "/api/response.php";
 
 // Get the requested route from .htaccess.
 $route = trim($_GET["route"] ?? "", "/");
+if ($route === "n8n/callback") {
+    require __DIR__ . "/api/n8n-callback.php";
+    exit;
+}
+
 if (preg_match('#^projects/([1-9][0-9]*)/(counts|members|invitations)$#', $route, $matches)) {
 
     $projectId = $matches[1];
@@ -322,6 +327,14 @@ if (preg_match('#^projects/([1-9][0-9]*)/defects/([a-zA-Z0-9_-]+)/assign$#', $ro
     require __DIR__ . "/api/defects/assign.php";
     exit;
 }
+
+if (preg_match('#^projects/([1-9][0-9]*)/defects/draft$#', $route, $matches)) {
+    $projectId = $matches[1];
+
+    require __DIR__ . "/api/defects/draft.php";
+    exit;
+}
+
 if (preg_match('#^projects/([1-9][0-9]*)/defects/([a-zA-Z0-9_-]+)$#', $route, $matches)) {
     $projectId = $matches[1];
     $defectId = $matches[2];
