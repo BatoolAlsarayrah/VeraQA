@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => {
       // Page tests render the whole app through the router and mock server; with every worker busy
       // they can pass Vitest's 5s default.
       testTimeout: 10_000,
+      // Vitest empties every CSS import by default; the PDF reads its colors from tokens.css.
+      css: { include: [/tokens\.css/] },
       maxWorkers: '50%',
       restoreMocks: true,
       unstubGlobals: true,

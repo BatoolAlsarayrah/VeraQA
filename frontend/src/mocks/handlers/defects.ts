@@ -327,16 +327,15 @@ export const defectHandlers = [
 
   api.post(BASE, async (context) => {
     const { me, member, projectId } = inProject(context, 'test');
-    const input = await body(context.request, DefectInput);
-    const { db } = context;
-    const project = db.projects.find((entry) => entry.id === projectId);
-    if (member.role === 'qa-engineer' && project?.settings.rules.engineersReportDefects === false) {
+    if (!can(member, 'report')) {
       throw fail(
         403,
         'forbidden',
         'In this project, a QA lead reports defects. Ask your QA lead to report it.',
       );
     }
+    const input = await body(context.request, DefectInput);
+    const { db } = context;
     const assignee = db.memberships.find(
       (entry) => entry.projectId === projectId && entry.personId === input.assigneeId,
     );

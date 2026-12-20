@@ -47,7 +47,7 @@ export type ProjectRecord = {
   solo: boolean;
   stage: Stage;
   createdAt: string;
-  settings: Omit<Settings, 'name' | 'description' | 'prefixes' | 'projectManager'>;
+  settings: Omit<Settings, 'name' | 'description' | 'prefixes' | 'projectManager' | 'counts'>;
 };
 
 export type MembershipRecord = { projectId: string; personId: string; role: Role };
@@ -241,7 +241,7 @@ export type Db = {
   emailSettings: Record<string, Partial<Record<NotificationKey, boolean>>>;
 };
 
-export const DB_VERSION = 4;
+export const DB_VERSION = 6;
 const KEY = 'veraqa-mock-db';
 
 let db: Db | null = null;

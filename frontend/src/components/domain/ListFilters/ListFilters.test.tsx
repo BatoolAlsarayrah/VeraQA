@@ -69,4 +69,13 @@ describe('ListFilters', () => {
     expect(within(sheet).getByRole('combobox', { name: 'Status' })).toHaveValue('approved');
     expect(within(sheet).getByRole('button', { name: 'Show 3 test cases' })).toBeInTheDocument();
   });
+
+  it('keeps the picks in the row on phones when there is no search', () => {
+    screenWidth(false);
+    render(<ListFilters noun="change" filters={[status]} onPick={() => {}} />);
+
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('approved');
+    expect(screen.queryByRole('button', { name: /Filters/ })).not.toBeInTheDocument();
+  });
 });

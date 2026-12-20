@@ -48,6 +48,7 @@ function matches(item: TestCaseSummary, { q, status, result, scenario }: Filters
 export function TestCasesPage() {
   const { projectId = '', testCaseId } = useParams();
   const canDecide = useCan('approve');
+  const canApproveAll = useCan('approve-all');
   const { user } = useSession();
   const wide = useMediaQuery('(min-width: 901px)');
   const [params, setParams] = useSearchParams();
@@ -124,7 +125,7 @@ export function TestCasesPage() {
         title="Test cases"
         lede={items.length > 0 ? lede(items) : undefined}
         actions={
-          canDecide && (
+          canApproveAll && (
             <ApproveAll
               label="Approve all pending"
               count={pending.length}

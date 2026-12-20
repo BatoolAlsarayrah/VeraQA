@@ -1,8 +1,8 @@
-import { capabilitiesFor } from '@/lib/permissions';
 import { currentRun as pickRun } from '@/lib/runs';
 import type { TestResult } from '@/types';
 
 import type { Db, DefectRecord } from './db';
+import { capabilitiesIn } from './rules';
 
 export const OPEN = ['open', 'in-progress', 'fixed', 'retest', 'reopened'] as const;
 
@@ -37,7 +37,7 @@ function roleOf(db: Db, projectId: string, personId: string) {
 
 export function work(db: Db, projectId: string, personId: string) {
   const role = roleOf(db, projectId, personId);
-  const capabilities = role ? capabilitiesFor(role) : [];
+  const capabilities = role ? capabilitiesIn(db, projectId, role) : [];
   const mine = <T extends { projectId: string; assigneeId: string | null }>(list: T[]) =>
     list.filter((entry) => entry.projectId === projectId && entry.assigneeId === personId);
   const activeRuns = new Set(

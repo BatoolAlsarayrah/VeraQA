@@ -17,6 +17,7 @@ type Spec = {
   assignee?: string;
   due?: number;
   editedBy?: string;
+  reason?: string;
 };
 
 function build(
@@ -32,18 +33,18 @@ function build(
   ];
   if (spec.editedBy) {
     history.push({
-      at: t.ago(110),
+      at: status === 'pending-review' ? t.ago(110) : draftedAt,
       actor: { type: 'person', id: spec.editedBy },
       action: 'edited',
       note: null,
     });
   }
-  if (status === 'approved') {
+  if (status !== 'pending-review') {
     history.push({
       at: draftedAt,
       actor: { type: 'person', id: decider },
-      action: 'approved',
-      note: null,
+      action: status,
+      note: spec.reason ?? null,
     });
   }
   return {
@@ -60,7 +61,7 @@ function build(
     origin: 'ai',
     assigneeId: spec.assignee ?? null,
     due: spec.due === undefined ? null : t.day(spec.due),
-    rejectionReason: null,
+    rejectionReason: spec.reason ?? null,
     history,
   };
 }
@@ -96,6 +97,7 @@ function ecommerce(t: Clock) {
       priority: 'high',
       description:
         'After registering, the confirmation email arrives in the inbox within 2 minutes.',
+      editedBy: 'batool-mahmoud',
     },
     {
       id: 'SC-004',
@@ -170,6 +172,7 @@ function ecommerce(t: Clock) {
       priority: 'high',
       description: 'A shopper pays for an order with a valid credit card and gets an order number.',
       precondition: 'The cart has at least one item.',
+      editedBy: 'batool-hani',
     },
     {
       id: 'SC-011',
@@ -347,6 +350,7 @@ function library(t: Clock) {
       type: 'positive',
       priority: 'medium',
       description: 'Returning a book 4 days late charges a 1.00 JOD fine.',
+      editedBy: 'batool-hani',
     },
     {
       id: 'SC-005',
@@ -356,6 +360,26 @@ function library(t: Clock) {
       priority: null,
       description: 'A member reserves a book that someone else has borrowed.',
       status: 'pending-review',
+    },
+    {
+      id: 'SC-006',
+      req: 'REQ-002',
+      title: 'Borrow a book without a member card',
+      type: 'positive',
+      priority: null,
+      description: 'A visitor without a member card borrows a book at the desk.',
+      status: 'rejected',
+      reason: 'Only members can borrow, so this can’t pass. REQ-002 is about members.',
+    },
+    {
+      id: 'SC-007',
+      req: 'REQ-005',
+      title: 'Waive the fine on weekends',
+      type: 'positive',
+      priority: null,
+      description: 'Returning a book late on a weekend charges no fine.',
+      status: 'rejected',
+      reason: 'REQ-005 charges fines every day. Nothing says weekends are free.',
     },
   ];
   return specs.map((spec) => build(t, LIB, 'batool-hani', t.daysAgo(22), spec));

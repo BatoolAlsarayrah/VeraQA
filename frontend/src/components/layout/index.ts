@@ -11,6 +11,7 @@ export {
 export { MoreSheet } from './MoreSheet';
 export { PageHeader } from './PageHeader';
 export { PhoneHeader } from './PhoneHeader';
+export { Section } from './Section';
 export { Sidebar } from './Sidebar';
 export { SkipLink } from './SkipLink';
 export { SoloLayout } from './SoloLayout';

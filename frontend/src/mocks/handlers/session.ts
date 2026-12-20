@@ -1,6 +1,5 @@
 import { HttpResponse } from 'msw';
 
-import { capabilitiesFor } from '@/lib/permissions';
 import {
   ForgotPasswordInput,
   NotificationSettings,
@@ -16,7 +15,7 @@ import {
 import { api, created, fail, getFlags } from '../api';
 import type { Db, PersonRecord } from '../db';
 import { now } from '../log';
-import { body, fullName, signedIn } from '../rules';
+import { body, capabilitiesIn, fullName, signedIn } from '../rules';
 
 const emailDefaults: NotificationSettings['email'] = {
   'analysis-ready': true,
@@ -50,7 +49,7 @@ export function sessionOf(db: Db, person: PersonRecord): Session {
             projectId: project.id,
             projectName: project.name,
             role: entry.role,
-            capabilities: capabilitiesFor(entry.role),
+            capabilities: capabilitiesIn(db, project.id, entry.role),
           },
         ];
       }),

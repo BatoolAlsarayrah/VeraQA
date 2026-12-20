@@ -20,6 +20,8 @@ type Options = {
 
 const STAGGER = 110;
 
+type Carried = { notice?: string; focusId?: string } | null;
+
 export function useReview({
   items,
   openId,
@@ -31,7 +33,11 @@ export function useReview({
   refresh,
 }: Options) {
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const location = useLocation();
+  const { search } = location;
+  // A detail page that isn't nested in its list remounts on the next item, so the notice and the
+  // focus target travel with the navigation instead of living only in this hook's state.
+  const carried = location.state as Carried;
   // Undo runs from a toast after later renders, so it reads the filters as they are then.
   const filters = useRef(search);
   useEffect(() => {
@@ -39,8 +45,8 @@ export function useReview({
   }, [search]);
   const toast = useToast();
   const [recent, setRecent] = useState<string[]>([]);
-  const [focusId, setFocusId] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
+  const [focusId, setFocusId] = useState<string | null>(carried?.focusId ?? null);
+  const [notice, setNotice] = useState(carried?.notice ?? '');
   const finished = `All ${noun}s are decided.`;
 
   function nextAfter(id: string, decided: string[] = []) {
@@ -51,9 +57,13 @@ export function useReview({
     return (pending.find((item) => items.indexOf(item) > at) ?? pending[0])?.id ?? null;
   }
 
-  function open(id: string | null) {
+  function open(id: string | null, message = '') {
     if (id) setFocusId(id);
-    if (path) void navigate(`${path(id)}${keepFilters(filters.current)}`);
+    if (path) {
+      void navigate(`${path(id)}${keepFilters(filters.current)}`, {
+        state: { notice: message, focusId: id ?? undefined } satisfies Carried,
+      });
+    }
   }
 
   const showing = (id: string) => (path ? `Now showing ${id}.` : `${id} is next.`);
@@ -70,8 +80,9 @@ export function useReview({
     try {
       await returnToReview(id);
       forget([id]);
-      setNotice(`${id} is back in Pending review.`);
-      open(id);
+      const message = `${id} is back in Pending review.`;
+      setNotice(message);
+      open(id, message);
     } catch (error) {
       toast(errorMessage(error));
     }
@@ -90,12 +101,13 @@ export function useReview({
 
   function decided({ id, status }: Item) {
     const next = nextAfter(id);
+    const message = next ? showing(next) : finished;
     remember([id]);
-    setNotice(next ? showing(next) : finished);
+    setNotice(message);
     toast(`${id} ${status === 'approved' ? 'approved' : 'rejected'}`, {
       undo: () => void undo(id),
     });
-    open(next);
+    open(next, message);
   }
 
   async function approveReady() {
@@ -109,11 +121,12 @@ export function useReview({
     void refresh?.();
     const moved = openId !== null && approved.includes(openId);
     const next = moved ? nextAfter(openId, approved) : null;
-    setNotice(moved && !next ? finished : next ? showing(next) : '');
+    const message = moved && !next ? finished : next ? showing(next) : '';
+    setNotice(message);
     toast(`${counted(approved.length, noun)} approved`, {
       undo: () => void undoAll(approved),
     });
-    if (moved) open(next);
+    if (moved) open(next, message);
   }
 
   return {

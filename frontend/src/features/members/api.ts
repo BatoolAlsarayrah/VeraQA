@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { keys, none, queryClient, request } from '@/lib';
-import { type InviteInput, list, Member } from '@/types';
+import { type InviteInput, type InviteRole, list, Member } from '@/types';
 
 export const membersQuery = (projectId: string) =>
   queryOptions({
@@ -15,5 +15,14 @@ export async function invite(projectId: string, input: InviteInput) {
     method: 'POST',
     body: input,
   });
+  await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
+}
+
+export async function changeRole(projectId: string, memberId: string, role: InviteRole) {
+  await request(
+    `/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(memberId)}`,
+    none,
+    { method: 'PATCH', body: { role } },
+  );
   await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
 }

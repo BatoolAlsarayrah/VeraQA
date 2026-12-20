@@ -28,6 +28,7 @@ const LEDE = {
 export function ScenariosPage() {
   const { projectId = '' } = useParams();
   const canDecide = useCan('approve');
+  const canApproveAll = useCan('approve-all');
   const canEdit = useCan('edit');
   const [params, setParams] = useSearchParams();
   const list = useQuery(scenariosQuery(projectId));
@@ -72,13 +73,15 @@ export function ScenariosPage() {
         actions={
           canDecide && (
             <>
-              <ApproveAll
-                label="Approve all pending"
-                count={pending.length}
-                noun="scenario"
-                details="Approved scenarios move on to test cases."
-                onConfirm={review.approveReady}
-              />
+              {canApproveAll && (
+                <ApproveAll
+                  label="Approve all pending"
+                  count={pending.length}
+                  noun="scenario"
+                  details="Approved scenarios move on to test cases."
+                  onConfirm={review.approveReady}
+                />
+              )}
               {!done && <GenerateTestCases projectId={projectId} ready={ready} />}
             </>
           )

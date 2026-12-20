@@ -26,7 +26,7 @@ describe('activity sentences', () => {
     const flagged = entry({
       actor: { type: 'ai' },
       action: 'flagged',
-      type: 'ai',
+      type: 'srs',
       count: 8,
       item: { type: 'file', id: 'srs-2', title: 'SRS_v2.pdf' },
     });
@@ -45,5 +45,23 @@ describe('activity sentences', () => {
         }),
       ),
     ).toBe('started Run 12 · Sprint 4 regression');
+  });
+
+  it('names what the AI drafted and what was approved in one go', () => {
+    const drafted = entry({
+      actor: { type: 'ai' },
+      action: 'drafted',
+      type: 'scenarios',
+      count: 2,
+      item: { type: 'requirement', id: 'REQ-014', title: 'Lock the account' },
+    });
+    const approved = entry({ ...drafted, actor: entry({}).actor, action: 'approved', count: 3 });
+    const one = entry({ ...drafted, type: 'test-cases', count: 1 });
+
+    expect(`${actorName(drafted)} ${activityText(drafted)}`).toBe(
+      'AI analysis drafted 2 scenarios for REQ-014',
+    );
+    expect(activityText(approved)).toBe('approved 3 AI-drafted scenarios for REQ-014');
+    expect(activityText(one)).toBe('drafted 1 test case for REQ-014');
   });
 });

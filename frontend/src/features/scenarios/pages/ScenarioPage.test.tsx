@@ -70,7 +70,8 @@ describe('ScenarioPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Approve scenario' }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/SC-004$/));
-    expect(await screen.findByText('Now showing SC-004.')).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: record('SC-004')?.title });
+    expect(screen.getByText('Now showing SC-004.')).toBeInTheDocument();
     expect(screen.getByText('SC-009 approved')).toBeInTheDocument();
     expect(record('SC-009')?.status).toBe('approved');
   });
@@ -88,7 +89,8 @@ describe('ScenarioPage', () => {
         `/projects/${ECOM}/scenarios/SC-008?requirement=REQ-014&status=pending-review`,
       ),
     );
-    expect(await screen.findByText('Now showing SC-008.')).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: record('SC-008')?.title });
+    expect(screen.getByText('Now showing SC-008.')).toBeInTheDocument();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(router.state.location.search).toBe('?requirement=REQ-014&status=pending-review&edit=');

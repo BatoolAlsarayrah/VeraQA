@@ -136,10 +136,26 @@ function wrap(resolver: Resolver) {
   };
 }
 
+// When a guard's check passes it returns nothing, so MSW moves on to the next matching handler.
+function guarded(check: (context: Context) => void) {
+  return ({ request, params }: { request: Request; params: Record<string, unknown> }) => {
+    const db = getDb();
+    try {
+      check({ request, params: params as Record<string, string>, url: new URL(request.url), db });
+    } catch (error) {
+      if (error instanceof Failure) return errorResponse(error);
+      throw error;
+    }
+    return undefined;
+  };
+}
+
 export const api = {
   get: (path: string, resolver: Resolver) => http.get(`*/api${path}`, wrap(resolver)),
   post: (path: string, resolver: Resolver) => http.post(`*/api${path}`, wrap(resolver)),
   put: (path: string, resolver: Resolver) => http.put(`*/api${path}`, wrap(resolver)),
   patch: (path: string, resolver: Resolver) => http.patch(`*/api${path}`, wrap(resolver)),
   delete: (path: string, resolver: Resolver) => http.delete(`*/api${path}`, wrap(resolver)),
+  guard: (path: string, check: (context: Context) => void) =>
+    http.post(`*/api${path}`, guarded(check)),
 };

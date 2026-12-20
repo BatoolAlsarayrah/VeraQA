@@ -1,9 +1,8 @@
-import { capabilitiesFor } from '@/lib/permissions';
 import { InviteInput, type Member, RoleInput } from '@/types';
 
 import { api, fail } from '../api';
 import type { Db } from '../db';
-import { body, can, found, fullName, inProject } from '../rules';
+import { body, can, capabilitiesIn, found, fullName, inProject } from '../rules';
 
 export function workload(db: Db, projectId: string, personId: string, role: Member['role']) {
   if (role === 'developer') {
@@ -55,7 +54,7 @@ export const memberHandlers = [
           id: record.id,
           name: fullName(record),
           role: entry.role,
-          capabilities: capabilitiesFor(entry.role),
+          capabilities: capabilitiesIn(db, projectId, entry.role),
           ...(full && {
             email: record.email,
             status: 'active' as const,
@@ -119,13 +118,13 @@ export const memberHandlers = [
     );
     if (target.role === 'project-manager') {
       throw fail(
-        409,
-        'conflict',
+        422,
+        'validation',
         'The project manager’s role changes only through Change project manager in Project settings.',
       );
     }
     if (target.personId === me.id) {
-      throw fail(409, 'conflict', 'You can’t change your own role. Ask the project manager.');
+      throw fail(422, 'validation', 'You can’t change your own role. Ask the project manager.');
     }
     target.role = input.role;
   }),
