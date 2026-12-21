@@ -2,7 +2,7 @@
 
 require_once __DIR__ . "/bootstrap.php";
 require_once __DIR__ . "/../config/database.php";
-
+require_once __DIR__ . "/permissions.php";
 // Only allow GET requests.
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     api_error("method_not_allowed", "This request method is not allowed.", 405);
@@ -37,7 +37,8 @@ try {
         "SELECT
             p.id AS project_id,
             p.name AS project_name,
-            r.name AS role_name
+            r.name AS role_name,
+            p.rules
          FROM project_members pm
          INNER JOIN projects p ON p.id = pm.project_id
          INNER JOIN roles r ON r.id = pm.role_id
@@ -51,42 +52,22 @@ try {
 
     foreach ($membershipRows as $membership) {
 
-        $roleName = strtolower($membership["role_name"]);
+        $role = str_replace(
+    " ",
+    "-",
+    strtolower($membership["role_name"])
+);
 
-        switch ($roleName) {
+$rules = json_decode(
+    $membership["rules"] ?? "{}",
+    true
+) ?? [];
 
-            case "project manager":
-                $role = "project-manager";
-                $capabilities = [
-                    "workspace", "upload", "approve", "edit",
-                    "test", "trace", "manage", "owner", "fix"
-                ];
-                break;
+$capabilities = role_capabilities($role, $rules);
 
-            case "qa lead":
-                $role = "qa-lead";
-                $capabilities = [
-                    "workspace", "upload", "approve", "edit",
-                    "test", "trace", "manage"
-                ];
-                break;
-
-            case "qa engineer":
-                $role = "qa-engineer";
-                $capabilities = [
-                    "workspace", "edit", "test", "trace"
-                ];
-                break;
-
-            case "developer":
-                $role = "developer";
-                $capabilities = ["fix"];
-                break;
-
-            default:
-                continue 2;
-        }
-
+if (empty($capabilities)) {
+    continue;
+}
         $memberships[] = [
             "projectId" => (string) $membership["project_id"],
             "projectName" => $membership["project_name"],

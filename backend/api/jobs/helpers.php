@@ -46,6 +46,11 @@ function format_job($row)
             if (($file["source"] ?? null) === "upload") {
                 $fileNames[] = $file["name"];
             }
+
+            if (($file["source"] ?? null) === "reanalyze") {
+                $fileNames[] = $file["requirementId"];
+                $job["items"][] = $file["requirementId"];
+            }
         }
 
         $job["files"] = $fileNames;

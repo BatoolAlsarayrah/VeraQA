@@ -92,12 +92,11 @@ try {
 
         // Build the notification target.
         $target = [
-            "type" => $row["target_type"]
+            "type" => $row["target_type"],
+            "id" => $row["target_id"] !== null
+                ? (string) $row["target_id"]
+                : null
         ];
-
-        if ($row["target_id"] !== null) {
-            $target["id"] = (string) $row["target_id"];
-        }
 
         // Convert the database timestamp to UTC.
         $date = new DateTime(
@@ -119,8 +118,10 @@ try {
         ];
     }
 
-    json_response(["items" => $notifications]);
-
+    json_response([
+        "debug" => "Updated notifications endpoint",
+        "items" => $notifications
+    ]);
 } catch (Throwable $e) {
 
     error_log("Notifications error: " . $e->getMessage());

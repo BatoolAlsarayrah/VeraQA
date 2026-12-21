@@ -15,6 +15,14 @@ try {
 
     require_capability($member, "approve");
 
+if (!in_array("approve-all", $member["capabilities"], true)) {
+    api_error(
+        "forbidden",
+        "Bulk approval is turned off in Project settings. Approve each item on its own.",
+        403
+    );
+}
+
     $userId = $_SESSION["user_id"];
 
     $pdo->beginTransaction();

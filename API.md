@@ -1228,7 +1228,56 @@ Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defe
 
 #### `POST /projects/{p}/defects/draft` · Later
 
-Planned by the backend team. Its request and response aren't defined yet, and no screen calls it. Until they are, the mock answers `501` with `{ "error": { "code": "not_implemented", "message": "…" } }`. See [Open questions](#open-questions-for-the-backend).
+`test`. Generates an AI-assisted defect draft from a failed test step. The tester reviews and completes the draft before submitting it through `POST /projects/{p}/defects`.
+
+Request:
+
+```json
+{
+  "source": {
+    "run": 1,
+    "testCaseId": "TC-001",
+    "step": 2,
+    "result": "failed"
+  },
+  "actualNote": "Valid credentials are rejected."
+}
+```
+
+Response `200`:
+
+```json
+{
+  "draft": {
+    "title": "Valid credentials are rejected during login",
+    "severity": "medium",
+    "expected": "The credentials are accepted.",
+    "actual": "Valid credentials are rejected."
+  }
+}
+```
+
+- `source` is required. `run` and `step` must be positive integers, and `testCaseId` is the public test case ID.
+- `source.result` must be `failed`.
+- `actualNote` is optional text, limited to 2,000 characters.
+- The test case must belong to the specified run and project.
+- The selected step must exist.
+- The execution result does not need to have been saved before requesting a draft.
+- The draft is generated through the n8n defect draft workflow using the requirement, scenario, test case, selected step, environment and existing defects.
+- Severity is one of `critical`, `high`, `medium` or `low`.
+- `actual` may be null.
+- Generating a draft does not persist a defect.
+- The frontend submits the completed report through the existing defect creation endpoint.
+
+Errors:
+
+- `401` without an authenticated session.
+- `403` without the required capability or when project rules prohibit QA engineers from reporting defects.
+- `404` if the project, run or test case cannot be found.
+- `405` for unsupported HTTP methods.
+- `422` for invalid request data or an invalid step.
+- `500` for an internal server error.
+- `502` when the AI workflow is unavailable or returns an invalid response.
 
 #### Lifecycle actions · Core
 
@@ -1640,6 +1689,7 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+- **2026-12-19 · `POST /projects/{p}/defects/draft`:** Implemented the AI-assisted defect draft endpoint using n8n, aligned the contract with the frontend, and enforced project defect reporting permissions.
 
 - **2026-12-19 · Project settings, Danger zone:** `POST /projects/{p}/transfer` and `DELETE /projects/{p}` moved from Later to Core; Change project manager and Delete project call them. `GET /projects/{p}/settings` gains `counts` (`requirements`, `testCases`, `runs`, `defects`) for the delete dialog. **Backend change:** build both endpoints (they aren't in the backend yet), with `owner`, the request bodies, `204` answers and `422` messages above: the transfer makes the chosen member project manager and the caller a QA lead in one step; the delete removes everything in the project for everyone, only when `confirmName` matches the name exactly. Add `counts` to the GET settings response.
 
@@ -1689,10 +1739,24 @@ Additions to the contract after the first full version, newest first.
 - **2026-11-27 · `GET /projects/{p}/members`:** each member has `capabilities`, for everyone with `workspace`. Assign work offers only people who can do the picked work: `approve` for items in Pending review, `fix` for defects, `test` for test cases. Invited people have none.
 - **2026-11-26 · Password reset:** `GET /auth/reset-password/{token}` and `POST /auth/reset-password` were added (Core).
 
-## Open questions for the backend
+## ## Open questions for the backend
 
 1. **Should the project manager get `fix`?** Resolved: yes. The project manager holds every permission, so in a solo project they can take a defect through its whole lifecycle. A developer still acts only on defects assigned to them, and so does a project manager acting with `fix`.
+
+   **Backend answer:** Yes. The project manager has all capabilities, subject to project review rules, including `fix`. Both developers and project managers performing fix actions must be assigned to the defect.
+
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
+
+   **Backend answer:** Cookie-based authentication is implemented using PHP sessions. The frontend should continue sending requests with `credentials: 'include'`. No bearer token is required.
+
 3. **Paging.** Resolved: the activity log pages with `limit`, `cursor` and `nextCursor` (see `GET /projects/{p}/activity`). Other lists still come back whole, wrapped as `{ "items": [...] }`, and can take the same params later without breaking their shape.
+
+   **Backend answer:** Cursor-based pagination is implemented for the activity log. Other list endpoints continue to return complete collections.
+
 4. **Report PDFs.** Resolved: Download PDF on Reports builds the PDF in the browser from `GET /projects/{p}/reports` (same `period`), so there's no `export.pdf` endpoint for the backend to build.
+
+   **Backend answer:** CSV export is implemented through `GET /projects/{p}/reports/export.csv`. PDF generation remains frontend-side. No backend PDF endpoint is required.
+
 5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.
+
+   **Backend answer:** Implemented using n8n for AI-assisted defect generation. The endpoint requires `report` and accepts a source containing the run number, test case ID and failed step number, together with an optional `actualNote`. It returns an editable AI-generated defect draft without persisting it. The complete request and response are documented in the Defects section.
