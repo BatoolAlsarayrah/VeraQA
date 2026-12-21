@@ -141,7 +141,8 @@ function workspace_activity(
     $projectId,
     $person = null,
     $type = null,
-    $limit = 4
+    $limit = 4,
+    $cursor = null
 ) {
     $sql = "SELECT
                 a.*,
@@ -194,13 +195,24 @@ function workspace_activity(
             "defects" => "a.type IN ('defect', 'defects')",
             "invalid" => "(a.type = 'invalid' OR a.action = 'marked-invalid')",
             "blocked" => "(a.type = 'blocked' OR a.action = 'blocked')",
-            "ai" => "(a.type = 'ai' OR a.actor_type = 'ai')",
             default => "1 = 0"
         };
 
         $sql .= " AND ($condition)";
     }
+    if ($cursor !== null) {
+    $sql .= " AND (
+        a.created_at < ?
+        OR (
+            a.created_at = ?
+            AND a.id < ?
+        )
+    )";
 
+    $params[] = $cursor["created_at"];
+    $params[] = $cursor["created_at"];
+    $params[] = $cursor["id"];
+}
     $sql .= " ORDER BY a.created_at DESC, a.id DESC";
 
     if ($limit !== null) {

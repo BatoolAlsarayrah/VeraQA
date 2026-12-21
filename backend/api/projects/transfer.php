@@ -41,7 +41,7 @@ try {
             "validation",
             "Choose another member of the project.",
             422,
-            ["memberId" => "Choose another member of the project."]
+            ["memberId" => "Choose someone else who is already in this project."]
         );
     }
 
@@ -63,7 +63,7 @@ try {
             "validation",
             "The selected person is not a project member.",
             422,
-            ["memberId" => "Choose a member of this project."]
+            ["memberId" => "Choose someone else who is already in this project."]
         );
     }
 

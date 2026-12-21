@@ -232,4 +232,15 @@ describe('Back links keep the list’s filters', () => {
 
     await waitFor(() => expect(at(router)).toBe(list));
   });
+
+  it('Activity log: back to the filtered log', async () => {
+    const list = `${P}/activity?person=qays-kaled`;
+    const { router, user } = visit(list);
+
+    await user.click(await screen.findByRole('link', { name: 'BUG-011' }));
+    await screen.findByRole('heading', { level: 1, name: /BUG-011/ });
+    await user.click(await back('Activity log', list));
+
+    await waitFor(() => expect(at(router)).toBe(list));
+  });
 });

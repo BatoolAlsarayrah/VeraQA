@@ -55,7 +55,7 @@ function report(db: Db, projectId: string, period: ReportPeriod): Report {
       (entry) =>
         entry.projectId === projectId &&
         (period === 'all' ||
-          (period === 'sprint'
+          (period === 'active'
             ? entry.status === 'active'
             : Date.parse(entry.startedAt) >= (since ?? 0))),
     )
@@ -132,9 +132,7 @@ function csvCell(value: string | number) {
 export const reportHandlers = [
   api.get('/projects/:projectId/reports', (context) => {
     const { projectId } = inProject(context, 'manage');
-    const period = ReportPeriod.catch('sprint').parse(
-      context.url.searchParams.get('period') ?? 'sprint',
-    );
+    const period = ReportPeriod.catch('30d').parse(context.url.searchParams.get('period') ?? '30d');
     return report(context.db, projectId, period);
   }),
 

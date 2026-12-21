@@ -2,27 +2,49 @@
 
 require_once __DIR__ . "/response.php";
 
-function role_capabilities($role)
+function role_capabilities($role, $rules = [])
 {
-    return match ($role) {
+    $capabilities = match ($role) {
         "project-manager" => [
             "workspace", "upload", "approve", "edit",
-            "test", "trace", "manage", "owner", "fix"
+            "test", "trace", "manage", "owner", "fix",
+            "report", "approve-all"
         ],
 
         "qa-lead" => [
             "workspace", "upload", "approve", "edit",
-            "test", "trace", "manage"
+            "test", "trace", "manage",
+            "report", "approve-all"
         ],
 
         "qa-engineer" => [
-            "workspace", "edit", "test", "trace"
+            "workspace", "edit", "test", "trace",
+            "report"
         ],
 
         "developer" => ["fix"],
 
         default => []
     };
+
+    if (($rules["bulkApproval"] ?? true) === false) {
+        $capabilities = array_diff(
+            $capabilities,
+            ["approve-all"]
+        );
+    }
+
+    if (
+        $role === "qa-engineer" &&
+        ($rules["engineersReportDefects"] ?? true) === false
+    ) {
+        $capabilities = array_diff(
+            $capabilities,
+            ["report"]
+        );
+    }
+
+    return array_values($capabilities);
 }
 
 function require_project_member($pdo, $projectId)
@@ -32,9 +54,10 @@ function require_project_member($pdo, $projectId)
     }
 
     $stmt = $pdo->prepare(
-        "SELECT r.name AS role_name
+        "SELECT r.name AS role_name, p.rules
          FROM project_members pm
          JOIN roles r ON r.id = pm.role_id
+         JOIN projects p ON p.id = pm.project_id
          WHERE pm.project_id = :project_id
          AND pm.user_id = :user_id"
     );
@@ -52,10 +75,15 @@ function require_project_member($pdo, $projectId)
 
     $role = str_replace(" ", "-", strtolower($member["role_name"]));
 
-    return [
-        "role" => $role,
-        "capabilities" => role_capabilities($role)
-    ];
+    $rules = json_decode(
+    $member["rules"] ?? "{}",
+    true
+) ?? [];
+
+return [
+    "role" => $role,
+    "capabilities" => role_capabilities($role, $rules)
+];
 }
 
 function require_capability($member, $capability)

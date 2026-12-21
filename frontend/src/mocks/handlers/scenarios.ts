@@ -128,15 +128,14 @@ onJobDone('scenario-generation', (db, job) => {
     actor: { type: 'ai' },
     target: { type: 'scenario-generation', id: job.id },
   });
-  const first = result?.groups[0]?.requirement;
-  if (first) {
+  for (const group of (result?.groups ?? []).filter((entry) => entry.scenarios.length)) {
     addActivity(db, {
       projectId: job.projectId,
       actor: { type: 'ai' },
-      type: 'ai',
+      type: 'scenarios',
       action: 'drafted',
-      item: { type: 'requirement', id: first.id, title: first.title },
-      count: drafts.length,
+      item: { type: 'requirement', id: group.requirement.id, title: group.requirement.title },
+      count: group.scenarios.length,
     });
   }
   const project = db.projects.find((entry) => entry.id === job.projectId);

@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/layout';
+import { PageHeader, Section } from '@/components/layout';
 import { Button } from '@/components/ui';
 import { useSignOut } from '@/hooks';
 
@@ -7,7 +7,6 @@ import { EmailSettings } from '../components/EmailSettings';
 import { PasswordForm } from '../components/PasswordForm';
 import { ProfileForm } from '../components/ProfileForm';
 import { ProjectRoles } from '../components/ProjectRoles';
-import { Section } from '../components/Section';
 
 export function AccountPage() {
   const signOut = useSignOut();

@@ -30,12 +30,12 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Invitations      | `POST /invitations/{id}/accept`                             | Core  |
 | Invitations      | `POST /invitations/{id}/decline`                            | Core  |
 | Project settings | `GET /projects/{p}/settings`                                | Core  |
-| Project settings | `PATCH /projects/{p}/settings`                              | Later |
-| Project settings | `POST /projects/{p}/transfer`                               | Later |
-| Project settings | `DELETE /projects/{p}`                                      | Later |
+| Project settings | `PATCH /projects/{p}/settings`                              | Core  |
+| Project settings | `POST /projects/{p}/transfer`                               | Core  |
+| Project settings | `DELETE /projects/{p}`                                      | Core  |
 | Members          | `GET /projects/{p}/members`                                 | Core  |
 | Members          | `POST /projects/{p}/invitations`                            | Core  |
-| Members          | `PATCH /projects/{p}/members/{memberId}`                    | Later |
+| Members          | `PATCH /projects/{p}/members/{memberId}`                    | Core  |
 | Notifications    | `GET /notifications`                                        | Core  |
 | Notifications    | `POST /notifications/{id}/read`                             | Core  |
 | Notifications    | `POST /notifications/read-all`                              | Core  |
@@ -97,9 +97,9 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | My work          | `GET /projects/{p}/my-work`                                 | Core  |
 | My work          | `POST /projects/{p}/assignments`                            | Later |
 | Traceability     | `GET /projects/{p}/traceability`                            | Core  |
-| Reports          | `GET /projects/{p}/reports`                                 | Later |
-| Reports          | `GET /projects/{p}/reports/export.csv`                      | Later |
-| Activity         | `GET /projects/{p}/activity`                                | Later |
+| Reports          | `GET /projects/{p}/reports`                                 | Core  |
+| Reports          | `GET /projects/{p}/reports/export.csv`                      | Core  |
+| Activity         | `GET /projects/{p}/activity`                                | Core  |
 | Search           | `GET /projects/{p}/search`                                  | Later |
 
 ## Conventions
@@ -159,28 +159,30 @@ Every error is a non-2xx status with this body:
 
 The frontend never decides permissions from a role name. It shows or hides each action from the `capabilities` array the API sends for the current project, and the backend enforces every permission on its side.
 
-| Capability  | Lets the person                                                                                                                                           |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace` | Open the dashboard, My work, requirements, test scenarios, test cases and test runs                                                                       |
-| `upload`    | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                                 |
-| `approve`   | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, bulk-approve, and start scenario or test-case generation |
-| `edit`      | Edit scenario and test-case drafts                                                                                                                        |
-| `test`      | Run tests, record results, report defects and retest; add approved test cases to an active run                                                            |
-| `trace`     | Open traceability and follow trace links                                                                                                                  |
-| `manage`    | Open reports, members, the activity log and project settings; create test runs and assign work                                                            |
-| `owner`     | Use the danger zone: change the project manager, delete the project                                                                                       |
-| `fix`       | Start fixing a defect assigned to them, mark it fixed or mark it invalid                                                                                  |
+| Capability    | Lets the person                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`   | Open the dashboard, My work, requirements, test scenarios, test cases and test runs                                                            |
+| `upload`      | Add requirements (upload an SRS or type them in) and start an AI analysis                                                                      |
+| `approve`     | Approve, reject and edit requirements; approve or reject scenarios and test cases; set priority, and start scenario or test-case generation    |
+| `edit`        | Edit scenario and test-case drafts                                                                                                             |
+| `test`        | Run tests, record results and retest; add approved test cases to an active run                                                                 |
+| `trace`       | Open traceability and follow trace links                                                                                                       |
+| `manage`      | Open reports, members, the activity log and project settings; create test runs and assign work                                                 |
+| `owner`       | Use the danger zone: change the project manager, delete the project                                                                            |
+| `fix`         | Start fixing a defect assigned to them, mark it fixed or mark it invalid                                                                       |
+| `report`      | Report a defect from a failed or blocked test. Leave it out for QA engineers while Project settings has "QA engineers can report defects" off  |
+| `approve-all` | Use Approve all on Requirements, Test scenarios and Test cases. Leave it out for everyone while Project settings has "Allow bulk approval" off |
 
 Everyone in a project can open Defects (developers see only the defects assigned to them), Search, Notifications and their account.
 
-The mock assigns these per role:
+The mock assigns these per role, then takes away `report` and `approve-all` as the project's review rules say:
 
-| Role            | Capabilities                                                                        |
-| --------------- | ----------------------------------------------------------------------------------- |
-| Project manager | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`, `owner`, `fix` |
-| QA lead         | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`                 |
-| QA engineer     | `workspace`, `edit`, `test`, `trace`                                                |
-| Developer       | `fix`                                                                               |
+| Role            | Capabilities                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| Project manager | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`, `owner`, `fix`, `report`, `approve-all` |
+| QA lead         | `workspace`, `upload`, `approve`, `edit`, `test`, `trace`, `manage`, `report`, `approve-all`                 |
+| QA engineer     | `workspace`, `edit`, `test`, `trace`, `report`                                                               |
+| Developer       | `fix`                                                                                                        |
 
 ## Endpoints
 
@@ -389,35 +391,39 @@ Errors: `404` for an invitation that doesn't exist or isn't theirs.
     "suggestRewrites": true
   },
   "language": "en",
-  "projectManager": { "id": "maria-ayman", "name": "Maria Ayman" }
+  "projectManager": { "id": "maria-ayman", "name": "Maria Ayman" },
+  "counts": { "requirements": 26, "testCases": 41, "runs": 12, "defects": 15 }
 }
 ```
 
 - `prefixes` are fixed and shown read-only.
-- The two rules that are always on (AI output stays a draft until approved, and a defect is retested before it closes) aren't settings, so they aren't in `rules`.
+- The two rules that are always on (AI output stays a draft until approved, and a defect is retested before it closes) aren't settings, so they aren't in `rules`. `rejectReason` is always `true`: Project settings shows Ask for a reason when rejecting as locked on.
 - `language` is `en` or `ar`, the language of AI suggestions and test steps.
+- `counts` is what deleting the project removes: every requirement (drafts and rejected ones included), test case, run and defect in it. The Delete project dialog shows them, leaving out the zeros.
 
-#### `PATCH /projects/{p}/settings` · Later
+#### `PATCH /projects/{p}/settings` · Core
 
-`manage`. Project settings, Save changes. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. Project settings: Details, Save changes, sends `{ "name": "…", "description": "…" }`. Each Review rules and AI analysis switch saves as soon as it's flipped and sends only its own key, for example `{ "rules": { "bulkApproval": false } }` or `{ "ai": { "flagVague": false } }`; Language of suggestions sends `{ "language": "ar" }`. Environments, Save changes, sends the whole list in order, for example `{ "environments": ["Staging, Firefox 133", "Staging, Safari 18"] }`. On an error the switch goes back and the error's `message` shows in a toast.
 
-Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings.
+Request: any of `name`, `description`, `targetDate`, `environments`, `rules`, `ai`, `language`; leave out what isn't changing. `rules` and `ai` are partial: merge the keys sent into the stored ones and keep the rest. `rules` takes `bulkApproval` and `engineersReportDefects` only; `rejectReason` is always `true` (rejecting always needs a reason) and can't be changed. `environments` replaces the whole list: trim each name; the list must have at least one, each 1–80 characters, with no two the same ignoring case. Runs and results keep the environment they recorded, even after it leaves the list. `prefixes` and `projectManager` can't be changed here. Response `200`: the full settings. The new name shows in `GET /session` and `GET /projects` straight away.
 
-#### `POST /projects/{p}/transfer` · Later
+Errors: `422 validation` with the same rules as `POST /projects`: `fields.name` ("Give the project a name." or "Keep it under 80 characters.") and `fields.description` ("Keep it under 240 characters."); `fields.environments` ("Keep at least one environment."), or `fields["environments.1"]` for one entry ("Name the environment.", "Keep it under 80 characters." or "That environment is already in the list.").
 
-`owner`. Project settings, Danger zone, Change project manager. The screen isn't built yet, so nothing calls this endpoint for now.
+#### `POST /projects/{p}/transfer` · Core
 
-Request: `{ "memberId": "batool-mahmoud" }`. Response `204`. The chosen member becomes project manager, and the person who made the change stays on as a QA lead.
+`owner`. Project settings, Danger zone, Change project manager. The picker lists the project's members (from `GET /projects/{p}/members`) other than the person themselves, leaving out pending invitations; after a confirm dialog, Change project manager sends the choice.
 
-Errors: `422 validation` with `fields.memberId` when the member isn't in the project or is the person themselves.
+Request: `{ "memberId": "batool-mahmoud" }`. Response `204`. The chosen member becomes project manager, and the person who made the change stays on as a QA lead. The frontend then reloads `GET /session`, so the Danger zone disappears for them.
 
-#### `DELETE /projects/{p}` · Later
+Errors: `422 validation` with `fields.memberId` ("Choose someone else who is already in this project.") when the member isn't in the project, is only invited, or is the person themselves. The dialog shows that message.
 
-`owner`. Project settings, Danger zone, Delete project. The screen isn't built yet, so nothing calls this endpoint for now.
+#### `DELETE /projects/{p}` · Core
+
+`owner`. Project settings, Danger zone, Delete project. The dialog asks the person to type the project name, then Delete forever sends it. The frontend goes to Your projects and forgets everything it held for the project.
 
 Request: `{ "confirmName": "E-Commerce Portal v2" }`. Response `204`. Every requirement, test, result, defect and notification in the project is removed for everyone.
 
-Errors: `422 validation` with `fields.confirmName` when the name isn't typed exactly.
+Errors: `422 validation` with `fields.confirmName` ("Type the project name exactly as it’s shown.") when the name isn't typed exactly, case included. The dialog shows that message.
 
 ### Members
 
@@ -425,7 +431,7 @@ Errors: `422 validation` with `fields.confirmName` when the name isn't typed exa
 
 `workspace`. Members, and every assignee picker (assign work, run assignees, the developer on a defect report).
 
-Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, roles and `capabilities` (pickers use them to offer only people who can do the work); with `manage`, each member also has `email`, `status` and `workload`, and pending invitations are listed with `status: "invited"` and no capabilities.
+Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, roles and `capabilities` (pickers use them to offer only people who can do the work); with `manage`, each member also has `email`, `status` and `workload`, and pending invitations are listed with `status: "invited"`, the invited address as both `name` and `email`, and no capabilities. Members shows them as Invited, with no workload.
 
 ```json
 {
@@ -443,19 +449,19 @@ Response `200`: `{ "items": [Member] }`. Everyone with `workspace` gets names, r
 
 #### `POST /projects/{p}/invitations` · Core
 
-`manage`. Projects, the Invite people dialog that opens after creating a team project.
+`manage`. The Invite people dialog, on Members and after creating a team project on Your projects.
 
 Request: `{ "emails": ["name@company.com"], "role": "qa-engineer" }`. `role` is `qa-lead`, `qa-engineer` or `developer`; nobody is invited as project manager. Response `204`.
 
 Errors: `422 validation` with `fields.emails` when an address is invalid or already in the project.
 
-#### `PATCH /projects/{p}/members/{memberId}` · Later
+#### `PATCH /projects/{p}/members/{memberId}` · Core
 
-`manage`. Members, the role picker on each row. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. Members, the role picker on each row. The picker opens a confirm dialog first ("Make Qays Kaled a QA engineer?") and saves only after Change role.
 
-Request: `{ "role": "qa-lead" }`. Response `204`.
+Request: `{ "role": "qa-engineer" }`. `role` is `qa-lead`, `qa-engineer` or `developer`; nobody becomes project manager here. Response `204`. Work already assigned to the member stays assigned to them.
 
-Errors: `409 conflict` for the project manager (changed only through Change project manager) or for the person's own role.
+Errors: `422 validation` for the project manager's row (the project manager changes only through `POST /projects/{p}/transfer`) or for the person's own role, with a `message` the dialog shows as it is; `422` with `fields.role` for any other role value; `404` for someone who isn't a member of the project. The Members table shows no picker on those rows, so these are safety nets.
 
 ### Notifications
 
@@ -598,7 +604,7 @@ All need `approve` and answer `200` with the full requirement. Requirements, the
 - `POST /projects/{p}/requirements/{id}/approve` · Core. `409` if it's already approved.
 - `POST /projects/{p}/requirements/{id}/reject` · Core. Request: `{ "reason": "Duplicate of REQ-017." }`; the reason is required and kept with the requirement. `409` if it's already rejected, or if approved scenarios are built on it.
 - `POST /projects/{p}/requirements/{id}/return-to-review` · Core. Used by Undo after an approve or reject, and by Return to review on a decided requirement. `409` if it's already pending review, or if approved scenarios are built on it.
-- `POST /projects/{p}/requirements/approve-all` · Core. Requirements, Approve all without findings. Approves every requirement in Pending review that has no open findings; Undo returns each one to review. Response `200`: `{ "approved": ["REQ-012", "REQ-020"] }`.
+- `POST /projects/{p}/requirements/approve-all` · Core. Requirements, Approve all without findings. `approve-all`. Approves every requirement in Pending review that has no open findings; Undo returns each one to review. Response `200`: `{ "approved": ["REQ-012", "REQ-020"] }`. `403` while Project settings has "Allow bulk approval" off, with the message "Bulk approval is turned off in Project settings. Approve each item on its own."
 
 #### `PATCH /projects/{p}/requirements/{id}` · Core
 
@@ -719,7 +725,7 @@ Errors: `409` when it's already pending review, or when approved test cases are 
 
 #### `POST /projects/{p}/scenarios/approve-all` · Core
 
-`approve`. Test scenarios, Approve all pending, which shows only while something is pending. Approves every scenario in Pending review. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`. Undo on its toast sends `return-to-review` for each ID.
+`approve-all`. Test scenarios, Approve all pending, which shows only while something is pending. Approves every scenario in Pending review. Response `200`: `{ "approved": ["SC-004", "SC-009"] }`. Undo on its toast sends `return-to-review` for each ID. Errors: `403` while Project settings has "Allow bulk approval" off, with the message "Bulk approval is turned off in Project settings. Approve each item on its own."
 
 #### `POST /projects/{p}/scenarios/generate` · Core
 
@@ -872,7 +878,7 @@ Errors: `409` when it's already pending review, or when it's in a run.
 
 #### `POST /projects/{p}/test-cases/approve-all` · Core
 
-`approve`. Test cases, Approve all pending, which shows only while something is pending. Approves every test case in Pending review. Response `200`: `{ "approved": ["TC-045"] }`. Undo on its toast sends `return-to-review` for each ID.
+`approve-all`. Test cases, Approve all pending, which shows only while something is pending. Approves every test case in Pending review. Response `200`: `{ "approved": ["TC-045"] }`. Undo on its toast sends `return-to-review` for each ID. Errors: `403` while Project settings has "Allow bulk approval" off, with the message "Bulk approval is turned off in Project settings. Approve each item on its own."
 
 #### `POST /projects/{p}/test-cases/generate` · Core
 
@@ -1195,7 +1201,7 @@ Errors: `422 validation` with `fields.file`. Until the backend has it, attaching
 
 #### `POST /projects/{p}/defects` · Core
 
-`test`. Run a test, Report defect: from a failed step, or "Or report a new defect" under a blocked step. Run a test sends `steps` as the actions up to the step it was reported from, and `source.step` as that step.
+`report`. Run a test, Report defect: from a failed step, or "Or report a new defect" under a blocked step. Run a test sends `steps` as the actions up to the step it was reported from, and `source.step` as that step.
 
 ```json
 {
@@ -1218,7 +1224,7 @@ Errors: `422 validation` with `fields.file`. Until the backend has it, attaching
 
 Response `201`: the full defect, Open, with the next `BUG-` number and the screenshots as its `evidence`. The developer is notified.
 
-Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` for a QA engineer when Project settings has turned off "QA engineers can report defects".
+Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defects, `fields.source` for a test that isn't in that run, or `fields.attachmentIds` for an id that isn't an upload of this person's in this project, or is already on a defect. `403` without `report`, that is for a QA engineer while Project settings has "QA engineers can report defects" off; the frontend hides Report defect then.
 
 #### `POST /projects/{p}/defects/draft` · Later
 
@@ -1495,13 +1501,13 @@ Response `200`:
 
 ### Reports
 
-#### `GET /projects/{p}/reports` · Later
+#### `GET /projects/{p}/reports` · Core
 
-`manage`. Reports. Query: `period` is `sprint` (the default: active runs), `30d` (runs started in the last 30 days) or `all`; it only changes `runs`. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. The Reports screen: the summary figures, Test results by run, Open defects by severity, AI suggestions and Team workload. Query: `period` is `active` (runs that are still active), `30d` (runs started in the last 30 days, the default) or `all`; it only changes `runs`. The screen opens on Last 30 days and always sends `period`.
 
 ```json
 {
-  "period": "sprint",
+  "period": "30d",
   "requirements": { "total": 26, "approved": 21, "pending": 5 },
   "scenarioCoverage": { "covered": 7, "total": 21 },
   "testCaseCoverage": { "covered": 7, "total": 21 },
@@ -1532,15 +1538,16 @@ Response `200`:
 - **Coverage:** `scenarioCoverage` and `testCaseCoverage` count approved requirements that have at least one approved scenario or test case.
 - **Pass rate:** `passRate` covers the current run and counts only tests that were run (`passed` out of `ran`).
 - **The coverage table:** `coverage` has one row per approved requirement. `passed` counts its approved test cases whose last result is Passed, and `openDefects` counts the open defects reported from them.
+- **Team workload:** `workload` lists every member. The screen leaves out people with nothing assigned and nothing done, so the backend doesn't need to filter them.
 - **AI drafts:** `ai` counts what reviewers did with the AI's drafts:
   - accepted: approved with no edits
   - edited: approved after an edit or an accepted rewrite
   - rejected
 - **Workload:** `workload` matches each member's workload on the Members screen.
 
-#### `GET /projects/{p}/reports/export.csv` · Later
+#### `GET /projects/{p}/reports/export.csv` · Core
 
-`manage`. Reports, Download CSV. Response `200` with `Content-Type: text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, holding the coverage table: The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. Reports, Download CSV. Response `200` with `Content-Type: text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, holding the coverage table with one row per approved requirement, all of them, whatever the period:
 
 ```
 Requirement,Title,Scenarios,Test cases,Passed,Open defects
@@ -1549,9 +1556,20 @@ REQ-014,Lock the account for 15 minutes after 5 failed logins,2,5,4,1
 
 ### Activity log
 
-#### `GET /projects/{p}/activity` · Later
+#### `GET /projects/{p}/activity` · Core
 
-`manage`. Activity log. The dashboard doesn't call it: `GET /projects/{p}/dashboard` carries its own four latest entries in `activity`, for every member with `workspace`. Query, all optional: `person` (a person ID, or `ai`) and `type`. Response `200`: `{ "items": [ActivityEntry] }`, newest first. The screen isn't built yet, so nothing calls this endpoint for now.
+`manage`. The Activity log screen, which groups the entries by day and filters them by Person and Type. The dashboard doesn't call it: `GET /projects/{p}/dashboard` carries its own four latest entries in `activity`, for every member with `workspace`.
+
+Query, all optional:
+
+- `person`: a person ID, or `ai` for the AI's own entries.
+- `type`: one of the types below.
+- `limit`: how many entries to return, from 1 to 100. Defaults to 50; the screen asks for 50.
+- `cursor`: the `nextCursor` of the page before. Show older activity sends it.
+
+Response `200`: `{ "items": [ActivityEntry], "nextCursor": "act-…" }`, newest first. `nextCursor` is `null` on the last page. It's opaque to the frontend, which only sends it back with the same `person` and `type`.
+
+Errors: `403` without `manage`, and `422 validation` for a `limit` outside 1 to 100 or a `cursor` the server doesn't know.
 
 ```json
 {
@@ -1569,14 +1587,14 @@ REQ-014,Lock the account for 15 minutes after 5 failed logins,2,5,4,1
 }
 ```
 
-- **`type`, the filter:** `srs`, `requirements`, `scenarios`, `test-cases`, `runs`, `defects`, `invalid`, `blocked` or `ai`.
+- **`type`, the filter:** `srs`, `requirements`, `scenarios`, `test-cases`, `runs`, `defects`, `invalid` or `blocked`. There's no `ai` type: the AI's entries take the type of what they're about. An analysis (`analyzed`, `flagged`) is `srs`, scenario drafts are `scenarios`, and test-case drafts are `test-cases`, so `type=scenarios` finds them and `person=ai` finds all of them. The same goes for the dashboard's `activity`.
 - **`action`, what happened:**
   - files and AI: `uploaded`, `analyzed`, `flagged`, `drafted`
   - review: `approved`, `rejected`, `edited`
   - runs: `started-run`, `passed`, `failed`, `blocked`
   - defects: `reported`, `started-fixing`, `marked-fixed`, `marked-invalid`, `retest-passed`, `retest-failed`, `reopened`
   - members: `joined`
-- `item.type` may also be `file` (an uploaded SRS) or `run`. `count` is set when one entry covers several items ("drafted 3 scenarios for REQ-014", "flagged 8 issues in SRS_v2.pdf").
+- `item.type` may also be `file` (an uploaded SRS) or `run`. `count` is set when one entry covers several items ("AI analysis drafted 2 scenarios for REQ-014", "flagged 8 issues in SRS_v2.pdf", "approved 3 AI-drafted scenarios for REQ-019"). A generation job adds one `drafted` entry per requirement (or scenario) it drafted for, with that group's count.
 
 ### Search
 
@@ -1672,6 +1690,27 @@ Errors: `409` when the job already finished.
 
 Additions to the contract after the first full version, newest first.
 - **2026-12-19 · `POST /projects/{p}/defects/draft`:** Implemented the AI-assisted defect draft endpoint using n8n, aligned the contract with the frontend, and enforced project defect reporting permissions.
+
+- **2026-12-19 · Project settings, Danger zone:** `POST /projects/{p}/transfer` and `DELETE /projects/{p}` moved from Later to Core; Change project manager and Delete project call them. `GET /projects/{p}/settings` gains `counts` (`requirements`, `testCases`, `runs`, `defects`) for the delete dialog. **Backend change:** build both endpoints (they aren't in the backend yet), with `owner`, the request bodies, `204` answers and `422` messages above: the transfer makes the chosen member project manager and the caller a QA lead in one step; the delete removes everything in the project for everyone, only when `confirmName` matches the name exactly. Add `counts` to the GET settings response.
+
+- **2026-12-19 · Project settings, Environments:** Project settings can add, rename and remove the environments that New test run and Run a test offer, saved as the whole list through `PATCH /projects/{p}/settings` `{ "environments": [...] }`. **Backend change:** accept `environments` in the PATCH: trim each name, require at least one, 1–80 characters each, no duplicates ignoring case (`422` with the messages above), and replace the stored list. Don't touch runs or results that recorded an environment that's no longer in the list; the frontend keeps showing it there.
+
+- **2026-12-19 · Review rules apply across the app:** two new capabilities, `report` and `approve-all`. **Backend change:** add `report` for project managers, QA leads and QA engineers, but leave it out for QA engineers while "QA engineers can report defects" is off; add `approve-all` for project managers and QA leads, but leave it out for everyone while "Allow bulk approval" is off. Send both in `GET /session` memberships and `GET /projects/{p}/members`. The three approve-all endpoints check `approve-all` and return `403` while bulk approval is off; `POST /projects/{p}/defects` checks `report` (before validating the body). Until the backend sends the new capabilities, the frontend hides Report defect and Approve all.
+
+- **2026-12-19 · Project settings, Review rules and AI analysis:** each switch, and Language of suggestions, saves on its own through `PATCH /projects/{p}/settings`. **Backend change:** treat `rules` and `ai` in the PATCH body as partial (merge the keys sent and keep the others, so `{ "rules": { "bulkApproval": false } }` leaves `engineersReportDefects` alone), and keep `rejectReason` `true`: don't let a PATCH turn it off.
+
+- **2026-12-19 · Project settings, Details:** `PATCH /projects/{p}/settings` moved from Later to Core; Project settings saves the name and description with it. **Backend change:** build the endpoint for `name` and `description` now, with the same checks and messages as `POST /projects` (name 1–80 characters after trimming, description up to 240), and return the full settings. The rest of the body (rules, AI switches, language) follows with the review rules.
+
+- **2026-12-19 · Report PDF:** Download PDF on Reports makes an A4 PDF in the browser from `GET /projects/{p}/reports`, so no PDF endpoint is needed. Documentation only: the backend doesn't need to change anything.
+
+- **2026-12-19 · `GET /projects/{p}/reports/export.csv`:** moved to Core; Download CSV on Reports calls it and saves the file under the name in `Content-Disposition`. Errors come back as the usual JSON error body, which the screen shows in a toast. **Backend change:** build this endpoint (it isn't in the backend yet), with `manage`, answering `text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`.
+
+- **2026-12-18 · `GET /projects/{p}/reports`:** moved to Core; the Reports screen calls it. The `period` value `sprint` is now `active`, and the default is `30d`. **Backend change:** build this endpoint (it isn't in the backend yet), taking `period` as `active`, `30d` or `all`.
+
+- **2026-12-18 · `GET /projects/{p}/activity`:** moved to Core; the Activity log screen calls it. **Backend change:** build this endpoint (it isn't in the backend yet), with `person`, `type`, `limit` (1 to 100, default 50) and `cursor`, answering `{ "items", "nextCursor" }`, `403` without `manage`, and `422 validation` for a bad `limit` or `cursor`.
+- **2026-12-18 · Activity `type`:** `ai` is no longer a type. **Backend change:** store and return the AI's entries as `srs` (analysis), `scenarios` or `test-cases` (drafts), in this endpoint and in the dashboard's `activity`; the frontend now refuses `ai` there as a contract error. Log one `drafted` entry per requirement or scenario a generation job drafted for, with that group's `count`.
+- **2026-12-18 · `PATCH /projects/{p}/members/{memberId}`:** moved to Core; the Members role picker calls it. **Backend change:** build this endpoint (it isn't in the backend yet). It needs `manage`, takes `role` (`qa-lead`, `qa-engineer` or `developer`), answers `204`, and answers `422 validation` (not `409` as this document said before) for the project manager's row or the person's own row.
+- **2026-12-18 · Members:** the Members screen is built. It reads `GET /projects/{p}/members` (pending invitations show as Invited) and opens Invite people, which calls `POST /projects/{p}/invitations`. Documentation only: the backend doesn't need to change anything.
 - **2026-12-11 · Steps run in order:** `PUT /projects/{p}/runs/{run}/tests/{tc}/result` refuses a step with a result after a `failed`, `blocked` or `not-run` step, with `422` and `fields["steps.N.result"]`. Before, only steps after a blocked step had to stay `not-run`.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
 - **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
@@ -1700,15 +1739,24 @@ Additions to the contract after the first full version, newest first.
 - **2026-11-27 · `GET /projects/{p}/members`:** each member has `capabilities`, for everyone with `workspace`. Assign work offers only people who can do the picked work: `approve` for items in Pending review, `fix` for defects, `test` for test cases. Invited people have none.
 - **2026-11-26 · Password reset:** `GET /auth/reset-password/{token}` and `POST /auth/reset-password` were added (Core).
 
-## Open questions for the backend
+## ## Open questions for the backend
 
 1. **Should the project manager get `fix`?** Resolved: yes. The project manager holds every permission, so in a solo project they can take a defect through its whole lifecycle. A developer still acts only on defects assigned to them, and so does a project manager acting with `fix`.
-   **Backend answer:** Yes. The project manager has all capabilities, including `fix`. Both developers and project managers performing fix actions must be assigned to the defect.
+
+   **Backend answer:** Yes. The project manager has all capabilities, subject to project review rules, including `fix`. Both developers and project managers performing fix actions must be assigned to the defect.
+
 2. **Cookie session or bearer token?** The frontend assumes a cookie session: every request is sent with `credentials: 'include'`, and sign-in sets the cookie. If the backend issues a bearer token instead, only `frontend/src/lib/api-client.ts` changes, to store the token and send an `Authorization` header.
+
    **Backend answer:** Cookie-based authentication is implemented using PHP sessions. The frontend should continue sending requests with `credentials: 'include'`. No bearer token is required.
-3. **Paging.** Lists come back whole for now, wrapped as `{ "items": [...] }`. If a project grows too large, the plan is to add `cursor` and `limit` query params and a `nextCursor` next to `items`, which doesn't break the current shape.
-   **Backend answer:** Pagination is not implemented at this stage. List endpoints return complete collections wrapped in `{ "items": [...] }`. Cursor-based pagination can be introduced later if needed.
-4. **Report PDFs.** Reports offers Download CSV from the API. Download PDF currently uses the browser's print dialog on the Reports page. If the backend would rather render the PDF, a `GET /projects/{p}/reports/export.pdf` with the same `period` query would slot in next to the CSV export.
-   **Backend answer:** The backend provides CSV export through `GET /projects/{p}/reports/export.csv`. PDF export will remain frontend-side using the browser's print functionality. No backend PDF endpoint is currently planned.
+
+3. **Paging.** Resolved: the activity log pages with `limit`, `cursor` and `nextCursor` (see `GET /projects/{p}/activity`). Other lists still come back whole, wrapped as `{ "items": [...] }`, and can take the same params later without breaking their shape.
+
+   **Backend answer:** Cursor-based pagination is implemented for the activity log. Other list endpoints continue to return complete collections.
+
+4. **Report PDFs.** Resolved: Download PDF on Reports builds the PDF in the browser from `GET /projects/{p}/reports` (same `period`), so there's no `export.pdf` endpoint for the backend to build.
+
+   **Backend answer:** CSV export is implemented through `GET /projects/{p}/reports/export.csv`. PDF generation remains frontend-side. No backend PDF endpoint is required.
+
 5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.
-   **Backend answer:** Implemented. The endpoint requires `test` and accepts a source containing the run number, test case ID and step number, together with the actual result. It returns an editable defect draft without persisting it. The complete request and response are documented in the Defects section. AI-assisted generation and frontend integration remain pending.
+
+   **Backend answer:** Implemented using n8n for AI-assisted defect generation. The endpoint requires `report` and accepts a source containing the run number, test case ID and failed step number, together with an optional `actualNote`. It returns an editable AI-generated defect draft without persisting it. The complete request and response are documented in the Defects section.

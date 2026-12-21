@@ -50,11 +50,11 @@ try {
 
         api_error(
             "validation",
-            "Enter the project name exactly as shown.",
+            "Type the project name exactly as it’s shown.",
             422,
             [
                 "confirmName" =>
-                    "Enter the project name exactly as shown."
+                    "Type the project name exactly as it’s shown."
             ]
         );
     }

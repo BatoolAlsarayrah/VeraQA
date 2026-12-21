@@ -2,6 +2,7 @@ export { activityText, actorName } from './activity';
 export { place } from './anchor';
 export {
   ContractError,
+  download,
   errorMessage,
   HttpError,
   NetworkError,
@@ -10,7 +11,18 @@ export {
   setUnauthorizedHandler,
 } from './api-client';
 export { cn } from './cn';
-export { counted, dayGroup, dayLabel, dueLabel, fileSize, timeLeft, when } from './format';
+export { saveFile } from './file';
+export {
+  clock,
+  counted,
+  dayGroup,
+  dayHeading,
+  dayLabel,
+  dueLabel,
+  fileSize,
+  timeLeft,
+  when,
+} from './format';
 export { type Held, hold, settled } from './hold';
 export {
   activeJobsQuery,

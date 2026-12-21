@@ -21,11 +21,11 @@ try {
 
     require_capability($member, "manage");
 
-    $period = $_GET["period"] ?? "sprint";
+    $period = $_GET["period"] ?? "30d";
 
     if (!in_array(
         $period,
-        ["sprint", "30d", "all"],
+        ["active", "30d", "all"],
         true
     )) {
         api_error(
@@ -33,7 +33,7 @@ try {
             "Select a valid reporting period.",
             422,
             [
-                "period" => "Use sprint, 30d or all."
+                "period" => "Use active, 30d or all."
             ]
         );
     }

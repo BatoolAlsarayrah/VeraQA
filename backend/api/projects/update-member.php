@@ -77,9 +77,9 @@ try {
         $pdo->rollBack();
 
         api_error(
-            "conflict",
+            "validation",
             "Use Change project manager to change this role.",
-            409
+            422
         );
     }
 
@@ -90,9 +90,9 @@ try {
         $pdo->rollBack();
 
         api_error(
-            "conflict",
+            "validation",
             "You cannot change your own role.",
-            409
+            422
         );
     }
 

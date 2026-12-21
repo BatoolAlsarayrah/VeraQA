@@ -23,7 +23,7 @@ if (
 ) {
     api_error("forbidden", "QA engineers cannot report defects in this project.", 403);
 }
-    require_capability($member, "test");
+    require_capability($member, "report");
 
     $body = json_decode(file_get_contents("php://input"), true);
     $source = is_array($body) ? ($body["source"] ?? null) : null;

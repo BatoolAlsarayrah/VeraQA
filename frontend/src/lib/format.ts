@@ -28,6 +28,18 @@ export function when(iso: string, now = Date.now()) {
   return day.format(at);
 }
 
+export function clock(iso: string) {
+  return time.format(new Date(iso));
+}
+
+export function dayHeading(iso: string, now = Date.now()) {
+  const at = new Date(iso);
+  const days = Math.round((startOfDay(new Date(now)) - startOfDay(at)) / (24 * HOUR));
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return `${weekday.format(at)} ${day.format(at)}`;
+}
+
 export function dayLabel(isoDay: string) {
   const [year = 0, month = 1, date = 1] = isoDay.split('-').map(Number);
   return day.format(new Date(year, month - 1, date));

@@ -54,32 +54,27 @@ try {
     }
 
     // Project name.
-    if (property_exists($data, "name")) {
-        if (
-            !is_string($data->name) ||
-            trim($data->name) === "" ||
-            mb_strlen(trim($data->name)) > 255
-        ) {
-            $fields["name"] =
-                "Enter a project name of up to 255 characters.";
-        } else {
-            $updates["name"] = trim($data->name);
-        }
+if (property_exists($data, "name")) {
+    if (!is_string($data->name) || trim($data->name) === "") {
+        $fields["name"] = "Give the project a name.";
+    } elseif (mb_strlen(trim($data->name)) > 80) {
+        $fields["name"] = "Keep it under 80 characters.";
+    } else {
+        $updates["name"] = trim($data->name);
     }
+}
 
-    // Description.
-    if (property_exists($data, "description")) {
-        if (
-            !is_string($data->description) ||
-            mb_strlen($data->description) > 500
-        ) {
-            $fields["description"] =
-                "Use no more than 500 characters.";
-        } else {
-            $updates["description"] =
-                trim($data->description);
-        }
+// Description.
+if (property_exists($data, "description")) {
+    if (
+        !is_string($data->description) ||
+        mb_strlen($data->description) > 240
+    ) {
+        $fields["description"] = "Keep it under 240 characters.";
+    } else {
+        $updates["description"] = trim($data->description);
     }
+}
 
     // Target date.
     if (property_exists($data, "targetDate")) {
@@ -104,34 +99,52 @@ try {
     }
 
     // Test environments.
-    if (property_exists($data, "environments")) {
-        if (!is_array($data->environments)) {
-            $fields["environments"] =
-                "Enter valid test environments.";
-        } else {
-            $environments = [];
+if (property_exists($data, "environments")) {
+    if (
+        !is_array($data->environments) ||
+        empty($data->environments)
+    ) {
+        $fields["environments"] = "Keep at least one environment.";
+    } else {
+        $environments = [];
+        $seen = [];
 
-            foreach ($data->environments as $environment) {
-                if (
-                    !is_string($environment) ||
-                    trim($environment) === ""
-                ) {
-                    $fields["environments"] =
-                        "Environment names cannot be empty.";
-                    break;
-                }
+        foreach ($data->environments as $index => $environment) {
+            $field = "environments.$index";
 
-                $environments[] = trim($environment);
+            if (
+                !is_string($environment) ||
+                trim($environment) === ""
+            ) {
+                $fields[$field] = "Name the environment.";
+                continue;
             }
 
-            if (!isset($fields["environments"])) {
-                $updates["environments"] = json_encode(
-                    array_values(array_unique($environments)),
-                    JSON_THROW_ON_ERROR
-                );
+            $environment = trim($environment);
+
+            if (mb_strlen($environment) > 80) {
+                $fields[$field] = "Keep it under 80 characters.";
+                continue;
             }
+
+            $normalized = mb_strtolower($environment);
+
+            if (in_array($normalized, $seen, true)) {
+                $fields[$field] =
+                    "That environment is already in the list.";
+                continue;
+            }
+
+            $seen[] = $normalized;
+            $environments[] = $environment;
         }
+
+        $updates["environments"] = json_encode(
+            $environments,
+            JSON_THROW_ON_ERROR
+        );
     }
+}
 
     // Project rules and AI settings.
     $groups = [

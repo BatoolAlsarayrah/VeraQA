@@ -35,6 +35,7 @@ export function RequirementsPage() {
   const { projectId = '', requirementId } = useParams();
   const canUpload = useCan('upload');
   const canDecide = useCan('approve');
+  const canApproveAll = useCan('approve-all');
   const { user } = useSession();
   const wide = useMediaQuery('(min-width: 901px)');
   const list = useQuery(requirementsQuery(projectId));
@@ -61,7 +62,7 @@ export function RequirementsPage() {
 
   const actions = (
     <>
-      {canDecide && (
+      {canApproveAll && (
         <ApproveAll
           label="Approve all without findings"
           count={ready}

@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 try {
     $member = require_project_member($pdo, $projectId);
 
-    require_capability($member, "test");
+    require_capability($member, "report");
 
     $userId = $_SESSION["user_id"];
 

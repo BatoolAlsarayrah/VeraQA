@@ -24,10 +24,11 @@ try {
     // Retrieve active project members.
     $stmt = $pdo->prepare(
         "SELECT u.id, u.first_name, u.last_name,
-                u.email, r.name AS role_name
+            u.email, r.name AS role_name, p.rules
          FROM project_members pm
          JOIN users u ON u.id = pm.user_id
          JOIN roles r ON r.id = pm.role_id
+         JOIN projects p ON p.id = pm.project_id
          WHERE pm.project_id = ?"
     );
 
@@ -48,7 +49,10 @@ try {
             "id" => (string) $row["id"],
             "name" => $row["first_name"] . " " . $row["last_name"],
             "role" => $role,
-            "capabilities" => role_capabilities($role)
+            "capabilities" => role_capabilities(
+                $role,
+                json_decode($row["rules"] ?? "{}", true) ?? []
+    )
         ];
 
                 // Additional information for managers.
@@ -83,20 +87,13 @@ try {
         foreach ($stmt->fetchAll() as $invitation) {
 
             $members[] = [
-                "id" => $invitation["public_id"],
-                "name" => $invitation["invited_email"],
-                "email" => $invitation["invited_email"],
-                "role" => $invitation["role"],
-                "capabilities" => [],
-                "status" => "invited",
-                "workload" => [
-                    "assigned" => 0,
-                    "done" => 0,
-                    "unit" => $invitation["role"] === "developer"
-                        ? "defects"
-                        : "items"
-                ]
-            ];
+    "id" => $invitation["public_id"],
+    "name" => $invitation["invited_email"],
+    "email" => $invitation["invited_email"],
+    "role" => $invitation["role"],
+    "capabilities" => [],
+    "status" => "invited"
+];
         }
     }
 

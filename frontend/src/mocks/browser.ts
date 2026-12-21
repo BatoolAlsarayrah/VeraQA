@@ -1,8 +1,9 @@
 import { setupWorker } from 'msw/browser';
 
+import { guards } from './guards';
 import { handlers } from './handlers';
 
-export const worker = setupWorker(...handlers);
+export const worker = setupWorker(...guards, ...handlers);
 
 function isApi(data: unknown) {
   const request = (data as { request?: unknown } | null)?.request;

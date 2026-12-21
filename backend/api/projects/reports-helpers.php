@@ -88,7 +88,7 @@ function reports_coverage($pdo, $projectId)
 function reports_runs($pdo, $projectId, $period)
 {
     $filter = match ($period) {
-        "sprint" => "AND r.status = 'active'",
+        "active" => "AND r.status = 'active'",
         "30d" => "AND r.started_at >= NOW() - INTERVAL 30 DAY",
         "all" => "",
         default => throw new InvalidArgumentException(

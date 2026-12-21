@@ -131,15 +131,14 @@ onJobDone('test-case-generation', (db, job) => {
     actor: { type: 'ai' },
     target: { type: 'test-case-generation', id: job.id },
   });
-  const first = result?.groups[0]?.scenario;
-  if (first) {
+  for (const group of (result?.groups ?? []).filter((entry) => entry.testCases.length)) {
     addActivity(db, {
       projectId: job.projectId,
       actor: { type: 'ai' },
-      type: 'ai',
+      type: 'test-cases',
       action: 'drafted',
-      item: { type: 'scenario', id: first.id, title: first.title },
-      count: drafts.length,
+      item: { type: 'scenario', id: group.scenario.id, title: group.scenario.title },
+      count: group.testCases.length,
     });
   }
 });
