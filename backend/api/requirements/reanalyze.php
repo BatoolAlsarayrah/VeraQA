@@ -4,6 +4,7 @@ require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/analysis.php";
+require_once __DIR__ . "/../n8n-integration.php";
 
 /** @var string $projectId */
 /** @var string $requirementId */
@@ -77,6 +78,13 @@ try {
     );
 
     $pdo->commit();
+
+    n8n_dispatch_reanalysis(
+        $pdo,
+        $jobId,
+        $projectId,
+        $requirement["public_id"]
+    );
 
     json_response([
         "jobId" => $jobId

@@ -132,7 +132,9 @@ export const EnvironmentsInput = z
   .transform(({ environments }) => ({ environments: environments.map((item) => item.name) }));
 export type EnvironmentsInput = z.input<typeof EnvironmentsInput>;
 
-export const DetailsInput = ProjectInput.pick({ name: true, description: true });
+export const DetailsInput = ProjectInput.pick({ name: true, description: true }).extend({
+  targetDate: Day.nullable(),
+});
 export type DetailsInput = z.infer<typeof DetailsInput>;
 
 // Each switch saves on its own, so rules and ai take any one of their keys. Asking for a reason

@@ -77,7 +77,13 @@ try {
     }
 
     if ($job["kind"] === "analysis") {
-        n8n_save_analysis_result($pdo, $job, $body);
+        $jobFiles = json_decode($job["files"] ?? "[]", true);
+        $isReanalysis = is_array($jobFiles) && count(array_filter($jobFiles, fn($file) => is_array($file) && ($file["source"] ?? null) === "reanalyze")) > 0;
+        if ($isReanalysis) {
+            n8n_save_reanalysis_result($pdo, $job, $body);
+        } else {
+            n8n_save_analysis_result($pdo, $job, $body);
+        }
     } elseif ($job["kind"] === "test-case-generation") {
         n8n_save_test_case_generation_result($pdo, $job, $body);
     } elseif ($job["kind"] === "scenario-generation") {

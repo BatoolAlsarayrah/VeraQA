@@ -12,10 +12,18 @@ export function DetailsForm({ projectId, onDirty, settings }: Props) {
   const toast = useToast();
   const { form, onSubmit, error, busy } = useApiForm({
     schema: DetailsInput,
-    defaultValues: { name: settings.name, description: settings.description },
+    defaultValues: {
+      name: settings.name,
+      description: settings.description,
+      targetDate: settings.targetDate,
+    },
     submit: (values) => saveSettings(projectId, values),
     onSuccess: (saved) => {
-      form.reset({ name: saved.name, description: saved.description });
+      form.reset({
+        name: saved.name,
+        description: saved.description,
+        targetDate: saved.targetDate,
+      });
       toast('Project details saved');
     },
   });
@@ -45,6 +53,12 @@ export function DetailsForm({ projectId, onDirty, settings }: Props) {
       </div>
       <Field label="Description" optional error={errors.description?.message}>
         <Textarea rows={3} {...form.register('description')} />
+      </Field>
+      <Field label="Target date" optional error={errors.targetDate?.message}>
+        <Input
+          type="date"
+          {...form.register('targetDate', { setValueAs: (value: string) => value || null })}
+        />
       </Field>
       <Button type="submit" variant="primary" loading={busy} className="self-start">
         Save changes

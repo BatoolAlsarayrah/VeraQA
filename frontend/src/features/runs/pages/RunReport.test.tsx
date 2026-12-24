@@ -119,9 +119,7 @@ describe('Report defect on Run a test', () => {
       expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
     );
     expect(within(form).getByLabelText('Severity')).toHaveValue('medium');
-    expect(within(form).getByLabelText('Expected')).toHaveValue(
-      'The expected behavior occurs.',
-    );
+    expect(within(form).getByLabelText('Expected')).toHaveValue('The expected behavior occurs.');
     expect(within(form).getByLabelText('Actual')).toHaveValue(actual);
     expect(getDb().defects).toHaveLength(defectsBefore);
     expect(entry('TC-032')?.result).toBe('not-run');
@@ -160,7 +158,10 @@ describe('Report defect on Run a test', () => {
     await user.click(screen.getByRole('button', { name: 'Or report a new defect' }));
     const form = await dialog();
     await user.type(within(form).getByLabelText('Actual'), actual);
-    await user.type(within(form).getByLabelText('Title'), 'Sign-in page is down');
+    await user.click(within(form).getByRole('button', { name: 'Draft with AI' }));
+    await waitFor(() =>
+      expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
+    );
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
     await screen.findByText(/^BUG-\d+ reported\./);
 

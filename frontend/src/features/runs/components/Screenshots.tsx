@@ -12,9 +12,9 @@ export function Screenshots({ shots, error, add, remove }: Props) {
 
   return (
     <section ref={area} className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-label text-text">Screenshots</h3>
+      <h3 className="text-label text-text">Evidence</h3>
       {shots.length > 0 && (
-        <ul aria-label="Screenshots on the defect" className="flex flex-col gap-2">
+        <ul aria-label="Evidence on the defect" className="flex flex-col gap-2">
           {shots.map(({ key, file, attachment }) => (
             <EvidenceChip
               key={key}
@@ -39,10 +39,10 @@ export function Screenshots({ shots, error, add, remove }: Props) {
       <input
         ref={input}
         type="file"
-        accept="image/png,image/jpeg"
+        accept="image/png,image/jpeg,video/mp4,video/webm"
         multiple
         hidden
-        aria-label="Screenshot"
+        aria-label="Evidence file"
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];
           event.target.value = '';
@@ -56,9 +56,9 @@ export function Screenshots({ shots, error, add, remove }: Props) {
         onClick={() => input.current?.click()}
         className="justify-start"
       >
-        {shots.length > 0 ? 'Attach another screenshot' : 'Attach a screenshot'}
+        {shots.length > 0 ? 'Attach more evidence' : 'Attach evidence'}
       </Button>
-      <p className="text-caption text-text-3">PNG or JPG, up to 10 MB each.</p>
+      <p className="text-caption text-text-3">PNG/JPG up to 10 MB; MP4/WebM up to 50 MB each.</p>
       {error && (
         <p id={errorId} role="alert" className="text-body-sm text-bad">
           {error}

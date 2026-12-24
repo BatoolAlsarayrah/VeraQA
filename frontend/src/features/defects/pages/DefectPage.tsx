@@ -8,7 +8,7 @@ import { useCan, useMediaQuery, useProject, useSession } from '@/hooks';
 import { cn, HttpError, listPath, paths } from '@/lib';
 import type { DefectSummary } from '@/types';
 
-import { defectQuery } from '../api';
+import { addDefectEvidence, defectQuery, removeDefectEvidence } from '../api';
 import { ActionBar } from '../components/ActionBar';
 import { ChangeDeveloper } from '../components/ChangeDeveloper';
 import { DefectDetails } from '../components/DefectDetails';
@@ -125,7 +125,16 @@ export function DefectPage() {
             onPick={(next) => move.start(defect, next)}
             pinned={!wide}
           />
-          <DefectDetails defect={defect} meId={user.id} change={change} />
+          <DefectDetails
+            defect={defect}
+            meId={user.id}
+            change={change}
+            canAddEvidence={capabilities.includes('test') || fixer}
+            onAddEvidence={(file) => addDefectEvidence(projectId, defect.id, file)}
+            onRemoveEvidence={(attachmentId) =>
+              removeDefectEvidence(projectId, defect.id, attachmentId)
+            }
+          />
           <DeveloperNotes notes={defect.notes} />
           <History defect={defect} />
         </div>

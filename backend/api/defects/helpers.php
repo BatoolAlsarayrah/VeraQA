@@ -147,7 +147,10 @@ function defect_evidence($pdo, $projectId, $defectId)
             "name" => $row["file_name"],
             "size" => (int)$row["file_size"],
             "type" => $row["mime_type"],
-            "url" => null
+            "url" => "/api/projects/"
+                . rawurlencode((string)$projectId)
+                . "/attachments/"
+                . rawurlencode((string)$row["id"])
         ];
     }
 

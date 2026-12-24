@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter } from 'react-router';
@@ -40,20 +40,42 @@ describe('Project settings, Details', () => {
     expect(section.getByLabelText('ID prefixes')).toHaveAttribute('readonly');
   });
 
-  it('saves a new name and shows it in the sidebar', async () => {
+  it('saves a new name and target date and shows the name in the sidebar', async () => {
     const { user } = visit(`${P}/settings`);
     const section = within(await details());
     const name = await section.findByLabelText('Project name');
 
     await user.clear(name);
     await user.type(name, 'Library catalogue');
+    fireEvent.change(section.getByLabelText(/Target date/), { target: { value: '2027-02-18' } });
     await user.click(section.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByText('Project details saved')).toBeInTheDocument();
     expect(getDb().projects.find((project) => project.id === 'library-system')?.name).toBe(
       'Library catalogue',
     );
+    expect(
+      getDb().projects.find((project) => project.id === 'library-system')?.settings.targetDate,
+    ).toBe('2027-02-18');
     await waitFor(() => expect(screen.getAllByText('Library catalogue').length).toBeGreaterThan(0));
+  });
+
+  it('clears a target date by saving null', async () => {
+    const projectPath = '/projects/e-commerce-portal-v2';
+    const { user } = visit(`${projectPath}/settings`);
+    const section = within(await details());
+    const targetDate = await section.findByLabelText(/Target date/);
+
+    expect(targetDate).not.toHaveValue('');
+    fireEvent.change(targetDate, { target: { value: '' } });
+    await user.click(section.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(
+        getDb().projects.find((project) => project.id === 'e-commerce-portal-v2')?.settings
+          .targetDate,
+      ).toBeNull();
+    });
   });
 
   it('asks for a name before saving', async () => {

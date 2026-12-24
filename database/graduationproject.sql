@@ -125,7 +125,7 @@ CREATE TABLE `defect_attachments` (
   `file_name` varchar(255) NOT NULL,
   `file_path` varchar(500) NOT NULL,
   `file_size` int unsigned NOT NULL,
-  `mime_type` enum('image/png','image/jpeg') NOT NULL,
+  `mime_type` enum('image/png','image/jpeg','video/mp4','video/webm') NOT NULL,
   `uploaded_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `project_id` (`project_id`),

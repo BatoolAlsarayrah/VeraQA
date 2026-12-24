@@ -183,6 +183,7 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
               ? (steps.find((step) => step.n === report.n)?.actual ?? '')
               : (blocked?.details ?? '')
           }
+          blockedReason={report.kind === 'blocked' ? (blocked?.reason ?? null) : null}
           environment={input.environment}
           onClose={() => setReport(null)}
           onReported={reported}

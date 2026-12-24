@@ -37,7 +37,7 @@ export function AiAnalysis({ projectId, settings }: Props) {
       </ul>
       <Field
         label="Language of suggestions"
-        help="Rewrites and test steps use this language."
+        help="New suggested rewrites and test steps use this language. To update an existing rewrite, choose Re-analyze on its requirement."
         className="tablet:max-w-64"
       >
         <Select

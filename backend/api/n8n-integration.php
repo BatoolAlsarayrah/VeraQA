@@ -104,6 +104,80 @@ function n8n_dispatch_uploaded_analysis($pdo, $jobId, $projectId, array $documen
     n8n_dispatch_analysis_documents($pdo, $jobId, $projectId, $documents);
 }
 
+function n8n_dispatch_reanalysis($pdo, $jobId, $projectId, $requirementId)
+{
+    n8n_ensure_callback_table($pdo);
+
+    $stmt = $pdo->prepare("SELECT language, ai_settings FROM projects WHERE id = ?");
+    $stmt->execute([$projectId]);
+    $project = $stmt->fetch();
+    if (!$project) throw new RuntimeException("Project was not found while preparing requirement re-analysis.");
+
+    $stmt = $pdo->prepare("SELECT public_id AS id, title, description AS text, status
+        FROM specifications WHERE project_id = ? AND public_id = ?");
+    $stmt->execute([$projectId, $requirementId]);
+    $requirement = $stmt->fetch();
+    if (!$requirement) throw new RuntimeException("Requirement was not found while preparing re-analysis.");
+    if ($requirement["status"] === "approved") throw new RuntimeException("Return the requirement to review before re-analyzing it.");
+
+    $stmt = $pdo->prepare("SELECT public_id AS id, description AS text
+        FROM specifications WHERE project_id = ? AND public_id <> ?
+        ORDER BY added_at DESC, id DESC LIMIT 80");
+    $stmt->execute([$projectId, $requirementId]);
+    $others = $stmt->fetchAll();
+
+    $aiSettings = json_decode($project["ai_settings"] ?? "{}", true);
+    if (!is_array($aiSettings)) $aiSettings = [];
+    $ai = [
+        "flagVague" => ($aiSettings["flagVague"] ?? true) !== false,
+        "flagMissing" => ($aiSettings["flagMissing"] ?? true) !== false,
+        "flagContradictions" => ($aiSettings["flagContradictions"] ?? true) !== false,
+        "suggestRewrites" => ($aiSettings["suggestRewrites"] ?? true) !== false,
+    ];
+
+    $token = bin2hex(random_bytes(32));
+    $stmt = $pdo->prepare("INSERT INTO n8n_job_callbacks (job_public_id, token_hash) VALUES (?, ?)");
+    $stmt->execute([$jobId, hash("sha256", $token)]);
+
+    $base = rtrim(getenv("VERAQA_PUBLIC_API_BASE_URL") ?: "http://backend", "/");
+    $n8n = rtrim(getenv("N8N_BASE_URL") ?: "http://n8n:5678", "/");
+    $payload = [
+        "jobId" => $jobId,
+        "projectId" => (string)$projectId,
+        "language" => (($project["language"] ?? "en") === "ar") ? "ar" : "en",
+        "callbackUrl" => $base . "/api/n8n/callback",
+        "callbackToken" => $token,
+        "ai" => $ai,
+        "requirement" => [
+            "id" => (string)$requirement["id"],
+            "title" => (string)($requirement["title"] ?? ""),
+            "text" => (string)$requirement["text"],
+        ],
+        "others" => $others,
+    ];
+    $context = stream_context_create(["http" => [
+        "method" => "POST",
+        "header" => "Content-Type: application/json\r\nAccept: application/json\r\n",
+        "content" => json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        "timeout" => 20,
+        "ignore_errors" => true,
+    ]]);
+    $body = @file_get_contents($n8n . "/webhook/qa-agent/v3/reanalyze", false, $context);
+    $status = 0;
+    foreach ($http_response_header ?? [] as $header) {
+        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $m)) $status = (int)$m[1];
+    }
+    $response = is_string($body) ? json_decode($body, true) : null;
+    if ($status < 200 || $status >= 300 || !is_array($response) || ($response["accepted"] ?? false) !== true) {
+        $pdo->prepare("DELETE FROM n8n_job_callbacks WHERE job_public_id = ?")->execute([$jobId]);
+        $error = ["code" => "workflow_unavailable", "message" => "The re-analysis workflow did not accept the job."];
+        $pdo->prepare("UPDATE jobs SET status = 'failed', error = ?, finished_at = NOW() WHERE public_id = ?")
+            ->execute([json_encode($error, JSON_THROW_ON_ERROR), $jobId]);
+        error_log("n8n rejected re-analysis job " . $jobId . " with HTTP " . $status);
+        throw new RuntimeException("The re-analysis workflow did not accept the job.");
+    }
+}
+
 function n8n_callback_authorization()
 {
     $header = $_SERVER["HTTP_AUTHORIZATION"] ?? "";
@@ -306,6 +380,119 @@ function n8n_save_analysis_result($pdo, $job, $callback)
     }
 }
 
+function n8n_save_reanalysis_result($pdo, $job, array $callback)
+{
+    $result = $callback["result"] ?? null;
+    $reanalyzed = is_array($result) ? ($result["requirement"] ?? null) : null;
+    if (!is_array($reanalyzed) || !is_array($reanalyzed["findings"] ?? null)) {
+        throw new RuntimeException("WF-02 returned a result with an unsupported shape.");
+    }
+
+    $files = json_decode($job["files"] ?? "[]", true);
+    $requirementId = null;
+    foreach (is_array($files) ? $files : [] as $file) {
+        if (($file["source"] ?? null) === "reanalyze" && is_string($file["requirementId"] ?? null)) {
+            $requirementId = $file["requirementId"];
+            break;
+        }
+    }
+    if (!$requirementId || ($reanalyzed["id"] ?? null) !== $requirementId) {
+        throw new RuntimeException("WF-02 returned a different requirement than the one requested.");
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $callbackStmt = $pdo->prepare("SELECT completed FROM n8n_job_callbacks WHERE job_public_id = ? FOR UPDATE");
+        $callbackStmt->execute([$job["public_id"]]);
+        $callbackState = $callbackStmt->fetch();
+        if (!$callbackState) throw new RuntimeException("Callback registration was not found.");
+        if ((int)$callbackState["completed"] === 1) { $pdo->commit(); return; }
+
+        $jobStmt = $pdo->prepare("SELECT * FROM jobs WHERE public_id = ? FOR UPDATE");
+        $jobStmt->execute([$job["public_id"]]);
+        $lockedJob = $jobStmt->fetch();
+        if (!$lockedJob || $lockedJob["kind"] !== "analysis") throw new RuntimeException("Callback is not for an analysis job.");
+
+        $projectId = (int)$lockedJob["project_id"];
+        $projectStmt = $pdo->prepare("SELECT id FROM projects WHERE id = ? FOR UPDATE");
+        $projectStmt->execute([$projectId]);
+        if (!$projectStmt->fetchColumn()) throw new RuntimeException("Project was deleted before re-analysis completed.");
+
+        $requirementStmt = $pdo->prepare("SELECT id, public_id, status FROM specifications WHERE project_id = ? AND public_id = ? FOR UPDATE");
+        $requirementStmt->execute([$projectId, $requirementId]);
+        $requirement = $requirementStmt->fetch();
+        if (!$requirement) throw new RuntimeException("Requirement was deleted before re-analysis completed.");
+
+        if ($requirement["status"] === "approved") {
+            $error = ["code" => "conflict", "message" => "The requirement was approved before re-analysis finished, so its results were not applied."];
+            $pdo->prepare("UPDATE jobs SET status = 'failed', error = ?, finished_at = NOW() WHERE public_id = ?")
+                ->execute([json_encode($error, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $lockedJob["public_id"]]);
+            $pdo->prepare("UPDATE n8n_job_callbacks SET completed = 1, completed_at = NOW() WHERE job_public_id = ?")
+                ->execute([$lockedJob["public_id"]]);
+            $pdo->commit();
+            return;
+        }
+
+        $publicToInternal = [];
+        $projectRequirements = $pdo->prepare("SELECT id, public_id FROM specifications WHERE project_id = ?");
+        $projectRequirements->execute([$projectId]);
+        foreach ($projectRequirements->fetchAll() as $row) $publicToInternal[(string)$row["public_id"]] = (int)$row["id"];
+
+        $pdo->prepare("DELETE FROM requirement_findings WHERE requirement_id = ?")->execute([(int)$requirement["id"]]);
+        $insertFinding = $pdo->prepare("INSERT INTO requirement_findings
+            (requirement_id, finding_number, kind, description, phrase, related_requirement_id)
+            VALUES (?, ?, ?, ?, ?, ?)");
+        $counts = ["ambiguous" => 0, "missing-information" => 0, "contradiction" => 0];
+        $contradictionPairs = [];
+        $number = 0;
+        foreach ($reanalyzed["findings"] as $finding) {
+            if (!is_array($finding)) continue;
+            $kind = $finding["kind"] ?? "";
+            $description = trim((string)($finding["text"] ?? ""));
+            if (!isset($counts[$kind]) || $description === "") continue;
+            $relatedPublicId = trim((string)($finding["related"] ?? ""));
+            $relatedId = null;
+            if ($kind === "contradiction") {
+                if ($relatedPublicId === "" || $relatedPublicId === $requirementId || !isset($publicToInternal[$relatedPublicId])) continue;
+                $relatedId = $publicToInternal[$relatedPublicId];
+                $pair = [$requirementId, $relatedPublicId];
+                sort($pair, SORT_STRING);
+                $contradictionPairs[implode("|", $pair)] = true;
+            }
+            $phrase = is_string($finding["phrase"] ?? null) && trim($finding["phrase"]) !== ""
+                ? trim($finding["phrase"])
+                : null;
+            $insertFinding->execute([(int)$requirement["id"], ++$number, $kind, $description, $phrase, $relatedId]);
+            $counts[$kind]++;
+        }
+
+        $rewrite = is_array($reanalyzed["rewrite"] ?? null) && is_string($reanalyzed["rewrite"]["text"] ?? null)
+            ? trim($reanalyzed["rewrite"]["text"])
+            : "";
+        $rewrite = $rewrite !== "" ? $rewrite : null;
+        $pdo->prepare("UPDATE specifications SET rewrite_text = ? WHERE id = ?")
+            ->execute([$rewrite, (int)$requirement["id"]]);
+
+        $apiResult = [
+            "requirements" => 1,
+            "duplicates" => 0,
+            "sections" => 1,
+            "ambiguous" => $counts["ambiguous"],
+            "missingInformation" => $counts["missing-information"],
+            "contradictions" => count($contradictionPairs),
+            "rewrites" => $rewrite === null ? 0 : 1,
+        ];
+        $steps = is_array($callback["steps"] ?? null) ? $callback["steps"] : (json_decode($lockedJob["steps"] ?? "[]", true) ?: []);
+        $pdo->prepare("UPDATE jobs SET status = 'done', current_step = ?, steps = ?, progress = 1, result = ?, error = NULL, finished_at = NOW() WHERE public_id = ?")
+            ->execute([max(0, (int)($callback["step"] ?? 1)), json_encode($steps, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), json_encode($apiResult, JSON_THROW_ON_ERROR), $lockedJob["public_id"]]);
+        $pdo->prepare("UPDATE n8n_job_callbacks SET completed = 1, completed_at = NOW() WHERE job_public_id = ?")
+            ->execute([$lockedJob["public_id"]]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
 
 function n8n_dispatch_scenario_generation($pdo, $jobId, $projectId, array $requirements)
 {

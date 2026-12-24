@@ -9,6 +9,7 @@ import { routes } from '@/app/routes';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
 import { nodeUploads } from '@/test/uploads';
+import { EvidenceFile } from '@/types';
 
 mockServer();
 
@@ -38,7 +39,7 @@ async function openReport(user: User) {
   return screen.findByRole('dialog', { name: 'Report defect' });
 }
 
-describe('Screenshots on Report defect', () => {
+describe('Evidence on Report defect', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -51,26 +52,28 @@ describe('Screenshots on Report defect', () => {
     expect(screen.queryByRole('heading', { name: 'Evidence' })).not.toBeInTheDocument();
   });
 
-  it('uploads each screenshot on attach and links the kept ones to the defect', async () => {
+  it('uploads image and video evidence on attach and links the kept ones to the defect', async () => {
     await nodeUploads();
     const user = userEvent.setup();
     visit(12, 'TC-032');
 
     const form = await openReport(user);
-    await user.upload(within(form).getByLabelText('Screenshot'), [
+    await user.upload(within(form).getByLabelText('Evidence file'), [
       image('TC-032-step-1.png'),
       image('extra.jpg', 512, 'image/jpeg'),
+      new File(['video'], 'walkthrough.mp4', { type: 'video/mp4' }),
     ]);
-    const list = within(form).getByRole('list', { name: 'Screenshots on the defect' });
+    const list = within(form).getByRole('list', { name: 'Evidence on the defect' });
     await waitFor(() => expect(within(list).queryByText(/uploading/)).not.toBeInTheDocument());
     expect(getDb().uploads.map((upload) => upload.attachment.name)).toEqual([
       'TC-032-step-1.png',
       'extra.jpg',
+      'walkthrough.mp4',
     ]);
 
     await user.click(within(list).getByRole('button', { name: 'Remove extra.jpg' }));
     expect(within(list).queryByText('extra.jpg')).not.toBeInTheDocument();
-    expect(within(form).getByRole('button', { name: 'Attach another screenshot' })).toHaveFocus();
+    expect(within(form).getByRole('button', { name: 'Attach more evidence' })).toHaveFocus();
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 
     await screen.findByText(/^BUG-\d+ reported\./);
@@ -78,30 +81,33 @@ describe('Screenshots on Report defect', () => {
       getDb()
         .defects.at(-1)
         ?.evidence.map((file) => file.name),
-    ).toEqual(['TC-032-step-1.png']);
+    ).toEqual(['TC-032-step-1.png', 'walkthrough.mp4']);
   });
 
-  it('takes PNG or JPG images of 10 MB or less, without uploading the rest', async () => {
+  it('accepts only PNG/JPG/MP4/WebM within their size limits', async () => {
     const user = userEvent.setup({ applyAccept: false });
     visit(12, 'TC-032');
 
     const form = await openReport(user);
     await user.upload(
-      within(form).getByLabelText('Screenshot'),
+      within(form).getByLabelText('Evidence file'),
       new File(['x'], 'notes.pdf', { type: 'application/pdf' }),
     );
-    expect(await within(form).findByText('notes.pdf: Use a PNG or JPG image.')).toHaveAttribute(
-      'role',
-      'alert',
-    );
+    expect(
+      await within(form).findByText('notes.pdf: Use a PNG, JPG, MP4, or WebM file.'),
+    ).toHaveAttribute('role', 'alert');
 
     await user.upload(
-      within(form).getByLabelText('Screenshot'),
+      within(form).getByLabelText('Evidence file'),
       image('huge.png', 10 * 1024 * 1024 + 1),
     );
     expect(
       await within(form).findByText('huge.png: Use an image of 10 MB or less.'),
     ).toHaveAttribute('role', 'alert');
+
+    expect(EvidenceFile.safeParse({ name: 'huge.mp4', size: 50 * 1024 * 1024 + 1 }).success).toBe(
+      false,
+    );
     expect(getDb().uploads).toEqual([]);
   });
 });

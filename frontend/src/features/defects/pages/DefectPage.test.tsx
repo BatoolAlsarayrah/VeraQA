@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http } from 'msw';
 import { createMemoryRouter } from 'react-router';
@@ -10,6 +10,7 @@ import { routes } from '@/app/routes';
 import { setCurrentProject } from '@/lib';
 import { getDb } from '@/mocks/db';
 import { mockServer, server } from '@/mocks/server';
+import { nodeUploads } from '@/test/uploads';
 
 mockServer();
 
@@ -96,6 +97,55 @@ describe('Defect details', () => {
     expect(within(line).getByRole('link', { name: 'Open traceability map' })).toHaveAttribute(
       'href',
       `/projects/${ECOM}/traceability?requirement=REQ-014`,
+    );
+  });
+
+  it('lets QA add evidence to an existing defect', async () => {
+    await nodeUploads();
+    const user = userEvent.setup();
+    visit('defects/BUG-012');
+
+    const details = await panel('Details');
+    const file = new File(['screenshot'], 'follow-up.png', { type: 'image/png' });
+    await user.upload(within(details).getByLabelText('Evidence file'), file);
+
+    expect(await within(details).findByRole('link', { name: 'follow-up.png' })).toBeInTheDocument();
+    expect(
+      getDb().defects.find((entry) => entry.projectId === ECOM && entry.id === 'BUG-012')?.evidence,
+    ).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'follow-up.png' })]));
+  });
+
+  it('requires confirmation before deleting evidence from an existing defect', async () => {
+    const user = userEvent.setup();
+    const evidence = getDb().defects.find((entry) => entry.id === 'BUG-007')?.evidence[0];
+    expect(evidence).toBeDefined();
+    visit('defects/BUG-007');
+
+    const details = await panel('Details');
+    const removeButton = () =>
+      within(details).getByRole('button', { name: `Remove ${evidence?.name}` });
+    await user.click(removeButton());
+    const confirmation = screen.getByRole('dialog', { name: 'Delete evidence?' });
+    expect(getDb().defects.find((entry) => entry.id === 'BUG-007')?.evidence).toContainEqual(
+      evidence,
+    );
+    await user.click(within(confirmation).getByRole('button', { name: 'Cancel' }));
+    expect(getDb().defects.find((entry) => entry.id === 'BUG-007')?.evidence).toContainEqual(
+      evidence,
+    );
+
+    await user.click(removeButton());
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Delete evidence?' })).getByRole('button', {
+        name: 'Delete evidence',
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        getDb()
+          .defects.find((entry) => entry.id === 'BUG-007')
+          ?.evidence.some((entry) => entry.id === evidence?.id),
+      ).toBe(false),
     );
   });
 

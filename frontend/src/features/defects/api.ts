@@ -2,7 +2,15 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { keys, queryClient, request, settled } from '@/lib';
-import { Attachment, Defect, type DefectInput, DefectSummary, list, Severity } from '@/types';
+import {
+  Attachment,
+  type BlockedReason,
+  Defect,
+  type DefectInput,
+  DefectSummary,
+  list,
+  Severity,
+} from '@/types';
 
 import { heldKey } from './held';
 import type { Action } from './moves';
@@ -19,7 +27,13 @@ const DefectDraft = z.object({
 });
 
 export type DefectDraftInput = {
-  source: { run: number; testCaseId: string; step: number; result: 'failed' };
+  source: {
+    run: number;
+    testCaseId: string;
+    step: number;
+    result: 'failed' | 'blocked';
+    reason?: BlockedReason;
+  };
   actualNote: string;
 };
 
@@ -54,6 +68,39 @@ export async function attach(projectId: string, file: File) {
   return request(`/projects/${encodeURIComponent(projectId)}/attachments`, Attachment, {
     method: 'POST',
     form,
+  });
+}
+
+export async function addDefectEvidence(projectId: string, defectId: string, file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  const attachment = await request(
+    `/projects/${encodeURIComponent(projectId)}/attachments`,
+    Attachment,
+    {
+      method: 'POST',
+      form,
+      query: { defectId },
+    },
+  );
+  await queryClient.invalidateQueries({
+    queryKey: defectQuery(projectId, defectId).queryKey,
+  });
+  return attachment;
+}
+
+export async function removeDefectEvidence(
+  projectId: string,
+  defectId: string,
+  attachmentId: string,
+) {
+  await request(
+    `/projects/${encodeURIComponent(projectId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    z.void(),
+    { method: 'DELETE' },
+  );
+  await queryClient.invalidateQueries({
+    queryKey: defectQuery(projectId, defectId).queryKey,
   });
 }
 

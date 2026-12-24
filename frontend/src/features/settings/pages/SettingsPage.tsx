@@ -71,7 +71,10 @@ export function SettingsPage() {
             >
               <ReviewRules projectId={projectId} settings={settings.data} />
             </Section>
-            <Section title="AI analysis" caption="What the AI looks for when it reads a new SRS.">
+            <Section
+              title="AI analysis"
+              caption="What the AI checks in new requirements and how it drafts suggested rewrites."
+            >
               <AiAnalysis projectId={projectId} settings={settings.data} />
             </Section>
           </div>

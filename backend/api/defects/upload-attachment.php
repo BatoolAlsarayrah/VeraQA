@@ -25,14 +25,48 @@ $filePath = null;
 $saved = false;
 
 try {
-
     $member = require_project_member($pdo, $projectId);
-
-    require_capability($member, "test");
-
     $userId = $_SESSION["user_id"];
+    $linkedDefectId = null;
+    $defectPublicId = $_GET["defectId"] ?? null;
 
-    // Validate the uploaded file.
+    if ($defectPublicId === null) {
+        // The upload-before-report flow is available to QA members.
+        require_capability($member, "test");
+    } else {
+        if (
+            !is_string($defectPublicId) ||
+            !preg_match('/^BUG-[0-9]+$/D', $defectPublicId)
+        ) {
+            api_error("not_found", "Defect not found.", 404);
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT id, assignee_id
+            FROM defects
+            WHERE project_id = ?
+                AND public_id = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$projectId, $defectPublicId]);
+        $defect = $stmt->fetch();
+
+        if (!$defect) {
+            api_error("not_found", "Defect not found.", 404);
+        }
+
+        $canAddAsQa = in_array("test", $member["capabilities"], true);
+        $canAddAsDeveloper =
+            in_array("fix", $member["capabilities"], true) &&
+            (string)$defect["assignee_id"] === (string)$userId;
+
+        if (!$canAddAsQa && !$canAddAsDeveloper) {
+            api_error("not_found", "Defect not found.", 404);
+        }
+
+        $linkedDefectId = $defect["id"];
+    }
+
     $file = $_FILES["file"] ?? null;
 
     if (
@@ -40,12 +74,12 @@ try {
         !isset($file["error"]) ||
         is_array($file["error"])
     ) {
-        attachment_validation_error("Choose an image to upload.");
+        attachment_validation_error("Choose an image or video to upload.");
     }
 
     if ($file["error"] !== UPLOAD_ERR_OK) {
         attachment_validation_error(
-            "Unable to upload the image. Maximum size is 10 MB."
+            "Unable to upload the file. Images may be up to 10 MB and videos up to 50 MB."
         );
     }
 
@@ -59,38 +93,34 @@ try {
         attachment_validation_error("The uploaded file is empty.");
     }
 
-    if ($size > 10 * 1024 * 1024) {
-        attachment_validation_error(
-            "The image must not exceed 10 MB."
-        );
-    }
-
-    // Detect the actual file type.
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-
-    $mimeType = $finfo->file($file["tmp_name"]);
-
+    $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($file["tmp_name"]);
     $allowedTypes = [
         "image/png" => "png",
-        "image/jpeg" => "jpg"
+        "image/jpeg" => "jpg",
+        "video/mp4" => "mp4",
+        "video/webm" => "webm"
     ];
 
     if (!isset($allowedTypes[$mimeType])) {
+        attachment_validation_error("Use a PNG, JPG, MP4, or WebM file.");
+    }
+
+    $isVideo = str_starts_with($mimeType, "video/");
+    $maxSize = $isVideo ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+
+    if ($size > $maxSize) {
         attachment_validation_error(
-            "Use a PNG or JPG image."
+            $isVideo
+                ? "The video must not exceed 50 MB."
+                : "The image must not exceed 10 MB."
         );
     }
 
-    // Verify that the file contains image data.
-    $imageInfo = @getimagesize($file["tmp_name"]);
-
-    if (
-        !$imageInfo ||
-        $imageInfo["mime"] !== $mimeType
-    ) {
-        attachment_validation_error(
-            "The uploaded file is not a valid image."
-        );
+    if (!$isVideo) {
+        $imageInfo = @getimagesize($file["tmp_name"]);
+        if (!$imageInfo || $imageInfo["mime"] !== $mimeType) {
+            attachment_validation_error("The uploaded file is not a valid image.");
+        }
     }
 
     $originalName = basename(
@@ -104,7 +134,6 @@ try {
         attachment_validation_error("Invalid file name.");
     }
 
-    // Create a private project storage directory.
     $directory = DEFECT_ATTACHMENT_DIRECTORY
         . "/" . (int)$projectId;
 
@@ -113,27 +142,17 @@ try {
         !mkdir($directory, 0750, true) &&
         !is_dir($directory)
     ) {
-        throw new RuntimeException(
-            "Unable to create attachment directory."
-        );
+        throw new RuntimeException("Unable to create attachment directory.");
     }
 
-    // Generate a unique storage name.
     $storedName = bin2hex(random_bytes(16))
         . "." . $allowedTypes[$mimeType];
-
     $filePath = $directory . "/" . $storedName;
 
-    if (!move_uploaded_file(
-        $file["tmp_name"],
-        $filePath
-    )) {
-        throw new RuntimeException(
-            "Unable to save uploaded attachment."
-        );
+    if (!move_uploaded_file($file["tmp_name"], $filePath)) {
+        throw new RuntimeException("Unable to save uploaded attachment.");
     }
 
-    // Save attachment metadata.
     $stmt = $pdo->prepare("
         INSERT INTO defect_attachments (
             project_id,
@@ -144,12 +163,13 @@ try {
             file_size,
             mime_type
         )
-        VALUES (?, ?, NULL, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     ");
 
     $stmt->execute([
         $projectId,
         $userId,
+        $linkedDefectId,
         $originalName,
         $filePath,
         $size,
@@ -157,7 +177,6 @@ try {
     ]);
 
     $attachmentId = $pdo->lastInsertId();
-
     $saved = true;
 
     json_response([
@@ -165,27 +184,19 @@ try {
         "name" => $originalName,
         "size" => (int)$size,
         "type" => $mimeType,
-        "url" => null
+        "url" => $linkedDefectId === null
+            ? null
+            : "/api/projects/"
+                . rawurlencode((string)$projectId)
+                . "/attachments/"
+                . rawurlencode((string)$attachmentId)
     ], 201);
 
 } catch (Throwable $e) {
-
-    // Remove the file if database insertion failed.
-    if (
-        !$saved &&
-        $filePath !== null &&
-        is_file($filePath)
-    ) {
+    if (!$saved && $filePath !== null && is_file($filePath)) {
         unlink($filePath);
     }
 
-    error_log(
-        "Attachment upload error: " . $e->getMessage()
-    );
-
-    api_error(
-        "server_error",
-        "Unable to upload the attachment.",
-        500
-    );
+    error_log("Attachment upload error: " . $e->getMessage());
+    api_error("server_error", "Unable to upload the attachment.", 500);
 }

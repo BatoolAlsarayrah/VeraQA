@@ -118,7 +118,7 @@ try {
 
     header("Cache-Control: no-store");
 
-    echo $csv;
+    echo "\xEF\xBB\xBF" . $csv;
 
     exit;
 
