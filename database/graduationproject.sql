@@ -125,7 +125,7 @@ CREATE TABLE `defect_attachments` (
   `file_name` varchar(255) NOT NULL,
   `file_path` varchar(500) NOT NULL,
   `file_size` int unsigned NOT NULL,
-  `mime_type` enum('image/png','image/jpeg') NOT NULL,
+  `mime_type` enum('image/png','image/jpeg','video/mp4','video/webm') NOT NULL,
   `uploaded_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `project_id` (`project_id`),
@@ -235,15 +235,19 @@ CREATE TABLE `defects` (
   `source_run_id` int DEFAULT NULL,
   `source_test_case_id` int DEFAULT NULL,
   `source_step` int DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+`assigned_by` int DEFAULT NULL,
   `reported_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_defect_public_id` (`project_id`,`public_id`),
   KEY `fk_defects_assignee` (`assignee_id`),
+  KEY `fk_defects_assigned_by` (`assigned_by`),
   KEY `fk_defects_reporter` (`reporter_id`),
   KEY `fk_defects_source_run` (`source_run_id`),
   KEY `fk_defects_source_test_case` (`source_test_case_id`),
   CONSTRAINT `fk_defects_assignee` FOREIGN KEY (`assignee_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `fk_defects_assigned_by` FOREIGN KEY (`assigned_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_defects_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_defects_reporter` FOREIGN KEY (`reporter_id`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_defects_source_run` FOREIGN KEY (`source_run_id`) REFERENCES `test_runs` (`id`) ON DELETE SET NULL,
@@ -257,8 +261,7 @@ CREATE TABLE `defects` (
 
 LOCK TABLES `defects` WRITE;
 /*!40000 ALTER TABLE `defects` DISABLE KEYS */;
-INSERT INTO `defects` VALUES (2,5,'BUG-001','Valid login credentials are rejected','high','open',10,11,'[\"Open the login page.\", \"Enter valid credentials.\"]','The credentials are accepted.','Valid credentials were rejected.','Testing, Chrome','[{\"label\": \"Email\", \"value\": \"test@example.com\"}]',4,5,2,'2026-12-12 06:34:48','2026-12-12 06:34:48'),(3,5,'BUG-002','Incorrect error message during login','medium','closed',11,10,'[\"Open the login page.\", \"Enter valid credentials.\"]','The credentials are accepted.','An incorrect error message is displayed.','Testing, Chrome','[{\"label\": \"Email\", \"value\": \"test@example.com\"}]',4,5,2,'2026-12-13 04:25:14','2026-12-13 04:47:48'),(4,5,'BUG-003','Incorrect error message during login','medium','reopened',10,10,'[\"Open the login page.\", \"Enter valid credentials.\"]','The credentials are accepted.','An incorrect error message is displayed.','Testing, Chrome','[{\"label\": \"Email\", \"value\": \"test@example.com\"}]',4,5,2,'2026-12-13 04:26:29','2026-12-13 04:46:48'),(5,5,'BUG-004','Incorrect error message during login','medium','open',10,11,'[\"Open the login page.\", \"Enter valid credentials.\"]','The credentials are accepted.','An incorrect error message is displayed.','Testing, Chrome','[{\"label\": \"Email\", \"value\": \"test@example.com\"}]',4,5,2,'2026-12-13 04:29:14','2026-12-13 04:29:14');
-/*!40000 ALTER TABLE `defects` ENABLE KEYS */;
+INSERT INTO `defects` (`id`, `project_id`, `public_id`, `title`, `severity`, `status`, `assignee_id`, `reporter_id`, `steps`, `expected`, `actual`, `environment`, `test_data`, `source_run_id`, `source_test_case_id`, `source_step`, `reported_at`, `updated_at`) VALUES/*!40000 ALTER TABLE `defects` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --

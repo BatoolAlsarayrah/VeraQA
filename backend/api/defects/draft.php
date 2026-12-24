@@ -13,7 +13,17 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 try {
     $member = require_project_member($pdo, $projectId);
-    require_capability($member, "test");
+    $rulesStmt = $pdo->prepare("SELECT rules FROM projects WHERE id = ?");
+$rulesStmt->execute([$projectId]);
+$rules = json_decode($rulesStmt->fetchColumn() ?: "{}", true) ?? [];
+
+if (
+    $member["role"] === "qa-engineer" &&
+    ($rules["engineersReportDefects"] ?? true) === false
+) {
+    api_error("forbidden", "QA engineers cannot report defects in this project.", 403);
+}
+    require_capability($member, "report");
 
     $body = json_decode(file_get_contents("php://input"), true);
     $source = is_array($body) ? ($body["source"] ?? null) : null;
@@ -21,6 +31,9 @@ try {
     $testCaseId = is_array($source) ? ($source["testCaseId"] ?? null) : null;
     $stepNumber = is_array($source) ? ($source["step"] ?? null) : null;
     $stepResult = is_array($source) ? ($source["result"] ?? null) : null;
+    $sourceReason = is_array($source) && is_string($source["reason"] ?? null)
+        ? $source["reason"]
+        : null;
     $actualNote = is_array($body) && is_string($body["actualNote"] ?? null)
         ? trim($body["actualNote"])
         : "";
@@ -29,10 +42,11 @@ try {
         !is_int($runNumber) || $runNumber < 1 ||
         !is_string($testCaseId) || !preg_match('/^[a-zA-Z0-9_-]+$/', $testCaseId) ||
         !is_int($stepNumber) || $stepNumber < 1 ||
-        $stepResult !== "failed" ||
+        !in_array($stepResult, ["failed", "blocked"], true) ||
+        ($stepResult === "blocked" && !in_array($sourceReason, ["environment-down", "test-data-missing", "blocked-by-defect", "depends-on-test", "other"], true)) ||
         mb_strlen($actualNote) > 2000
     ) {
-        api_error("validation", "Provide a valid failed-test source and actual result.", 422);
+        api_error("validation", "Provide a valid failed or blocked test source and actual result.", 422);
     }
 
     $test = run_test_detail($pdo, $projectId, $runNumber, $testCaseId);
@@ -80,6 +94,8 @@ try {
         "scenario" => $test["scenario"],
         "testCase" => $test["testCase"],
         "failedStep" => $failedStep,
+        "sourceResult" => $stepResult,
+        "sourceReason" => $sourceReason,
         "actualNote" => mb_substr($actualNote, 0, 2000),
         "environment" => $test["environment"] ?? $test["run"]["environment"],
         "existingDefects" => $existingDefects,

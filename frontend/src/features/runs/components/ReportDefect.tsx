@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog } from '@/components/ui';
 import { draftDefect, reportDefect } from '@/features/defects';
 import { membersQuery } from '@/features/members';
-import type { Defect, RunTest } from '@/types';
+import type { BlockedReason, Defect, RunTest } from '@/types';
 
 import { reportInput, reportValues, type Source } from '../report';
 import { useScreenshots } from '../useScreenshots';
@@ -14,13 +14,15 @@ type Props = {
   test: RunTest;
   source: Source;
   actual: string;
+  blockedReason: BlockedReason | null;
   environment: string;
   onClose: () => void;
   onReported: (defect: Defect) => void;
 };
 
 export function ReportDefect(props: Props) {
-  const { projectId, test, source, actual, environment, onClose, onReported } = props;
+  const { projectId, test, source, actual, blockedReason, environment, onClose, onReported } =
+    props;
   const members = useQuery(membersQuery(projectId));
   const screenshots = useScreenshots(projectId);
   const developers = (members.data ?? [])
@@ -49,7 +51,8 @@ export function ReportDefect(props: Props) {
                 run: test.run.number,
                 testCaseId: test.testCase.id,
                 step: source.n,
-                result: 'failed',
+                result: source.kind,
+                ...(blockedReason ? { reason: blockedReason } : {}),
               },
               actualNote,
             })

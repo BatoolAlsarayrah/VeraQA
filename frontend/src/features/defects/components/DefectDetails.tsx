@@ -1,13 +1,17 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 
 import { EvidenceChip } from '@/components/domain';
-import { Panel } from '@/components/ui';
-import type { Defect } from '@/types';
+import { Button, Panel } from '@/components/ui';
+import { errorMessage, HttpError } from '@/lib';
+import { type Defect, EvidenceFile } from '@/types';
 
 type Props = {
   defect: Defect;
   meId: string;
   change?: ReactNode;
+  canAddEvidence: boolean;
+  onAddEvidence: (file: File) => Promise<unknown>;
+  onRemoveEvidence: (attachmentId: string) => Promise<void>;
 };
 
 function Block({ label, children }: { label: string; children: ReactNode }) {
@@ -19,10 +23,45 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function DefectDetails({ defect, meId, change }: Props) {
+export function DefectDetails({
+  defect,
+  meId,
+  change,
+  canAddEvidence,
+  onAddEvidence,
+  onRemoveEvidence,
+}: Props) {
+  const input = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const { steps, expected, actual, environment, testData, assignee, reporter, evidence, source } =
     defect;
   const note = source ? `attached in Run ${String(source.run.number)}` : undefined;
+
+  async function addEvidence(file: File | undefined) {
+    if (!file) return;
+
+    const check = EvidenceFile.safeParse({ name: file.name, size: file.size });
+    if (!check.success) {
+      setUploadError(check.error.issues[0]?.message ?? 'This file can’t be used.');
+      return;
+    }
+
+    setUploadError(null);
+    setUploading(true);
+    try {
+      await onAddEvidence(file);
+    } catch (failure) {
+      setUploadError(
+        failure instanceof HttpError && failure.fields.file
+          ? failure.fields.file
+          : errorMessage(failure),
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
 
   return (
     <Panel title="Details" className="@container">
@@ -64,16 +103,60 @@ export function DefectDetails({ defect, meId, change }: Props) {
             </dl>
           </div>
         )}
-        {evidence.length > 0 && (
-          <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-body-sm text-text-2">Evidence</h3>
+            {canAddEvidence && (
+              <>
+                <input
+                  ref={input}
+                  type="file"
+                  accept="image/png,image/jpeg,video/mp4,video/webm"
+                  hidden
+                  aria-label="Evidence file"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = '';
+                    void addEvidence(file);
+                  }}
+                />
+                <Button
+                  icon="plus"
+                  loading={uploading}
+                  aria-describedby={uploadError ? errorId : undefined}
+                  onClick={() => input.current?.click()}
+                >
+                  {evidence.length > 0 ? 'Add more evidence' : 'Add evidence'}
+                </Button>
+              </>
+            )}
+          </div>
+          {evidence.length > 0 ? (
             <ul aria-label={`Evidence for ${defect.id}`} className="flex max-w-80 flex-col gap-2">
               {evidence.map((file) => (
-                <EvidenceChip key={file.id} file={file} {...(note && { note })} />
+                <EvidenceChip
+                  key={file.id}
+                  file={file}
+                  {...(note && { note })}
+                  {...(canAddEvidence && {
+                    onRemove: () => onRemoveEvidence(file.id),
+                    confirmRemove: true,
+                  })}
+                />
               ))}
             </ul>
-          </div>
-        )}
+          ) : (
+            <p className="text-body-sm text-text-3">No evidence attached yet.</p>
+          )}
+          {canAddEvidence && (
+            <p className="text-caption text-text-3">PNG/JPG up to 10 MB; MP4/WebM up to 50 MB.</p>
+          )}
+          {uploadError && (
+            <p id={errorId} role="alert" className="text-body-sm text-bad">
+              {uploadError}
+            </p>
+          )}
+        </div>
       </div>
     </Panel>
   );

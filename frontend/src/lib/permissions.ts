@@ -1,4 +1,4 @@
-import type { Capability, Role } from '@/types';
+import type { Capability, Role, Settings } from '@/types';
 
 import { paths } from './paths';
 
@@ -14,9 +14,21 @@ const table: Record<Role, Capability[]> = {
     'manage',
     'owner',
     'fix',
+    'report',
+    'approve-all',
   ],
-  'qa-lead': ['workspace', 'upload', 'approve', 'edit', 'test', 'trace', 'manage'],
-  'qa-engineer': ['workspace', 'edit', 'test', 'trace'],
+  'qa-lead': [
+    'workspace',
+    'upload',
+    'approve',
+    'edit',
+    'test',
+    'trace',
+    'manage',
+    'report',
+    'approve-all',
+  ],
+  'qa-engineer': ['workspace', 'edit', 'test', 'trace', 'report'],
   developer: ['fix'],
 };
 
@@ -27,8 +39,16 @@ export const roleLabels: Record<Role, string> = {
   developer: 'Developer',
 };
 
-export function capabilitiesFor(role: Role): Capability[] {
-  return [...table[role]];
+type Rules = Pick<Settings['rules'], 'bulkApproval' | 'engineersReportDefects'>;
+
+// Project settings' review rules take away Approve all from everyone, and reporting defects from QA engineers.
+export function capabilitiesFor(role: Role, rules?: Rules): Capability[] {
+  return table[role].filter(
+    (capability) =>
+      !rules ||
+      ((capability !== 'approve-all' || rules.bulkApproval) &&
+        (capability !== 'report' || role !== 'qa-engineer' || rules.engineersReportDefects)),
+  );
 }
 
 export function homePath(projectId: string, capabilities: Capability[]) {

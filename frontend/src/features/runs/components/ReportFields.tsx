@@ -79,11 +79,11 @@ export function ReportFields(props: Props) {
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <FormError message={error} />
       <ReportLinks test={test} source={source} />
-      {source.kind === 'failed' && (
+      {(source.kind === 'failed' || source.kind === 'blocked') && (
         <div className="flex flex-col gap-2 rounded-control border border-ai-border bg-ai-bg p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-body-sm text-text-2">
-              AI uses this failed test and its test data to prepare editable suggestions.
+              AI uses this test and its test data to prepare editable suggestions.
             </p>
             <Button
               type="button"
@@ -95,7 +95,11 @@ export function ReportFields(props: Props) {
               Draft with AI
             </Button>
           </div>
-          {draftError && <p role="alert" className="text-body-sm text-bad">{draftError}</p>}
+          {draftError && (
+            <p role="alert" className="text-body-sm text-bad">
+              {draftError}
+            </p>
+          )}
         </div>
       )}
       <Field label="Title" error={errors.title?.message}>

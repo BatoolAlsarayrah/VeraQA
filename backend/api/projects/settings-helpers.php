@@ -16,8 +16,8 @@ function project_environments($pdo, $projectId)
     );
 
     // Use configured environments when available.
-    if (is_array($environments)) {
-        return array_values($environments);
+if (is_array($environments) && !empty($environments)) {
+            return array_values($environments);
     }
 
     // Fallback for projects created before settings.
@@ -126,7 +126,7 @@ function project_settings($pdo, $projectId)
             "engineersReportDefects" => true
         ]
     );
-
+    $rules["rejectReason"] = true;
     $ai = project_boolean_settings(
         $project["ai_settings"],
         [
@@ -136,7 +136,24 @@ function project_settings($pdo, $projectId)
             "suggestRewrites" => true
         ]
     );
+$counts = [];
 
+$tables = [
+    "requirements" => "specifications",
+    "testCases" => "test_cases",
+    "runs" => "test_runs",
+    "defects" => "defects"
+];
+
+foreach ($tables as $key => $table) {
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM $table WHERE project_id = ?"
+    );
+
+    $stmt->execute([$projectId]);
+
+    $counts[$key] = (int) $stmt->fetchColumn();
+}
     return [
         "name" => $project["name"],
         "description" => $project["description"] ?? "",
@@ -154,6 +171,7 @@ function project_settings($pdo, $projectId)
         "rules" => $rules,
         "ai" => $ai,
         "language" => $project["language"],
+        "counts" => $counts,
         "projectManager" => [
             "id" => (string) $manager["id"],
             "name" => trim(

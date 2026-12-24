@@ -17,6 +17,18 @@ describe('Panel', () => {
     ).toBeInTheDocument();
   });
 
+  it('describes itself with the line under its heading', () => {
+    render(
+      <Panel title="AI suggestions" description="What reviewers did with what the AI drafted.">
+        <p>34 accepted</p>
+      </Panel>,
+    );
+
+    expect(screen.getByRole('region', { name: 'AI suggestions' })).toHaveAccessibleDescription(
+      'What reviewers did with what the AI drafted.',
+    );
+  });
+
   it('can use a lower heading level inside a section', () => {
     render(
       <Panel title="Recent activity" level={3}>

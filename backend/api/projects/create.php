@@ -26,13 +26,13 @@ try {
     $fields = [];
 
     if (!is_string($name) || trim($name) === "") {
-        $fields["name"] = "Give the project a name.";
-    } elseif (mb_strlen(trim($name)) > 255) {
-        $fields["name"] = "Use 255 characters or fewer.";
+    $fields["name"] = "Give the project a name.";
+    } elseif (mb_strlen(trim($name)) > 80) {
+        $fields["name"] = "Keep it under 80 characters.";
     }
 
-    if (!is_string($description) || mb_strlen($description) > 500) {
-        $fields["description"] = "Use 500 characters or fewer.";
+    if (!is_string($description) || mb_strlen($description) > 240) {
+        $fields["description"] = "Keep it under 240 characters.";
     }
 
     if (!in_array($team, ["solo", "team"], true)) {

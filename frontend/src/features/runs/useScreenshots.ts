@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import { attach } from '@/features/defects';
 import { errorMessage, HttpError } from '@/lib';
-import { type Attachment, ScreenshotFile } from '@/types';
+import { type Attachment, EvidenceFile } from '@/types';
 
 export type Shot = {
   key: string;
@@ -28,7 +28,7 @@ export function useScreenshots(projectId: string) {
   function add(files: File[]) {
     setError(null);
     for (const file of files) {
-      const check = ScreenshotFile.safeParse({ name: file.name, size: file.size });
+      const check = EvidenceFile.safeParse({ name: file.name, size: file.size });
       if (!check.success) {
         setError(`${file.name}: ${check.error.issues[0]?.message ?? 'This file can’t be used.'}`);
         continue;

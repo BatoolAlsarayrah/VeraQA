@@ -20,4 +20,29 @@ describe('StatTiles', () => {
     expect(screen.getByText('2 Need more detail')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
+
+  it('puts the label first in one panel, with percentages, notes and empty values', () => {
+    render(
+      <StatTiles
+        joined
+        label="Summary"
+        stats={[
+          {
+            value: 90,
+            unit: '%',
+            label: 'Scenario coverage',
+            note: '19 of 21 approved requirements',
+          },
+          { value: null, unit: '%', label: 'Pass rate', note: 'No run yet' },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText('Scenario coverage: 90%. 19 of 21 approved requirements.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Pass rate: none yet. No run yet.')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Summary' })).toBeInTheDocument();
+  });
 });

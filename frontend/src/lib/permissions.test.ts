@@ -5,25 +5,64 @@ import { capabilitiesFor, homePath } from './permissions';
 describe('capabilitiesFor', () => {
   it('gives the project manager every capability, so a solo project can finish a defect', () => {
     expect(capabilitiesFor('project-manager').sort()).toEqual(
-      ['approve', 'edit', 'fix', 'manage', 'owner', 'test', 'trace', 'upload', 'workspace'].sort(),
+      [
+        'approve',
+        'approve-all',
+        'edit',
+        'fix',
+        'manage',
+        'owner',
+        'report',
+        'test',
+        'trace',
+        'upload',
+        'workspace',
+      ].sort(),
     );
   });
 
   it('gives the QA lead the same without the danger zone', () => {
     expect(capabilitiesFor('qa-lead')).not.toContain('owner');
     expect(capabilitiesFor('qa-lead').sort()).toEqual(
-      ['approve', 'edit', 'manage', 'test', 'trace', 'upload', 'workspace'].sort(),
+      [
+        'approve',
+        'approve-all',
+        'edit',
+        'manage',
+        'report',
+        'test',
+        'trace',
+        'upload',
+        'workspace',
+      ].sort(),
     );
   });
 
   it('lets a QA engineer test and edit drafts but not approve, upload or manage', () => {
     expect(capabilitiesFor('qa-engineer').sort()).toEqual(
-      ['edit', 'test', 'trace', 'workspace'].sort(),
+      ['edit', 'report', 'test', 'trace', 'workspace'].sort(),
     );
   });
 
   it('limits a developer to fixing their defects', () => {
     expect(capabilitiesFor('developer')).toEqual(['fix']);
+  });
+
+  it('takes Approve all from everyone when bulk approval is off', () => {
+    const rules = { bulkApproval: false, engineersReportDefects: true };
+
+    expect(capabilitiesFor('project-manager', rules)).not.toContain('approve-all');
+    expect(capabilitiesFor('qa-lead', rules)).not.toContain('approve-all');
+    expect(capabilitiesFor('qa-lead', rules)).toContain('approve');
+  });
+
+  it('takes reporting defects only from QA engineers when that rule is off', () => {
+    const rules = { bulkApproval: true, engineersReportDefects: false };
+
+    expect(capabilitiesFor('qa-engineer', rules)).not.toContain('report');
+    expect(capabilitiesFor('qa-engineer', rules)).toContain('test');
+    expect(capabilitiesFor('qa-lead', rules)).toContain('report');
+    expect(capabilitiesFor('project-manager', rules)).toContain('report');
   });
 
   it('returns a copy the caller cannot use to change the table', () => {

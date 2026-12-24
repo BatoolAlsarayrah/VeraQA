@@ -3,6 +3,18 @@
 require_once __DIR__ . "/bootstrap.php";
 require_once __DIR__ . "/../config/database.php";
 
+function invitation_utc_date($value)
+{
+    $date = new DateTime(
+        $value,
+        new DateTimeZone("Asia/Amman")
+    );
+
+    $date->setTimezone(new DateTimeZone("UTC"));
+
+    return $date->format("Y-m-d\\TH:i:s.v\\Z");
+}
+
 // Only allow GET requests.
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     api_error("method_not_allowed", "This request method is not allowed.", 405);
@@ -56,7 +68,7 @@ try {
                 "id" => (string) $row["inviter_id"],
                 "name" => $row["first_name"] . " " . $row["last_name"]
             ],
-            "at" => date(DATE_ATOM, strtotime($row["created_at"]))
+            "at" => invitation_utc_date($row["created_at"])
         ];
     }
 

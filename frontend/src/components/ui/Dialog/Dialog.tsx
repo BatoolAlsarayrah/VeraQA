@@ -10,7 +10,7 @@ type Props = {
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
-  size?: 'md' | 'sm';
+  size?: 'md' | 'sm' | 'wide';
   className?: string;
 };
 
@@ -25,7 +25,7 @@ export function Dialog({ open, onClose, title, children, actions, size = 'md', c
       aria-labelledby={titleId}
       className={cn(
         'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-auto rounded-control bg-surface p-0 text-text shadow-pop backdrop:bg-scrim open:animate-rise',
-        size === 'md' ? 'max-w-160' : 'max-w-120',
+        size === 'wide' ? 'max-w-[min(90vw,72rem)]' : size === 'md' ? 'max-w-160' : 'max-w-120',
         className,
       )}
     >

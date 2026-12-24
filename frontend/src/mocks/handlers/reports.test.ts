@@ -15,7 +15,7 @@ describe('reports', () => {
     const report = await request(ECOM, Report);
 
     expect(report).toMatchObject({
-      period: 'sprint',
+      period: '30d',
       requirements: { total: 26, approved: 21, pending: 5 },
       scenarioCoverage: { covered: 7, total: 21 },
       testCaseCoverage: { covered: 7, total: 21 },
@@ -36,10 +36,10 @@ describe('reports', () => {
   });
 
   it('shows the runs for the chosen period', async () => {
-    const sprint = await request(ECOM, Report);
+    const active = await request(ECOM, Report, { query: { period: 'active' } });
     const all = await request(ECOM, Report, { query: { period: 'all' } });
 
-    expect(sprint.runs.map((run) => run.number)).toEqual([12, 13]);
+    expect(active.runs.map((run) => run.number)).toEqual([12, 13]);
     expect(all.runs.map((run) => run.number)).toEqual([9, 10, 11, 12, 13]);
   });
 

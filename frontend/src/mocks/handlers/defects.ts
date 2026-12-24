@@ -2,14 +2,15 @@ import { z } from 'zod';
 
 import {
   AssignInput,
+  BlockedReason,
   type Defect,
   DefectInput,
   type DefectStatus,
   type DefectSummary,
+  EvidenceFile,
   NoteInput,
   ReasonInput,
   RetestInput,
-  ScreenshotFile,
 } from '@/types';
 
 import { api, type Context, created, fail } from '../api';
@@ -256,13 +257,31 @@ export function closeAfterRetest(
 
 export const defectHandlers = [
   api.post('/projects/:projectId/attachments', async (context) => {
-    const { me, projectId } = inProject(context, 'test');
+    const { me, member, projectId } = inProject(context);
+    const defectId = context.url.searchParams.get('defectId');
+    const defect = defectId
+      ? context.db.defects.find((entry) => entry.projectId === projectId && entry.id === defectId)
+      : undefined;
+
+    if (defectId) {
+      if (!defect || !visible(member, me.id, defect)) {
+        throw fail(404, 'not_found', 'Defect not found.');
+      }
+      const canAddAsQa = can(member, 'test');
+      const canAddAsDeveloper = can(member, 'fix') && defect.assigneeId === me.id;
+      if (!canAddAsQa && !canAddAsDeveloper) {
+        throw fail(404, 'not_found', 'Defect not found.');
+      }
+    } else if (!can(member, 'test')) {
+      throw fail(403, 'forbidden', 'Your role in this project doesn’t allow that.');
+    }
+
     const form = await context.request.formData();
     const file = form.get('file');
     if (!file || typeof file === 'string') {
-      throw fail(422, 'validation', invalid, { file: 'Choose an image first.' });
+      throw fail(422, 'validation', invalid, { file: 'Choose an image or video first.' });
     }
-    const check = ScreenshotFile.safeParse({ name: file.name, size: file.size });
+    const check = EvidenceFile.safeParse({ name: file.name, size: file.size });
     if (!check.success) {
       throw fail(422, 'validation', invalid, {
         file: check.error.issues[0]?.message ?? 'This file can’t be used.',
@@ -275,8 +294,56 @@ export const defectHandlers = [
       type: file.type || 'image/png',
       url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
     };
-    context.db.uploads.push({ projectId, personId: me.id, attachment });
+    if (defect) defect.evidence.push(attachment);
+    else context.db.uploads.push({ projectId, personId: me.id, attachment });
     return created(attachment);
+  }),
+
+  api.delete('/projects/:projectId/attachments/:attachmentId', (context) => {
+    const { me, member, projectId } = inProject(context);
+    const attachmentId = context.params.attachmentId ?? '';
+    const defect = context.db.defects.find(
+      (entry) =>
+        entry.projectId === projectId &&
+        entry.evidence.some((attachment) => attachment.id === attachmentId),
+    );
+    const attachment = defect?.evidence.find((entry) => entry.id === attachmentId);
+
+    if (!defect || !attachment || !visible(member, me.id, defect)) {
+      throw fail(404, 'not_found', 'Attachment not found.');
+    }
+
+    const canDeleteAsQa = can(member, 'test');
+    const canDeleteAsDeveloper = can(member, 'fix') && defect.assigneeId === me.id;
+    if (!canDeleteAsQa && !canDeleteAsDeveloper) {
+      throw fail(404, 'not_found', 'Attachment not found.');
+    }
+
+    defect.evidence = defect.evidence.filter((entry) => entry.id !== attachmentId);
+    return new Response(null, { status: 204 });
+  }),
+
+  api.get('/projects/:projectId/attachments/:attachmentId', (context) => {
+    const { me, member, projectId } = inProject(context);
+    const attachmentId = context.params.attachmentId ?? '';
+    const defect = context.db.defects.find(
+      (entry) =>
+        entry.projectId === projectId &&
+        entry.evidence.some((attachment) => attachment.id === attachmentId),
+    );
+    const attachment = defect?.evidence.find((entry) => entry.id === attachmentId);
+
+    if (!defect || !attachment || !visible(member, me.id, defect)) {
+      throw fail(404, 'not_found', 'Attachment not found.');
+    }
+
+    return new Response('mock-image', {
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'Content-Type': attachment.type,
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   }),
 
   api.get(BASE, (context) => {
@@ -310,7 +377,8 @@ export const defectHandlers = [
           run: z.number().int().positive(),
           testCaseId: z.string().min(1),
           step: z.number().int().positive(),
-          result: z.literal('failed'),
+          result: z.enum(['failed', 'blocked']),
+          reason: BlockedReason.optional(),
         }),
         actualNote: z.string().max(2000),
       }),
@@ -327,16 +395,15 @@ export const defectHandlers = [
 
   api.post(BASE, async (context) => {
     const { me, member, projectId } = inProject(context, 'test');
-    const input = await body(context.request, DefectInput);
-    const { db } = context;
-    const project = db.projects.find((entry) => entry.id === projectId);
-    if (member.role === 'qa-engineer' && project?.settings.rules.engineersReportDefects === false) {
+    if (!can(member, 'report')) {
       throw fail(
         403,
         'forbidden',
         'In this project, a QA lead reports defects. Ask your QA lead to report it.',
       );
     }
+    const input = await body(context.request, DefectInput);
+    const { db } = context;
     const assignee = db.memberships.find(
       (entry) => entry.projectId === projectId && entry.personId === input.assigneeId,
     );

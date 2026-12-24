@@ -119,9 +119,7 @@ describe('Report defect on Run a test', () => {
       expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
     );
     expect(within(form).getByLabelText('Severity')).toHaveValue('medium');
-    expect(within(form).getByLabelText('Expected')).toHaveValue(
-      'The expected behavior occurs.',
-    );
+    expect(within(form).getByLabelText('Expected')).toHaveValue('The expected behavior occurs.');
     expect(within(form).getByLabelText('Actual')).toHaveValue(actual);
     expect(getDb().defects).toHaveLength(defectsBefore);
     expect(entry('TC-032')?.result).toBe('not-run');
@@ -160,7 +158,10 @@ describe('Report defect on Run a test', () => {
     await user.click(screen.getByRole('button', { name: 'Or report a new defect' }));
     const form = await dialog();
     await user.type(within(form).getByLabelText('Actual'), actual);
-    await user.type(within(form).getByLabelText('Title'), 'Sign-in page is down');
+    await user.click(within(form).getByRole('button', { name: 'Draft with AI' }));
+    await waitFor(() =>
+      expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
+    );
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
     await screen.findByText(/^BUG-\d+ reported\./);
 
@@ -211,7 +212,7 @@ describe('Report defect on Run a test', () => {
     expect(screen.getByText(new RegExp(`^Blocked at step 1 by ${id} \\(Open\\)`))).toBeVisible();
   });
 
-  it('shows the server’s answer when QA engineers can’t report defects', async () => {
+  it('doesn’t offer Report defect when QA engineers can’t report defects', async () => {
     const user = userEvent.setup();
     const project = getDb().projects.find((item) => item.id === CLINIC);
     if (project) {
@@ -221,20 +222,32 @@ describe('Report defect on Run a test', () => {
 
     await mark(user, 1, 'Fail');
     await user.type(screen.getByLabelText('What actually happened?'), 'Double booked.');
-    await user.click(screen.getByRole('button', { name: 'Report defect' }));
-    const form = await dialog();
-    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 
-    expect(
-      await within(form).findByText(
-        'In this project, a QA lead reports defects. Ask your QA lead to report it.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
   });
 
   it('doesn’t offer a second report once one exists', async () => {
     visit(ECOM, 12, 'TC-031');
     expect(await screen.findByText(/^What actually happened:/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Environment on Run a test', () => {
+  it('keeps the environment a test used after Project settings removes it', async () => {
+    const project = getDb().projects.find((item) => item.id === ECOM);
+    if (project) project.settings.environments = ['Staging, Edge 131'];
+    const test = entry('TC-032');
+    if (test) test.environment = 'Staging, Firefox 132';
+    visit(ECOM, 12, 'TC-032');
+
+    const select = await screen.findByLabelText('Environment');
+
+    expect(select).toHaveValue('Staging, Firefox 132');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Staging, Firefox 132', 'Staging, Chrome 130', 'Staging, Edge 131']);
   });
 });

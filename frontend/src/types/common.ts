@@ -104,15 +104,25 @@ export const Attachment = z.object({
 });
 export type Attachment = z.infer<typeof Attachment>;
 
-export const ScreenshotFile = z.object({
-  name: z.string().regex(/\.(png|jpe?g)$/i, 'Use a PNG or JPG image.'),
-  size: z
-    .number()
-    .int()
-    .positive()
-    .max(10 * 1024 * 1024, 'Use an image of 10 MB or less.'),
-});
-export type ScreenshotFile = z.infer<typeof ScreenshotFile>;
+export const EvidenceFile = z
+  .object({
+    name: z.string().min(1),
+    size: z.number().int().positive(),
+  })
+  .superRefine(({ name, size }, context) => {
+    const lowerName = name.toLowerCase();
+    const image = /\.(png|jpe?g)$/.test(lowerName);
+    const video = /\.(mp4|webm)$/.test(lowerName);
+
+    if (!image && !video) {
+      context.addIssue({ code: 'custom', message: 'Use a PNG, JPG, MP4, or WebM file.' });
+    } else if (image && size > 10 * 1024 * 1024) {
+      context.addIssue({ code: 'custom', message: 'Use an image of 10 MB or less.' });
+    } else if (video && size > 50 * 1024 * 1024) {
+      context.addIssue({ code: 'custom', message: 'Use a video of 50 MB or less.' });
+    }
+  });
+export type EvidenceFile = z.infer<typeof EvidenceFile>;
 
 export function list<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item) });

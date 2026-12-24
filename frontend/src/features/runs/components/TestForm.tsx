@@ -5,7 +5,7 @@ import { FormProvider } from 'react-hook-form';
 import { ChainStrip, DiscardChanges } from '@/components/domain';
 import { FormError, useToast } from '@/components/ui';
 import { defectsQuery } from '@/features/defects';
-import { useApiForm, useMediaQuery } from '@/hooks';
+import { useApiForm, useCan, useMediaQuery } from '@/hooks';
 import { type Defect, outcome, ResultInput, type RunTest } from '@/types';
 
 import { saveResult } from '../api';
@@ -34,6 +34,7 @@ const settled = new Set(['closed', 'invalid']);
 
 export function TestForm({ projectId, test, active, onSaved }: Props) {
   const toast = useToast();
+  const canReport = useCan('report');
   const wide = useMediaQuery('(min-width: 901px)');
   const later = useRef(false);
   const [report, setReport] = useState<Source | null>(null);
@@ -166,7 +167,7 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
               defects={open}
               blockedNote={blockedNote}
               reported={test.defect !== null}
-              onReport={active ? (n, kind) => setReport({ n, kind }) : undefined}
+              onReport={active && canReport ? (n, kind) => setReport({ n, kind }) : undefined}
             />
           </div>
         </div>
@@ -182,6 +183,7 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
               ? (steps.find((step) => step.n === report.n)?.actual ?? '')
               : (blocked?.details ?? '')
           }
+          blockedReason={report.kind === 'blocked' ? (blocked?.reason ?? null) : null}
           environment={input.environment}
           onClose={() => setReport(null)}
           onReported={reported}

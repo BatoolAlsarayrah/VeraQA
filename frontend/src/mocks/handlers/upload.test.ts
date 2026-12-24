@@ -67,7 +67,7 @@ describe('SRS upload', () => {
   });
 });
 
-describe('screenshots for a defect report', () => {
+describe('evidence for a defect report', () => {
   const ECOM = '/projects/e-commerce-portal-v2';
 
   function attach(name: string, size: number, type: string, projectId = ECOM) {
@@ -93,11 +93,14 @@ describe('screenshots for a defect report', () => {
       },
     });
 
-  it('uploads a screenshot and gives it a URL for its thumbnail', async () => {
+  it('uploads image and video evidence and gives each a preview URL', async () => {
     const attachment = await attach('TC-032-step-2.jpg', 512, 'image/jpeg');
+    const video = await attach('walkthrough.mp4', 2048, 'video/mp4');
 
     expect(attachment).toMatchObject({ name: 'TC-032-step-2.jpg', size: 512, type: 'image/jpeg' });
     expect(attachment.url).toEqual(expect.any(String));
+    expect(video).toMatchObject({ name: 'walkthrough.mp4', size: 2048, type: 'video/mp4' });
+    expect(video.url).toEqual(expect.any(String));
   });
 
   it('links the uploads to the defect, with the test data from the report', async () => {
@@ -116,10 +119,10 @@ describe('screenshots for a defect report', () => {
     });
   });
 
-  it('takes PNG or JPG images of 10 MB or less', async () => {
+  it('takes PNG/JPG images up to 10 MB and MP4/WebM videos up to 50 MB', async () => {
     await expect(attach('notes.pdf', 100, 'application/pdf')).rejects.toMatchObject({
       status: 422,
-      fields: { file: 'Use a PNG or JPG image.' },
+      fields: { file: 'Use a PNG, JPG, MP4, or WebM file.' },
     });
     await expect(attach('huge.png', 10 * 1024 * 1024 + 1, 'image/png')).rejects.toMatchObject({
       status: 422,

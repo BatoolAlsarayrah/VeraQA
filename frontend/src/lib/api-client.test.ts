@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import {
   ContractError,
+  download,
   HttpError,
   NetworkError,
   none,
@@ -175,5 +176,35 @@ describe('request', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     await expect(request('/session', none)).rejects.toBeInstanceOf(NetworkError);
+  });
+});
+
+describe('download', () => {
+  it('saves the file under the name the server gives it', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:csv', revokeObjectURL: vi.fn() });
+    fetchMock.mockResolvedValueOnce(
+      new Response('Requirement,Title', {
+        headers: { 'Content-Disposition': 'attachment; filename="ecom-coverage.csv"' },
+      }),
+    );
+
+    await expect(download('/projects/ecom/reports/export.csv', 'coverage.csv')).resolves.toBe(
+      'ecom-coverage.csv',
+    );
+    expect(lastCall().init.credentials).toBe('include');
+    expect(click).toHaveBeenCalledOnce();
+    click.mockRestore();
+  });
+
+  it('throws the server’s message instead of saving an error page', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
+    reply(403, { error: { code: 'forbidden', message: 'Only project managers can do that.' } });
+
+    await expect(download('/projects/ecom/reports/export.csv', 'coverage.csv')).rejects.toThrow(
+      'Only project managers can do that.',
+    );
+    expect(click).not.toHaveBeenCalled();
+    click.mockRestore();
   });
 });

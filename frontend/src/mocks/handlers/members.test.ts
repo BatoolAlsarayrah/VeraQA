@@ -89,9 +89,9 @@ describe('roles', () => {
   it('leaves the project manager and the person’s own role alone', async () => {
     await expect(
       request(`${ECOM}/maria-ayman`, none, { method: 'PATCH', body: { role: 'developer' } }),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 422 });
     await expect(
       request(`${ECOM}/batool-hani`, none, { method: 'PATCH', body: { role: 'developer' } }),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 422 });
   });
 });

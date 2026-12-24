@@ -264,4 +264,26 @@ describe('defect draft', () => {
     });
     expect(getDb().defects).toHaveLength(defectsBefore);
   });
+
+  it('accepts a blocked test source with its reason without creating a defect', async () => {
+    const defectsBefore = getDb().defects.length;
+
+    await expect(
+      draftDefect('e-commerce-portal-v2', {
+        source: {
+          run: 12,
+          testCaseId: 'TC-032',
+          step: 1,
+          result: 'blocked',
+          reason: 'environment-down',
+        },
+        actualNote: 'The test environment is unavailable.',
+      }),
+    ).resolves.toMatchObject({
+      title: 'Draft defect for TC-032',
+      severity: 'medium',
+      expected: 'The expected behavior occurs.',
+    });
+    expect(getDb().defects).toHaveLength(defectsBefore);
+  });
 });

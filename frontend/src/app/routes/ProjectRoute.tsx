@@ -16,7 +16,7 @@ export function ProjectRoute() {
     if (membership) setCurrentProject(membership.projectId);
   }, [membership]);
 
-  if (!membership) return <Navigate to={paths.projects} replace />;
+  if (!membership) return <Navigate to={paths.projects} replace state={{ focus: true }} />;
   if (need && !membership.capabilities.includes(need)) {
     return <Navigate to={homePath(projectId, membership.capabilities)} replace />;
   }

@@ -7,11 +7,11 @@ This repository contains the React frontend, PHP API, MySQL schema and n8n workf
 | Workflow | n8n webhook path | Current PHP integration |
 |---|---|---|
 | WF-01 v3 | `POST /webhook/qa-agent/v3/analysis` | Wired for typed and uploaded SRS analysis. |
-| WF-02 v3 | `POST /webhook/qa-agent/v3/reanalyze` | Exported; dispatch and result persistence are not wired yet. |
+| WF-02 v3 | `POST /webhook/qa-agent/v3/reanalyze` | Wired for one-requirement re-analysis; project language and AI checks are read from MySQL, and authenticated callbacks replace only that requirement's findings and suggested rewrite. |
 | WF-03 v3 | `POST /webhook/qa-agent/v3/scenarios` | Wired for approved requirements without scenarios; authenticated callbacks persist scenario drafts for review. |
 | WF-04 v3 | `POST /webhook/qa-agent/v3/test-cases` | Wired for approved scenarios that do not already have test cases. Results are saved as `pending-review` drafts. |
 | WF-06 | `POST /webhook/qa-agent/v1/detect-duplicates` | Internal dependency called by WF-01. |
-| WF-07 v3 | `POST /webhook/qa-agent/v3/defect-draft` | Not wired; the app API has no AI defect-draft endpoint. Keep inactive. |
+| WF-07 v3 | `POST /webhook/qa-agent/v3/defect-draft` | Wired from failed- and blocked-test report forms through the authenticated project API; returns an editable, non-persisted draft. |
 
 WF-01 calls WF-06 over HTTP. In this Docker Compose setup, services reach one another by service name. Change the host in WF-01 if the n8n runtime cannot reach its own webhook at `http://localhost:5678`.
 
@@ -19,7 +19,7 @@ WF-01 calls WF-06 over HTTP. In this Docker Compose setup, services reach one an
 
 The Compose environment sets the backend-to-n8n URL to `http://n8n:5678` and the callback base URL to `http://backend`. These names are resolvable from containers on the Compose network; do not replace them with `localhost` for container-to-container traffic.
 
-The n8n startup script imports workflow JSON files on first initialization. Imported workflows are inactive. Open <http://localhost:5678>, configure the credential required by the workflows, then activate WF-03 v3 and WF-04 v3. Both use the n8n Groq Chat Model node; create a Groq API credential in n8n and select it for both nodes. Never paste the API key into this repository or into frontend environment variables.
+The n8n startup script imports workflow JSON files on first initialization. Imported workflows are inactive. Open <http://localhost:5678>, configure the credential required by the workflows, then activate the webhook workflows WF-01, WF-02, WF-03 v3, WF-04 v3, WF-06 and WF-07 v3. WF-03, WF-04 and WF-07 use the n8n Groq Chat Model node; create a Groq API credential in n8n and select it for those nodes. WF-06 must be active because WF-01 calls its webhook. Never paste the API key into this repository or into frontend environment variables.
 
 To exercise WF-03, use a project with at least one approved requirement that has no scenarios. Then approve the generated scenario drafts and start WF-04 from an approved scenario with no test case. The bundled SQL seed has two approved scenarios, each already linked to test cases; to test WF-04 locally, this optional fixture inserts `SC-003` under the sample `Test Project` without deleting or altering existing records:
 
@@ -43,4 +43,4 @@ Keep n8n credentials and callback tokens server-side. The backend creates a cryp
 
 WF-04's `callback.result` contains the standard result fields and internal draft data. The PHP callback maps those drafts into the database and returns only the frontend API contract: `drafted`, `read`, `covered`, `needsTestData`, and `groups`. Ignore `callback.result.ui`, which belongs to a separate static prototype. Map temporary IDs to permanent project IDs and preserve links to the existing scenario and requirement.
 
-The authoritative API contract for endpoint permissions, job shapes, and result fields is in the root `API.md`. WF-02 still needs its own backend dispatch/callback implementation before its n8n workflow can be exercised through the app.
+The authoritative API contract for endpoint permissions, job shapes, and result fields is in the root `API.md`. WF-02 is dispatched by `POST /projects/{p}/requirements/{id}/reanalyze`; it receives the project's saved language and AI checks and returns only the target requirement's updated findings and suggested rewrite. The callback preserves its text and status and ignores the workflow's prototype-only `result.ui` field.

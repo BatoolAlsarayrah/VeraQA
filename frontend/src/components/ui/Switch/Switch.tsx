@@ -24,7 +24,7 @@ export function Switch({ label, description, locked = false, className, ...props
         className,
       )}
     >
-      <span className="relative mt-0.5 inline-flex shrink-0">
+      <span className="relative inline-flex shrink-0">
         <input
           {...props}
           {...(locked && { checked: true, onChange: keepOn })}
@@ -34,13 +34,13 @@ export function Switch({ label, description, locked = false, className, ...props
           aria-disabled={locked || undefined}
           aria-describedby={describedBy || undefined}
           className={cn(
-            'peer h-5 w-9 appearance-none rounded-pill transition-[background-color] duration-200',
-            locked ? 'bg-sel-border' : 'cursor-pointer bg-border-2 checked:bg-primary-fill',
+            'peer h-6 w-10 appearance-none rounded-pill transition-[background-color] duration-200',
+            locked ? 'bg-text-3' : 'cursor-pointer bg-border-2 checked:bg-primary-fill',
           )}
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0.5 left-0.5 size-4 rounded-full bg-on-p transition-transform duration-250 ease-standard peer-checked:translate-x-4"
+          className="pointer-events-none absolute top-0.5 left-0.5 size-5 rounded-full bg-on-p transition-transform duration-250 ease-standard peer-checked:translate-x-4"
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

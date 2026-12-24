@@ -2,8 +2,8 @@ import { keepFilters, paths } from './paths';
 import { onForgetSession } from './session';
 
 // Back links return to the page you came from, with its filters: the list an item belongs to, or
-// a page that opens items from anywhere (Search, Notifications, My work, Traceability). Kept for
-// the tab, so a reload on an item still goes back to the filtered list.
+// a page that opens items from anywhere (Search, Notifications, My work, Traceability, Activity log,
+// Reports). Kept for the tab, so a reload on an item still goes back to the filtered list.
 const KEY = 'veraqa-trail';
 const KEEP = 50;
 
@@ -61,6 +61,8 @@ function hub(pathname: string) {
   if (pathname === paths.notifications) return 'Notifications';
   if (/^\/projects\/[^/]+\/my-work$/.test(pathname)) return 'My work';
   if (/^\/projects\/[^/]+\/traceability$/.test(pathname)) return 'Traceability';
+  if (/^\/projects\/[^/]+\/activity$/.test(pathname)) return 'Activity log';
+  if (/^\/projects\/[^/]+\/reports$/.test(pathname)) return 'Reports';
   return null;
 }
 
