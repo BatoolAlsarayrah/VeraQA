@@ -73,7 +73,7 @@ export function SettingsPage() {
             </Section>
             <Section
               title="AI analysis"
-              caption="What the AI looks for in requirements and rewrites."
+              caption="What the AI checks in new requirements and how it drafts suggested rewrites."
             >
               <AiAnalysis projectId={projectId} settings={settings.data} />
             </Section>

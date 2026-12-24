@@ -31,7 +31,7 @@ try {
     $defectPublicId = $_GET["defectId"] ?? null;
 
     if ($defectPublicId === null) {
-        // The existing upload-before-report flow remains available to QA.
+        // The upload-before-report flow is available to QA members.
         require_capability($member, "test");
     } else {
         if (

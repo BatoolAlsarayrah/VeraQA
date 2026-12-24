@@ -56,12 +56,6 @@ if (preg_match('#^notifications/([1-9][0-9]*)/read$#', $route, $matches)) {
 
     exit;
 }
-// Existing notification routing
-if (preg_match('#^notifications/([1-9][0-9]*)/read$#', $route, $matches)) {
-    $notificationId = $matches[1];
-    require __DIR__ . "/api/notifications/read.php";
-    exit;
-}
 
 // NEW BLOCK — insert here
 if (preg_match(
@@ -159,27 +153,6 @@ if (preg_match('#^projects/([1-9][0-9]*)/requirements(?:/([a-zA-Z0-9_-]+))?$#', 
 
             require __DIR__ . "/api/requirements/detail.php";
         }
-
-    } else {
-
-        require __DIR__ . "/api/requirements/index.php";
-    }
-
-    exit;
-}
-if (preg_match(
-    '#^projects/([1-9][0-9]*)/requirements(?:/([a-zA-Z0-9_-]+))?$#',
-    $route,
-    $matches
-)) {
-
-    $projectId = $matches[1];
-
-    if (isset($matches[2])) {
-
-        $requirementId = $matches[2];
-
-        require __DIR__ . "/api/requirements/detail.php";
 
     } else {
 

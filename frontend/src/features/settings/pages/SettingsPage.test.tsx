@@ -60,6 +60,24 @@ describe('Project settings, Details', () => {
     await waitFor(() => expect(screen.getAllByText('Library catalogue').length).toBeGreaterThan(0));
   });
 
+  it('clears a target date by saving null', async () => {
+    const projectPath = '/projects/e-commerce-portal-v2';
+    const { user } = visit(`${projectPath}/settings`);
+    const section = within(await details());
+    const targetDate = await section.findByLabelText(/Target date/);
+
+    expect(targetDate).not.toHaveValue('');
+    fireEvent.change(targetDate, { target: { value: '' } });
+    await user.click(section.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(
+        getDb().projects.find((project) => project.id === 'e-commerce-portal-v2')?.settings
+          .targetDate,
+      ).toBeNull();
+    });
+  });
+
   it('asks for a name before saving', async () => {
     const { user } = visit(`${P}/settings`);
     const section = within(await details());

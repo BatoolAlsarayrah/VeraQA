@@ -1199,7 +1199,7 @@ Errors: `404` for a defect that doesn't exist, or that a developer isn't assigne
 
 To add evidence to an existing defect, include `?defectId={id}` (for example, `?defectId=BUG-001`). The file is linked to that defect as part of the upload. A project member with `test` can add it; a developer with `fix` can add it only when the defect is assigned to them. The response includes its session-protected `url`.
 
-Removing a screenshot in the dialog only leaves its id out of the report; nothing is sent. Uploads that no defect links to can be deleted by the server after a day.
+Removing a screenshot in the dialog only leaves its id out of the report; nothing is sent. An upload not yet linked to a defect has no downloadable URL.
 
 Errors: `422 validation` with `fields.file`; `404` when the defect is not in the project or the member cannot access it.
 
@@ -1703,7 +1703,6 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
-
 - **2026-12-19 · `POST /projects/{p}/defects/draft`:** Implemented the AI-assisted defect draft endpoint using n8n, aligned the contract with the frontend, and enforced project defect reporting permissions.
 
 - **2026-12-19 · Project settings, Danger zone:** `POST /projects/{p}/transfer` and `DELETE /projects/{p}` moved from Later to Core; Change project manager and Delete project call them. `GET /projects/{p}/settings` gains `counts` (`requirements`, `testCases`, `runs`, `defects`) for the delete dialog. **Backend change:** build both endpoints (they aren't in the backend yet), with `owner`, the request bodies, `204` answers and `422` messages above: the transfer makes the chosen member project manager and the caller a QA lead in one step; the delete removes everything in the project for everyone, only when `confirmName` matches the name exactly. Add `counts` to the GET settings response.
@@ -1718,7 +1717,7 @@ Additions to the contract after the first full version, newest first.
 
 - **2026-12-19 · Report PDF:** Download PDF on Reports makes an A4 PDF in the browser from `GET /projects/{p}/reports`, so no PDF endpoint is needed. Documentation only: the backend doesn't need to change anything.
 
-- **2026-12-19 · `GET /projects/{p}/reports/export.csv`:** moved to Core; Download CSV on Reports calls it and saves the file under the name in `Content-Disposition`. Errors come back as the usual JSON error body, which the screen shows in a toast. **Backend change:** build this endpoint (it isn't in the backend yet), with `manage`, answering `text/csv` and `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`.
+- **2026-12-19 · `GET /projects/{p}/reports/export.csv`:** moved to Core; Download CSV on Reports calls it and saves the file under the name in `Content-Disposition`. The backend implementation requires `manage`, returns UTF-8 CSV with `Content-Disposition: attachment; filename="{projectId}-coverage.csv"`, and uses the usual JSON error body on failure.
 
 - **2026-12-18 · `GET /projects/{p}/reports`:** moved to Core; the Reports screen calls it. The `period` value `sprint` is now `active`, and the default is `30d`. **Backend change:** build this endpoint (it isn't in the backend yet), taking `period` as `active`, `30d` or `all`.
 
@@ -1730,7 +1729,7 @@ Additions to the contract after the first full version, newest first.
 - **2026-12-11 · Contract clarified:** no request or response shape changed. Search gives developers only their assigned defects, and its `status` values are listed per type. Run detail and Run a test list their `404`s. Assign on a defect lists `403` and `fields.assigneeId`. Typed requirements come back as `origin: "person"` with `confidence: null`, and can have findings. The dashboard's `attention` has a table of which fields each `kind` sets. Invitations name the Projects invite dialog as their screen, the activity log isn't called by the dashboard, and the Later endpoints whose screens aren't built yet say so. Run a test notes that unsaved step results stay in the browser.
 - **2026-12-11 · Origin of scenarios and test cases:** `origin` on scenarios and test cases is always `ai`, since people can't create them, only generation jobs. The frontend refuses any other value as a contract error. Requirements keep `ai` or `person`.
 
-- **2026-12-10 · Evidence moved into the defect report:** screenshots now belong only to a defect. `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` are gone, and so is `evidence` on a run's test. Report defect uploads each screenshot to the new `POST /projects/{p}/attachments` (Later) and sends the ids as `attachmentIds` with `POST /projects/{p}/defects`, which also gains `testData` (label/value rows copied from the test). A defect carries `testData`, shown in Details next to Environment, developers included.
+- **2026-12-10 · Evidence moved into the defect report:** screenshots now belong only to a defect. `POST /projects/{p}/runs/{run}/tests/{tc}/evidence` and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` are gone, and so is `evidence` on a run's test. Report defect uploads each screenshot to the new Core endpoint `POST /projects/{p}/attachments` and sends the ids as `attachmentIds` with `POST /projects/{p}/defects`, which also gains `testData` (label/value rows copied from the test). A defect carries `testData`, shown in Details next to Environment, developers included.
 - **2026-12-09 · Traceability:** `GET /projects/{p}/traceability` moved to Core, and each test case carries `lastRun` (`{ "number", "name", "step" }` or `null`) for the Test runs column of the map.
 - **2026-12-09 · Defect detail:** `POST /projects/{p}/defects/{id}/assign` moved to Core for Change next to Assigned developer. Lifecycle actions and `assign` are held until their Undo toast closes, then sent in order with `keepalive`; the contract itself is unchanged.
 - **2026-12-07 · Run a test, Evidence:** attachments gained `url` (`string | null`) for thumbnails, and `DELETE /projects/{p}/runs/{run}/tests/{tc}/evidence/{id}` (Later) removes a screenshot from a test.
@@ -1745,7 +1744,7 @@ Additions to the contract after the first full version, newest first.
 - **2026-12-02 · Scenario review:** `POST /projects/{p}/scenarios/{id}/return-to-review` was added (Core) for Undo on the Test scenarios list, and `POST /projects/{p}/scenarios/approve-all` moved to Core for Approve all pending.
 - **2026-12-02 · Scenario generation:** `GET /projects/{p}/jobs?active=true` also feeds the banner for scenario and test-case generation, shown to people with `approve`: "Drafting test scenarios, 9 of 21 requirements read", then "9 scenario drafts are ready for review" with a Review link. `GET /projects/{p}/scenarios` is also read on Requirements to count the approved requirements without scenarios. `POST /jobs/{id}/cancel` stays Later; the generation pages' Cancel uses it in the mock.
 - **2026-12-02 · `POST /projects/{p}/requirements/approve-all`:** moved to Core. Requirements uses it for Approve all without findings.
-- **2026-12-02 · `POST /projects/{p}/requirements/{id}/reanalyze`:** added (Later). Re-analyze on the review panel starts a one-requirement analysis job that refreshes the findings and the suggested rewrite.
+- **2026-12-02 · `POST /projects/{p}/requirements/{id}/reanalyze`:** added as a Core endpoint. Re-analyze on the review panel starts an analysis job for one requirement, dispatches WF-02, and refreshes its findings and suggested rewrite through the authenticated callback.
 - **2026-12-02 · `POST /projects/{p}/requirements/{id}/accept-rewrite`:** takes an optional `{ "text" }`, the rewrite as edited before accepting it. It moved to Core with `return-to-review` and `findings/{n}/resolve`, which the review panel uses for Undo, Return to review and Resolve.
 - **2026-12-02 · `GET /projects/{p}/requirements/{id}`:** the requirement carries `original` (the first text, once it has changed), `addedBy` and `addedAt` (who added it and when), and each finding carries `phrase` (the words in the text it's about). The review panel uses them for the "Original text" line, the "Uploaded by" line and the numbered highlights.
 - **2026-12-02 · `PATCH /projects/{p}/requirements/{id}`:** needs `approve` instead of `edit`. Only QA leads and project managers edit requirements; a QA engineer is read-only on them and gets `403`.
@@ -1772,6 +1771,6 @@ Additions to the contract after the first full version, newest first.
 
    **Backend answer:** CSV export is implemented through `GET /projects/{p}/reports/export.csv`. PDF generation remains frontend-side. No backend PDF endpoint is required.
 
-5. **Defect drafts.** `POST /projects/{p}/defects/draft` is in the endpoint table (Later), but nothing says what it does yet. What does it take and return: a draft built from a failed step, a saved report that isn't sent yet, or something else? And does it need `test`? The frontend will add its schema and screen once that's agreed.
+5. **Defect drafts.** Resolved: `POST /projects/{p}/defects/draft` is a Core endpoint for generating an editable, non-persisted draft from a failed test step. It requires `report`; the request, response and implementation are documented under Defects.
 
    **Backend answer:** Implemented using n8n for AI-assisted defect generation. The endpoint requires `report` and accepts a source containing the run number, test case ID and failed step number, together with an optional `actualNote`. It returns an editable AI-generated defect draft without persisting it. The complete request and response are documented in the Defects section.
