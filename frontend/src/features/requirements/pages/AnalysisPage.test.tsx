@@ -93,7 +93,9 @@ describe('AI analysis', () => {
     expect(await screen.findByText(/1 duplicate requirement detected/)).toHaveTextContent(
       'Matching submissions were retained as drafts for review instead of being skipped. Compare them with the existing requirement before approving.',
     );
-    expect(getDb().requirements.filter((entry) => entry.text.startsWith(statement))).toHaveLength(1);
+    expect(getDb().requirements.filter((entry) => entry.text.startsWith(statement))).toHaveLength(
+      1,
+    );
   });
 
   it('says where a failed analysis stopped and offers to try again', async () => {

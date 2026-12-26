@@ -38,7 +38,7 @@ export function GenerateScenarios({ projectId, approved, variant = 'ai' }: Props
   return (
     <Button variant={variant} loading={busy} onClick={() => void start()}>
       <span>
-        Generate scenarios from <Tick value={ready} /> approved
+        Generate scenarios for <Tick value={ready} /> new requirements
       </span>
     </Button>
   );

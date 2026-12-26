@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { TestDataList } from '@/components/domain';
+import { AiDraftMark, TestDataList } from '@/components/domain';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui';
 import { useApiForm } from '@/hooks';
 import { errorMessage } from '@/lib';
-import type { Defect, RunTest, Severity } from '@/types';
+import type { BlockedReason, Defect, RunTest, Severity } from '@/types';
 
 import { ReportForm, type Source } from '../report';
 import type { Screenshots as Shots } from '../useScreenshots';
@@ -21,6 +21,7 @@ const severities: [Severity, string][] = [
 type Props = {
   test: RunTest;
   source: Source;
+  blockedReason: BlockedReason | null;
   developers: { id: string; name: string }[];
   defaults: ReportForm;
   environment: string;
@@ -37,9 +38,10 @@ type Props = {
 };
 
 export function ReportFields(props: Props) {
-  const { test, source, developers, defaults, environment, screenshots } = props;
+  const { test, source, blockedReason, developers, defaults, environment, screenshots } = props;
   const { onDraft, onSubmit, onReported, onClose } = props;
   const [drafting, setDrafting] = useState(false);
+  const [aiDrafted, setAiDrafted] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const {
     form,
@@ -68,6 +70,7 @@ export function ReportFields(props: Props) {
       form.setValue('severity', values.severity, options);
       if (values.expected !== null) form.setValue('expected', values.expected, options);
       if (values.actual !== null) form.setValue('actual', values.actual, options);
+      setAiDrafted(true);
     } catch (error) {
       setDraftError(errorMessage(error));
     } finally {
@@ -85,16 +88,24 @@ export function ReportFields(props: Props) {
             <p className="text-body-sm text-text-2">
               AI uses this test and its test data to prepare editable suggestions.
             </p>
-            <Button
-              type="button"
-              variant="ai"
-              loading={drafting}
-              disabled={busy}
-              onClick={() => void draft()}
-            >
-              Draft with AI
-            </Button>
+            <div className="flex items-center gap-2">
+              {aiDrafted && <AiDraftMark label />}
+              <Button
+                type="button"
+                variant="ai"
+                loading={drafting}
+                disabled={busy || (source.kind === 'blocked' && !blockedReason)}
+                onClick={() => void draft()}
+              >
+                Draft with AI
+              </Button>
+            </div>
           </div>
+          {source.kind === 'blocked' && !blockedReason && (
+            <p className="text-body-sm text-text-2">
+              Select a reason for the blocked test before drafting with AI.
+            </p>
+          )}
           {draftError && (
             <p role="alert" className="text-body-sm text-bad">
               {draftError}

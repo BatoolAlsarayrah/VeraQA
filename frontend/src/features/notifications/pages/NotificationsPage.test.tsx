@@ -64,7 +64,9 @@ describe('Notifications', () => {
     await user.click(within(today).getAllByRole('link')[0] as HTMLElement);
 
     await waitFor(() => expect(unreadInDb()).toBe(before - 1));
-    expect(router.state.location.pathname).toBe('/projects/e-commerce-portal-v2/defects/BUG-007');
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/projects/e-commerce-portal-v2/defects/BUG-007'),
+    );
   });
 
   it('marks everything read at once', async () => {

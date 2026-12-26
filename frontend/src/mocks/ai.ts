@@ -207,26 +207,20 @@ export function analyze(
   if ('text' in input) {
     for (const line of lines(input.text)) {
       const normalized = normalizeRequirementText(line);
-      if (seen.has(normalized)) {
-        duplicates += 1;
-        continue;
-      }
+      if (seen.has(normalized)) duplicates += 1;
       seen.add(normalized);
       drafts.push({ draft: typedDraft(line), source: { file: null, page: null, addedBy } });
     }
   } else {
     const candidates = fromFiles.slice(0, input.files.length * 3);
-    const unused = candidates.filter((entry) => {
+    const submissions = candidates.map((entry) => {
       const normalized = normalizeRequirementText(entry.text);
-      if (seen.has(normalized)) {
-        duplicates += 1;
-        return false;
-      }
+      if (seen.has(normalized)) duplicates += 1;
       seen.add(normalized);
-      return true;
+      return entry;
     });
     for (const file of input.files) {
-      unused.splice(0, 3).forEach((draft, index) => {
+      submissions.splice(0, 3).forEach((draft, index) => {
         drafts.push({ draft, source: { file: file.name, page: 2 + index * 3, addedBy } });
       });
     }

@@ -68,27 +68,39 @@ export function DefectDetails({
       <Block label="Steps to reproduce">
         <ol className="list-inside list-decimal text-body text-text">
           {steps.map((step, index) => (
-            <li key={index}>{step}</li>
+            <li key={index} dir="auto">
+              {step}
+            </li>
           ))}
         </ol>
       </Block>
       <div className="grid gap-x-8 gap-y-4 @min-[34rem]:grid-cols-2">
         <Block label="Expected">
-          <p className="text-body text-text">{expected}</p>
+          <p dir="auto" className="text-body text-text">
+            {expected}
+          </p>
         </Block>
         <Block label="Actual">
-          <p className="text-body text-text">{actual}</p>
+          <p dir="auto" className="text-body text-text">
+            {actual}
+          </p>
         </Block>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-1.5 text-body-sm">
           <dt className="text-text-2">Environment</dt>
-          <dd className="font-medium text-text">{environment}</dd>
+          <dd dir="auto" className="font-medium text-text">
+            {environment}
+          </dd>
           <dt className="text-text-2">Assigned developer</dt>
           <dd className="flex flex-wrap items-center gap-x-3 font-medium text-text">
-            {assignee.id === meId ? `${assignee.name} (you)` : assignee.name}
+            <span dir="auto">
+              {assignee.id === meId ? `${assignee.name} (you)` : assignee.name}
+            </span>
             {change}
           </dd>
           <dt className="text-text-2">Reported by</dt>
-          <dd className="font-medium text-text">{reporter.name}</dd>
+          <dd dir="auto" className="font-medium text-text">
+            {reporter.name}
+          </dd>
         </dl>
         {testData.length > 0 && (
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -96,8 +108,12 @@ export function DefectDetails({
             <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-body-sm">
               {testData.map((item) => (
                 <div key={item.label} className="col-span-full grid grid-cols-subgrid">
-                  <dt className="text-text-2">{item.label}</dt>
-                  <dd className="font-medium break-words text-text">{item.value}</dd>
+                  <dt dir="auto" className="text-text-2">
+                    {item.label}
+                  </dt>
+                  <dd dir="auto" className="font-medium break-words text-text">
+                    {item.value}
+                  </dd>
                 </div>
               ))}
             </dl>

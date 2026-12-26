@@ -16,7 +16,7 @@ beforeAll(() => {
 
 function upload(projectId: string, files: [name: string, size: number][]) {
   const form = new FormData();
-  for (const [name, size] of files) form.append('files', new File(['x'.repeat(size)], name));
+  for (const [name, size] of files) form.append('files[]', new File(['x'.repeat(size)], name));
   return request(`/projects/${projectId}/srs`, JobStart, { method: 'POST', form });
 }
 

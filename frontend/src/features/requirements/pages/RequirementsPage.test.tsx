@@ -56,7 +56,7 @@ describe('Requirements review', () => {
     );
     expect(screen.getByRole('link', { name: 'Add requirements' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /^Generate scenarios from \d+ approved$/ }),
+      screen.getByRole('button', { name: /^Generate scenarios for \d+ new requirements$/ }),
     ).toBeInTheDocument();
   });
 

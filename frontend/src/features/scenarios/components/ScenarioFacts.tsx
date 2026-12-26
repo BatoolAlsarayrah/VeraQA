@@ -12,7 +12,9 @@ function Fact({ label, children }: { label: string; children: string }) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-label text-text">{label}</dt>
-      <dd className="whitespace-pre-line text-body text-text">{children}</dd>
+      <dd dir="auto" className="text-body whitespace-pre-line text-text">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -50,8 +52,12 @@ export function ScenarioFacts({ projectId, scenario }: { projectId: string; scen
           <dl className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] gap-x-8 gap-y-1.5 text-body">
             {testData.map((item) => (
               <div key={item.label} className="contents">
-                <dt className="text-text-2">{item.label}</dt>
-                <dd className="break-words text-text">{item.value}</dd>
+                <dt dir="auto" className="text-text-2">
+                  {item.label}
+                </dt>
+                <dd dir="auto" className="break-words text-text">
+                  {item.value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -67,9 +73,11 @@ export function ScenarioFacts({ projectId, scenario }: { projectId: string; scen
                   className="self-start text-body text-text no-underline hover:underline"
                 >
                   <span className="mr-2 text-id font-semibold">{entry.id}</span>
-                  {entry.title}
+                  <span dir="auto">{entry.title}</span>
                 </Link>
-                <span className="text-caption text-text-3">{caseLine(entry)}</span>
+                <span dir="auto" className="text-caption text-text-3">
+                  {caseLine(entry)}
+                </span>
               </li>
             ))}
           </ul>

@@ -33,12 +33,17 @@ function Name({ file }: { file: Attachment }) {
       target="_blank"
       rel="noreferrer"
       title={file.name}
+      dir="auto"
       className="min-w-0 flex-1 truncate text-body-sm font-medium text-text no-underline hover:underline"
     >
       {file.name}
     </a>
   ) : (
-    <span title={file.name} className="min-w-0 flex-1 truncate text-body-sm font-medium text-text">
+    <span
+      title={file.name}
+      dir="auto"
+      className="min-w-0 flex-1 truncate text-body-sm font-medium text-text"
+    >
       {file.name}
     </span>
   );
@@ -79,7 +84,7 @@ export function EvidenceChip({ file, note, onRemove, confirmRemove = false }: Pr
           {isImage ? (
             <img src={file.url ?? undefined} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="text-[0.55rem] font-bold tracking-wide text-text-2">
+            <span className="text-caption font-bold tracking-wide text-text-2">
               {kind(file.type)}
             </span>
           )}
@@ -142,7 +147,7 @@ export function EvidenceChip({ file, note, onRemove, confirmRemove = false }: Pr
                 playsInline
                 preload="metadata"
                 aria-label={file.name}
-                className="bg-black max-h-[75dvh] max-w-full rounded-sm"
+                className="max-h-[75dvh] max-w-full rounded-sm bg-rail"
               >
                 <source src={file.url ?? undefined} type={file.type} />
                 Your browser does not support this video format.
@@ -154,7 +159,9 @@ export function EvidenceChip({ file, note, onRemove, confirmRemove = false }: Pr
                 className="max-h-[75dvh] max-w-full rounded-sm object-contain"
               />
             )}
-            <figcaption className="text-caption text-text-2">{file.name}</figcaption>
+            <figcaption dir="auto" className="text-caption text-text-2">
+              {file.name}
+            </figcaption>
           </figure>
         </Dialog>
       )}
@@ -173,8 +180,11 @@ export function EvidenceChip({ file, note, onRemove, confirmRemove = false }: Pr
         >
           <div className="flex flex-col gap-2">
             <p className="text-body-sm text-text-2">
-              Delete <span className="font-medium text-text">{file.name}</span> from this defect?
-              This can’t be undone.
+              Delete{' '}
+              <span dir="auto" className="font-medium text-text">
+                {file.name}
+              </span>{' '}
+              from this defect? This can’t be undone.
             </p>
             {removeError && (
               <p role="alert" className="text-body-sm text-bad">

@@ -53,6 +53,16 @@ describe('request', () => {
     expect(lastCall().init.method).toBe('GET');
   });
 
+  it('uses a safe local origin when window is unavailable', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '');
+    vi.stubGlobal('window', undefined);
+    reply(200, { myWork: 0, openDefects: 0 });
+
+    await request('/projects/p/counts', Counts);
+
+    expect(lastCall().url).toBe('http://localhost/api/projects/p/counts');
+  });
+
   it('adds query params and leaves out empty filters', async () => {
     reply(200, { myWork: 0, openDefects: 0 });
 

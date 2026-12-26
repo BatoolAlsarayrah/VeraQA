@@ -58,13 +58,13 @@ The development frontend uses the mock API by default. For frontend scripts, run
 
 ## Project layout
 
-| Path | Contents |
-| --- | --- |
-| `frontend/` | React 19, TypeScript, and Vite application |
-| `backend/` | PHP API, Dockerfile, and n8n workflows |
+| Path                             | Contents                                                      |
+| -------------------------------- | ------------------------------------------------------------- |
+| `frontend/`                      | React 19, TypeScript, and Vite application                    |
+| `backend/`                       | PHP API, Dockerfile, and n8n workflows                        |
 | `database/graduationproject.sql` | Development schema and seed data used on first Docker startup |
-| `docker-compose.yml` | Local multi-service stack |
-| `API.md` | API contract and frontend integration notes |
-| `INSTALLATION.md` | Concise setup and troubleshooting guide |
+| `docker-compose.yml`             | Local multi-service stack                                     |
+| `API.md`                         | API contract and frontend integration notes                   |
+| `INSTALLATION.md`                | Concise setup and troubleshooting guide                       |
 
 Uploaded files and database state live in Docker volumes, not in the repository. The SQL seed is for development/demo use only.

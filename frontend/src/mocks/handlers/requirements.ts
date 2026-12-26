@@ -6,6 +6,7 @@ import {
   type Requirement,
   RequirementInput,
   type RequirementSummary,
+  RequirementTitleInput,
   SrsFile,
   TypedRequirementsInput,
 } from '@/types';
@@ -235,7 +236,9 @@ export const requirementHandlers = [
   api.post('/projects/:projectId/srs', async (context) => {
     const { me, projectId } = inProject(context, 'upload');
     const form = await context.request.formData();
-    const files = form.getAll('files').filter((entry): entry is File => typeof entry !== 'string');
+    const files = form
+      .getAll('files[]')
+      .filter((entry): entry is File => typeof entry !== 'string');
     if (!files.length) {
       throw fail(422, 'validation', 'Check the highlighted fields, then try again.', {
         files: 'Choose a file first, or type the requirements in.',
@@ -294,6 +297,23 @@ export const requirementHandlers = [
 
   api.get(`${BASE}/:requirementId`, (context) => {
     const { record } = load(context, 'workspace');
+    return view(context.db, record);
+  }),
+
+  api.patch(`${BASE}/:requirementId/title`, async (context) => {
+    const { me, record } = load(context, 'approve');
+    const { title } = await body(context.request, RequirementTitleInput);
+    if (record.title !== title) {
+      record.title = title;
+      record.history.push(event(by(me.id), 'edited', 'Title updated.'));
+      addActivity(context.db, {
+        projectId: record.projectId,
+        actor: by(me.id),
+        type: 'requirements',
+        action: 'edited',
+        item: { type: 'requirement', id: record.id, title },
+      });
+    }
     return view(context.db, record);
   }),
 

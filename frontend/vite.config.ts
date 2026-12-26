@@ -21,15 +21,16 @@ export default defineConfig(({ mode }) => {
     // frontend/; the dev server keeps Vite's default allow list.
     server: mode === 'test' ? { fs: { allow: ['..'] } } : {},
     test: {
+      env: { VITE_API_MODE: 'mock' },
       environment: 'jsdom',
       setupFiles: ['./vitest.setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
       // Page tests render the whole app through the router and mock server; with every worker busy
       // they can pass Vitest's 5s default.
-      testTimeout: 10_000,
+      testTimeout: 20_000,
       // Vitest empties every CSS import by default; the PDF reads its colors from tokens.css.
       css: { include: [/tokens\.css/] },
-      maxWorkers: '50%',
+      maxWorkers: 2,
       restoreMocks: true,
       unstubGlobals: true,
     },

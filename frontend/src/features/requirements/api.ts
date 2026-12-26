@@ -108,9 +108,17 @@ export async function editRequirement(projectId: string, id: string, input: Requ
   return saved(projectId, requirement);
 }
 
+export async function updateRequirementTitle(projectId: string, id: string, title: string) {
+  const requirement = await request(`${item(projectId, id)}/title`, Requirement, {
+    method: 'PATCH',
+    body: { title },
+  });
+  return saved(projectId, requirement);
+}
+
 export async function uploadSrs(projectId: string, files: File[]) {
   const form = new FormData();
-  for (const file of files) form.append('files', file);
+  for (const file of files) form.append('files[]', file);
   const { jobId } = await request(`${path(projectId)}/srs`, JobStart, { method: 'POST', form });
   return startedJob(projectId, 'analysis', jobId);
 }
