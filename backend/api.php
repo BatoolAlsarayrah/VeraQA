@@ -106,7 +106,19 @@ if (preg_match(
     exit;
 }
 if (preg_match(
-    '#^projects/([1-9][0-9]*)/requirements/([a-zA-Z0-9_-]+)/priority$#',
+    '#^projects/([1-9][0-9]*)/requirements/([a-zA-Z0-9_-]+)/title$',
+    $route,
+    $matches
+)) {
+
+    $projectId = $matches[1];
+    $requirementId = $matches[2];
+
+    require __DIR__ . "/api/requirements/title.php";
+    exit;
+}
+if (preg_match(
+    '#^projects/([1-9][0-9]*)/requirements/([a-zA-Z0-9_-]+)/priority$',
     $route,
     $matches
 )) {

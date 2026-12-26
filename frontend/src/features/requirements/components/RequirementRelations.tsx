@@ -31,9 +31,13 @@ export function RequirementRelations({ projectId, relations }: Props) {
               className="font-medium text-primary hover:underline"
             >
               <span className="text-id">{relation.related}</span>
-              {relation.relatedTitle ? ` · ${relation.relatedTitle}` : ''}
+              {relation.relatedTitle && <span dir="auto"> · {relation.relatedTitle}</span>}
             </Link>
-            {relation.description && <p className="mt-1 text-text-2">{relation.description}</p>}
+            {relation.description && (
+              <p dir="auto" className="mt-1 text-text-2">
+                {relation.description}
+              </p>
+            )}
           </li>
         ))}
       </ul>

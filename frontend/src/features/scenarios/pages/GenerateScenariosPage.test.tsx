@@ -70,7 +70,7 @@ describe('Generate scenarios', () => {
     const router = visit('/requirements');
 
     const [start] = await screen.findAllByRole('button', {
-      name: `Generate scenarios from ${String(total)} approved`,
+      name: `Generate scenarios for ${String(total)} new requirements`,
     });
     if (start) await userEvent.click(start);
 
@@ -198,7 +198,7 @@ describe('Generate scenarios', () => {
     slowJob(await generateScenarios(ECOM), 0.2);
     visit('/requirements');
 
-    const [start] = await screen.findAllByRole('button', { name: /^Generate scenarios from/ });
+    const [start] = await screen.findAllByRole('button', { name: /^Generate scenarios for/ });
     if (start) await userEvent.click(start);
 
     expect(

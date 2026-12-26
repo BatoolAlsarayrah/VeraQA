@@ -211,6 +211,31 @@ describe('Deciding on requirements', () => {
     expect(await within(region).findByText(/^Decided by /)).toBeInTheDocument();
     expect(within(region).queryByRole('button', { name: 'Return to review' })).toBeNull();
     expect(within(region).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(within(region).getByRole('button', { name: 'Edit title' })).toBeInTheDocument();
+  });
+
+  it('renames an approved requirement without reopening it or its scenarios', async () => {
+    const { user } = visit('REQ-014');
+    const region = await panel('REQ-014');
+    const record = getDb().requirements.find((entry) => entry.id === 'REQ-014');
+    const scenarios = getDb().scenarios.filter((entry) => entry.requirementId === 'REQ-014');
+    if (!record) throw new Error('Expected seeded REQ-014');
+    const previousScenarioStatuses = scenarios.map(({ id, status }) => [id, status]);
+    const title = 'رفض الكميات خارج حدود الشراء';
+
+    await user.click(await within(region).findByRole('button', { name: 'Edit title' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit title for REQ-014' });
+    expect(dialog).toHaveTextContent('The requirement status and its scenarios stay the same.');
+    await user.clear(within(dialog).getByLabelText('Title'));
+    await user.type(within(dialog).getByLabelText('Title'), title);
+    await user.click(within(dialog).getByRole('button', { name: 'Save title' }));
+
+    expect(
+      await screen.findByText('Title for REQ-014 saved. Approval and scenarios were kept.'),
+    ).toBeInTheDocument();
+    expect(record).toMatchObject({ title, status: 'approved' });
+    expect(scenarios.map(({ id, status }) => [id, status])).toEqual(previousScenarioStatuses);
+    expect(region).toHaveTextContent('Approved');
   });
 
   it('approves every requirement without findings at once, and undoes them together', async () => {
@@ -256,7 +281,7 @@ describe('Deciding on requirements', () => {
       screen.getByText('25 approved, 1 rejected. The approved ones are ready for test scenarios.'),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole('button', { name: /^Generate scenarios from \d+ approved$/ }),
+      screen.getAllByRole('button', { name: /^Generate scenarios for \d+ new requirements$/ }),
     ).toHaveLength(2);
   });
 });

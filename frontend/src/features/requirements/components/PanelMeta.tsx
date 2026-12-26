@@ -14,6 +14,7 @@ import type { Requirement } from '@/types';
 import { story } from '../story';
 import { EditDialog } from './EditDialog';
 import { PrioritySelect } from './PrioritySelect';
+import { TitleDialog } from './TitleDialog';
 
 type Props = {
   projectId: string;
@@ -57,6 +58,7 @@ function source({ source, origin }: Requirement) {
 export function PanelMeta({ projectId, requirement, meId, canDecide }: Props) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
   const { id, section, status, assignee, type, priority, confidence } = requirement;
   const meta = [
     ['Type', type === 'functional' ? 'Functional' : 'Non-functional'],
@@ -93,6 +95,11 @@ export function PanelMeta({ projectId, requirement, meId, canDecide }: Props) {
               Edit
             </Button>
           )}
+          {canDecide && (
+            <Button variant="ghost" size="sm" onClick={() => setEditingTitle(true)}>
+              Edit title
+            </Button>
+          )}
         </span>
       </header>
       {editing && (
@@ -104,6 +111,18 @@ export function PanelMeta({ projectId, requirement, meId, canDecide }: Props) {
           onSaved={() => {
             setEditing(false);
             toast(`Changes to ${id} saved.`);
+          }}
+        />
+      )}
+      {editingTitle && (
+        <TitleDialog
+          projectId={projectId}
+          requirement={requirement}
+          open
+          onClose={() => setEditingTitle(false)}
+          onSaved={() => {
+            setEditingTitle(false);
+            toast(`Title for ${id} saved. Approval and scenarios were kept.`);
           }}
         />
       )}

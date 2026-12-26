@@ -139,6 +139,7 @@
   --breakpoint-tablet: 56.3125rem;
   --breakpoint-desktop: 68.8125rem;
   --breakpoint-wide: 100rem;
+  --container-dialog-wide: 72rem;
 
   --radius-inner: 4px;
   --radius-sm: 6px;

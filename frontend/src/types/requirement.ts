@@ -82,6 +82,11 @@ export const RequirementInput = z.object({
 });
 export type RequirementInput = z.infer<typeof RequirementInput>;
 
+export const RequirementTitleInput = z.object({
+  title: z.string().trim().min(1, 'Give the requirement a short title.').max(255),
+});
+export type RequirementTitleInput = z.infer<typeof RequirementTitleInput>;
+
 export const EditedRewrite = z.object({
   text: z.string().trim().min(1, 'Write the new text, or cancel the edit.'),
 });

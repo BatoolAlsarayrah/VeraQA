@@ -47,6 +47,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Requirements     | `POST /projects/{p}/requirements/{id}/reject`               | Core  |
 | Requirements     | `PATCH /projects/{p}/requirements/{id}`                     | Core  |
 | Requirements     | `PATCH /projects/{p}/requirements/{id}/priority`            | Core  |
+| Requirements     | `PATCH /projects/{p}/requirements/{id}/title`               | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/accept-rewrite`       | Core  |
 | Requirements     | `POST /projects/{p}/requirements/{id}/return-to-review`     | Core  |
 | Requirements     | `POST /projects/{p}/requirements/approve-all`               | Core  |
@@ -1242,7 +1243,7 @@ Errors: `422 validation` with `fields.assigneeId` for someone who can't fix defe
 
 #### `POST /projects/{p}/defects/draft` · Core
 
-`test`. Generates an AI-assisted defect draft from a failed test step. The tester reviews and completes the draft before submitting it through `POST /projects/{p}/defects`.
+`report`. Generates an AI-assisted defect draft from a failed or blocked test step. A blocked step must include a valid reason. The tester reviews and completes the draft before submitting it through `POST /projects/{p}/defects`.
 
 Request:
 
@@ -1272,7 +1273,7 @@ Response `200`:
 ```
 
 - `source` is required. `run` and `step` must be positive integers, and `testCaseId` is the public test case ID.
-- `source.result` must be `failed`.
+- `source.result` must be `failed` or `blocked`. When it is `blocked`, `source.reason` is required and must be one of `environment-down`, `test-data-missing`, `blocked-by-defect`, `depends-on-test` or `other`.
 - `actualNote` is optional text, limited to 2,000 characters.
 - The test case must belong to the specified run and project.
 - The selected step must exist.
@@ -1683,7 +1684,7 @@ AI work (SRS analysis, one-requirement re-analysis, scenario generation and test
 - A step's `detail` is filled in once it's done. Its `status` is `waiting`, `running` or `done`.
 - `error` is `{ "code", "message" }` when the job failed, written for people like any other error.
 - `result` is `null` until the job is done. Its shape depends on `kind`:
-  - `analysis` also has `files` (the uploaded file names, empty for typed requirements), and its result is `{ "requirements", "duplicates", "sections", "ambiguous", "missingInformation", "contradictions", "rewrites" }`, all counts. Repeated or already-existing normalized requirement text is skipped before drafts are saved; `duplicates` reports how many were skipped.
+  - `analysis` also has `files` (the uploaded file names, empty for typed requirements), and its result is `{ "requirements", "duplicates", "sections", "ambiguous", "missingInformation", "contradictions", "rewrites" }`, all counts. Repeated or already-existing normalized requirement text is retained as pending-review drafts; `duplicates` reports how many duplicate submissions were detected so reviewers can compare them before approval.
   - `scenario-generation` and `test-case-generation` also have `items` and are described with their endpoints, under Test scenarios and Test cases.
 
 #### `GET /jobs/{jobId}` · Core
@@ -1703,6 +1704,7 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
+
 - **2026-12-19 · `POST /projects/{p}/defects/draft`:** Implemented the AI-assisted defect draft endpoint using n8n, aligned the contract with the frontend, and enforced project defect reporting permissions.
 
 - **2026-12-19 · Project settings, Danger zone:** `POST /projects/{p}/transfer` and `DELETE /projects/{p}` moved from Later to Core; Change project manager and Delete project call them. `GET /projects/{p}/settings` gains `counts` (`requirements`, `testCases`, `runs`, `defects`) for the delete dialog. **Backend change:** build both endpoints (they aren't in the backend yet), with `owner`, the request bodies, `204` answers and `422` messages above: the transfer makes the chosen member project manager and the caller a QA lead in one step; the delete removes everything in the project for everyone, only when `confirmName` matches the name exactly. Add `counts` to the GET settings response.

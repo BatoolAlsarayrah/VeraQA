@@ -265,6 +265,14 @@ describe('defect draft', () => {
     expect(getDb().defects).toHaveLength(defectsBefore);
   });
 
+  it('accepts a failed test source without an actual note', async () => {
+    await expect(
+      draftDefect('e-commerce-portal-v2', {
+        source: { run: 12, testCaseId: 'TC-032', step: 2, result: 'failed' },
+      }),
+    ).resolves.toMatchObject({ actual: null });
+  });
+
   it('accepts a blocked test source with its reason without creating a defect', async () => {
     const defectsBefore = getDb().defects.length;
 
@@ -285,5 +293,36 @@ describe('defect draft', () => {
       expected: 'The expected behavior occurs.',
     });
     expect(getDb().defects).toHaveLength(defectsBefore);
+  });
+
+  it('requires a reason when the test source is blocked', async () => {
+    await expect(
+      draftDefect('e-commerce-portal-v2', {
+        source: { run: 12, testCaseId: 'TC-032', step: 1, result: 'blocked' },
+      }),
+    ).rejects.toMatchObject({
+      status: 422,
+      fields: { 'source.reason': 'Choose why the test is blocked.' },
+    });
+  });
+
+  it('requires report permission even when a QA engineer can test', async () => {
+    const project = getDb().projects.find((entry) => entry.id === 'e-commerce-portal-v2');
+    if (!project) throw new Error('Expected the e-commerce project');
+    const previousSetting = project.settings.rules.engineersReportDefects;
+    const previousPerson = getDb().signedIn ?? 'batool-hani';
+    project.settings.rules.engineersReportDefects = false;
+    as('batool-mahmoud');
+
+    try {
+      await expect(
+        draftDefect('e-commerce-portal-v2', {
+          source: { run: 12, testCaseId: 'TC-032', step: 2, result: 'failed' },
+        }),
+      ).rejects.toMatchObject({ status: 403 });
+    } finally {
+      project.settings.rules.engineersReportDefects = previousSetting;
+      as(previousPerson);
+    }
   });
 });

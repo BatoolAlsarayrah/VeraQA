@@ -10,7 +10,6 @@ import { AccountPage } from '@/features/account';
 import { ActivityPage } from '@/features/activity';
 import { ForgotPasswordPage, RegisterPage, ResetPasswordPage, SignInPage } from '@/features/auth';
 import { DashboardPage } from '@/features/dashboard';
-import { DefectPage, DefectsPage } from '@/features/defects';
 import { MembersPage } from '@/features/members';
 import { MyWorkPage } from '@/features/my-work';
 import { NotificationsPage } from '@/features/notifications';
@@ -278,12 +277,16 @@ export const routes: RouteObject[] = [
               },
               {
                 path: 'defects',
-                Component: DefectsPage,
+                lazy: async () => ({
+                  Component: (await import('@/features/defects/pages/DefectsPage')).DefectsPage,
+                }),
                 handle: title(defectsLabel, { stage: 'defects' }),
               },
               {
                 path: 'defects/:defectId',
-                Component: DefectPage,
+                lazy: async () => ({
+                  Component: (await import('@/features/defects/pages/DefectPage')).DefectPage,
+                }),
                 loader: itemId('defectId', ids.defect),
                 handle: title((params) => params.defectId ?? '', {
                   stage: 'defects',

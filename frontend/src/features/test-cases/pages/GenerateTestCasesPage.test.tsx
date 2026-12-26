@@ -71,7 +71,7 @@ describe('Generate test cases', () => {
 
     await userEvent.click(
       await screen.findByRole('button', {
-        name: `Generate test cases from ${String(total)} approved`,
+        name: `Generate test cases for ${String(total)} scenarios without any test cases`,
       }),
     );
 
@@ -104,7 +104,7 @@ describe('Generate test cases', () => {
     const done = await screen.findByRole('region', { name: /^All 13 scenarios are decided/ });
     expect(
       within(done).getByRole('button', {
-        name: `Generate test cases from ${String(ready())} approved`,
+        name: `Generate test cases for ${String(ready())} scenarios without any test cases`,
       }),
     ).toBeInTheDocument();
   });

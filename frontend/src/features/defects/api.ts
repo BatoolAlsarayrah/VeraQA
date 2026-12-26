@@ -34,7 +34,7 @@ export type DefectDraftInput = {
     result: 'failed' | 'blocked';
     reason?: BlockedReason;
   };
-  actualNote: string;
+  actualNote?: string;
 };
 
 export async function draftDefect(projectId: string, input: DefectDraftInput) {

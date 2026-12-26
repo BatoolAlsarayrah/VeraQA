@@ -77,22 +77,9 @@ function url(path: string, query: Query = {}) {
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
   }
   const search = params.toString();
-  const base = import.meta.env.VITE_API_BASE_URL || window.location.origin;
+  const browserOrigin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
+  const base = import.meta.env.VITE_API_BASE_URL || browserOrigin;
   return `${base}/api${path}${search ? `?${search}` : ''}`;
-}
-
-function shouldSkipNgrokWarning(requestUrl: string) {
-  const currentOrigin = window.location.origin;
-  if (requestUrl === currentOrigin || requestUrl.startsWith(`${currentOrigin}/`)) return true;
-
-  const hostname = requestUrl
-    .match(/^https?:\/\/([^/?#]+)/i)?.[1]
-    ?.replace(/:\d+$/, '')
-    .toLowerCase();
-  if (!hostname) return false;
-
-  const ngrokDomains = ['ngrok-free.app', 'ngrok-free.dev', 'ngrok.app', 'ngrok.dev', 'ngrok.io'];
-  return ngrokDomains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
 function fieldPath(path: PropertyKey[]) {
@@ -125,9 +112,10 @@ async function toHttpError(response: Response) {
 
 async function send(path: string, options: Options, accept: string) {
   const method = options.method ?? 'GET';
-  const requestUrl = url(path, options.query);
-  const headers: Record<string, string> = { Accept: accept };
-  if (shouldSkipNgrokWarning(requestUrl)) headers['ngrok-skip-browser-warning'] = 'true';
+  const headers: Record<string, string> = {
+    Accept: accept,
+    'ngrok-skip-browser-warning': 'true',
+  };
   let body: BodyInit | undefined;
   if (options.form) body = options.form;
   else if (options.body !== undefined) {
@@ -137,7 +125,7 @@ async function send(path: string, options: Options, accept: string) {
 
   let response: Response;
   try {
-    response = await fetch(requestUrl, {
+    response = await fetch(url(path, options.query), {
       method,
       headers,
       body,

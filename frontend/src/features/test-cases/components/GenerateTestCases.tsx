@@ -33,7 +33,7 @@ export function GenerateTestCases({ projectId, ready, variant = 'ai' }: Props) {
   return (
     <Button variant={variant} loading={busy} onClick={() => void start()}>
       <span>
-        Generate test cases from <Tick value={ready} /> approved
+        Generate test cases for <Tick value={ready} /> scenarios without any test cases
       </span>
     </Button>
   );

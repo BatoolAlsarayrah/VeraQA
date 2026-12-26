@@ -111,11 +111,14 @@ describe('Add requirements', () => {
     );
   });
 
-  it('uploads the files and opens the analysis', async () => {
+  it('uploads multiple files together and opens the analysis', async () => {
     await nodeUploads();
     const { user, router } = visit();
 
-    await user.upload(await screen.findByLabelText('SRS files'), [file('SRS_v2.pdf')]);
+    await user.upload(await screen.findByLabelText('SRS files'), [
+      file('SRS_v2.pdf'),
+      file('NFR_addendum.docx'),
+    ]);
     await user.click(analyze());
 
     await waitFor(() =>
@@ -123,6 +126,10 @@ describe('Add requirements', () => {
         '/projects/e-commerce-portal-v2/requirements/analysis',
       ),
     );
+    expect(getDb().jobs.at(-1)).toMatchObject({
+      kind: 'analysis',
+      files: ['SRS_v2.pdf', 'NFR_addendum.docx'],
+    });
   });
 
   it('is only for people who can add requirements', async () => {

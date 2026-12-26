@@ -21,6 +21,26 @@ import { waitingOn } from '../work';
 
 const BASE = '/projects/:projectId/defects';
 const invalid = 'Check the highlighted fields, then try again.';
+const DraftInputSchema = z
+  .object({
+    source: z.object({
+      run: z.number().int().positive(),
+      testCaseId: z.string().min(1),
+      step: z.number().int().positive(),
+      result: z.enum(['failed', 'blocked']),
+      reason: BlockedReason.optional(),
+    }),
+    actualNote: z.string().max(2000).optional(),
+  })
+  .superRefine((input, context) => {
+    if (input.source.result === 'blocked' && !input.source.reason) {
+      context.addIssue({
+        code: 'custom',
+        path: ['source', 'reason'],
+        message: 'Choose why the test is blocked.',
+      });
+    }
+  });
 
 const labels: Record<DefectStatus, string> = {
   open: 'Open',
@@ -369,20 +389,8 @@ export const defectHandlers = [
   }),
 
   api.post(`${BASE}/draft`, async (context) => {
-    inProject(context, 'test');
-    const input = await body(
-      context.request,
-      z.object({
-        source: z.object({
-          run: z.number().int().positive(),
-          testCaseId: z.string().min(1),
-          step: z.number().int().positive(),
-          result: z.enum(['failed', 'blocked']),
-          reason: BlockedReason.optional(),
-        }),
-        actualNote: z.string().max(2000),
-      }),
-    );
+    inProject(context, 'report');
+    const input = await body(context.request, DraftInputSchema);
     return {
       draft: {
         title: `Draft defect for ${input.source.testCaseId}`,
