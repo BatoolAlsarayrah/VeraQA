@@ -35,8 +35,19 @@ export function DefectDetails({
   const errorId = useId();
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const { steps, expected, actual, environment, testData, assignee, reporter, evidence, source } =
-    defect;
+  const {
+    description,
+    priority,
+    steps,
+    expected,
+    actual,
+    environment,
+    testData,
+    assignee,
+    reporter,
+    evidence,
+    source,
+  } = defect;
   const note = source ? `attached in Run ${String(source.run.number)}` : undefined;
 
   async function addEvidence(file: File | undefined) {
@@ -65,6 +76,15 @@ export function DefectDetails({
 
   return (
     <Panel title="Details" className="@container">
+      <Block label="Description">
+        <p dir="auto" className="text-body text-text">
+          {description}
+        </p>
+      </Block>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-body-sm">
+        <dt className="text-text-2">Priority</dt>
+        <dd className="font-medium text-text">{priority}</dd>
+      </dl>
       <Block label="Steps to reproduce">
         <ol className="list-inside list-decimal text-body text-text">
           {steps.map((step, index) => (

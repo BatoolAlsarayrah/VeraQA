@@ -81,7 +81,9 @@ describe('evidence for a defect report', () => {
       method: 'POST',
       body: {
         title: 'The cart count stays at 4',
+        description: 'The cart count does not reset after signing in.',
         severity: 'high',
+        priority: 'medium',
         assigneeId: 'qays-kaled',
         steps: ['Sign in.'],
         expected: 'The count resets.',

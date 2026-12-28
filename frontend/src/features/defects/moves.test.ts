@@ -10,7 +10,9 @@ function defect(status: DefectStatus, assignee = 'qays-kaled'): DefectSummary {
   return {
     id: 'BUG-007',
     title: 'Account locks after 6 failed attempts instead of 5',
+    description: 'The account locks on the sixth failed login attempt.',
     severity: 'high',
+    priority: 'high',
     status,
     assignee: person(assignee, assignee === 'qays-kaled' ? 'Qays Kaled' : 'Maria Ayman'),
     reporter: person('batool-mahmoud', 'Batool Mahmoud'),

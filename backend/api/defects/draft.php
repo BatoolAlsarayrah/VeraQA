@@ -55,9 +55,13 @@ if (
     }
 
     $failedStep = null;
+    $failedExpected = "";
     foreach ($test["testCase"]["steps"] as $step) {
         if ((int)($step["n"] ?? 0) === $stepNumber) {
             $failedStep = (int)$step["n"];
+            $failedExpected = is_string($step["expected"] ?? null)
+                ? trim($step["expected"])
+                : "";
             break;
         }
     }
@@ -125,6 +129,31 @@ if (
     }
     $response = is_string($responseBody) ? json_decode($responseBody, true) : null;
     $draft = is_array($response) ? ($response["draft"] ?? null) : null;
+    $description = is_array($draft) && is_string($draft["description"] ?? null)
+        ? trim($draft["description"])
+        : "";
+
+    if ($description === "") {
+        $testTitle = $test["testCase"]["title"] ?? $testCaseId;
+        $isArabic = ($project["language"] ?? "en") === "ar";
+        if ($isArabic) {
+            $description = $stepResult === "blocked"
+                ? "تعذّر إكمال الاختبار «" . $testTitle . "» عند الخطوة " . $failedStep
+                : "لم يحقق الاختبار «" . $testTitle . "» النتيجة المتوقعة عند الخطوة " . $failedStep;
+            $description .= ". المتوقع: " . $failedExpected;
+            if ($actualNote !== "") {
+                $description .= ". ملاحظة المختبر: " . $actualNote;
+            }
+        } else {
+            $description = $stepResult === "blocked"
+                ? "Test case \"" . $testTitle . "\" could not complete step " . $failedStep
+                : "Test case \"" . $testTitle . "\" did not meet the expected result at step " . $failedStep;
+            $description .= ". Expected: " . $failedExpected;
+            if ($actualNote !== "") {
+                $description .= ". Tester observation: " . $actualNote;
+            }
+        }
+    }
 
     if (
         $status < 200 || $status >= 300 ||
@@ -145,6 +174,7 @@ if (
     json_response([
         "draft" => [
             "title" => $draft["title"],
+            "description" => $description,
             "severity" => $draft["severity"],
             "expected" => $draft["expected"],
             "actual" => $draft["actual"],

@@ -20,6 +20,7 @@ const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/
 const DefectDraft = z.object({
   draft: z.object({
     title: z.string().min(1),
+    description: z.string().trim().min(1),
     severity: Severity,
     expected: z.string().nullable(),
     actual: z.string().nullable(),

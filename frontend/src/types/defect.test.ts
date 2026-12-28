@@ -9,7 +9,9 @@ const batool = { id: 'batool-mahmoud', name: 'Batool Mahmoud' };
 const bug = {
   id: 'BUG-007',
   title: 'Account locks after 6 failed attempts instead of 5',
+  description: 'The account stays active for one extra failed login attempt.',
   severity: 'high',
+  priority: 'high',
   status: 'open',
   assignee: qays,
   reporter: batool,

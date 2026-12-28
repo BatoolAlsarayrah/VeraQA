@@ -65,6 +65,7 @@ describe('Report defect on Run a test', () => {
       'The count stayed at 4 after signing in',
     );
     expect(within(form).getByLabelText('Severity')).toHaveValue('high');
+    expect(within(form).getByLabelText('Priority')).toHaveValue('medium');
     expect(within(form).getByLabelText('Expected')).toHaveValue(
       '“Incorrect password” each time, and the account stays active.',
     );
@@ -72,7 +73,16 @@ describe('Report defect on Run a test', () => {
     expect(
       within(form).getByRole('heading', { name: 'Environment' }).nextElementSibling,
     ).toHaveTextContent('Staging, Chrome 130');
-    expect(within(form).getByText('test.user@shop.com')).toBeVisible();
+    expect(within(form).getByRole('textbox', { name: 'Name of value 1' })).toHaveValue('Email');
+    expect(within(form).getByRole('textbox', { name: 'Value 1' })).toHaveValue(
+      'test.user@shop.com',
+    );
+    await user.clear(within(form).getByRole('textbox', { name: 'Name of value 1' }));
+    await user.type(within(form).getByRole('textbox', { name: 'Name of value 1' }), 'Account');
+    await user.clear(within(form).getByRole('textbox', { name: 'Value 1' }));
+    await user.type(within(form).getByRole('textbox', { name: 'Value 1' }), 'sara@example.com');
+    await user.click(within(form).getByRole('button', { name: 'Remove value 2' }));
+    await user.click(within(form).getByRole('button', { name: 'Remove value 2' }));
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 
     const toast = await screen.findByText(/^BUG-\d+ reported\. .+ is notified\.$/);
@@ -81,14 +91,12 @@ describe('Report defect on Run a test', () => {
     expect(defect).toMatchObject({
       source: { run: 12, testCaseId: 'TC-032', step: 2 },
       actual: 'The count stayed at 4 after signing in. It reset an hour later.',
+      description: 'The count stayed at 4 after signing in',
+      priority: 'medium',
       environment: 'Staging, Chrome 130',
       evidence: [],
     });
-    expect(defect?.testData.map((item) => item.label)).toEqual([
-      'Email',
-      'Wrong password',
-      'Correct password',
-    ]);
+    expect(defect?.testData).toEqual([{ label: 'Account', value: 'sara@example.com' }]);
     expect(defect?.steps).toHaveLength(2);
     await waitFor(() => expect(chainState()).toHaveTextContent(`${defect?.id ?? ''}Open`));
     expect(screen.queryByRole('button', { name: 'Report defect' })).not.toBeInTheDocument();
@@ -116,7 +124,12 @@ describe('Report defect on Run a test', () => {
     await user.click(within(form).getByRole('button', { name: 'Draft with AI' }));
 
     await waitFor(() =>
-      expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
+      expect(within(form).getByLabelText('Title')).toHaveValue(
+        'The account locked after the second try',
+      ),
+    );
+    expect(within(form).getByLabelText('Description')).toHaveValue(
+      `Test did not meet the expected result at step 2. Tester observation: ${actual}.`,
     );
     expect(within(form).getByLabelText('Severity')).toHaveValue('medium');
     expect(within(form).getByLabelText('Expected')).toHaveValue('The expected behavior occurs.');
@@ -124,6 +137,10 @@ describe('Report defect on Run a test', () => {
     expect(getDb().defects).toHaveLength(defectsBefore);
     expect(entry('TC-032')?.result).toBe('not-run');
     expect(within(form).getByRole('button', { name: 'Report defect' })).toBeEnabled();
+    await user.click(within(form).getByRole('button', { name: 'Report defect' }));
+    await screen.findByText(/^BUG-\d+ reported\./);
+    expect(newest()).toMatchObject({ actual });
+    expect(newest()?.description).toContain(actual);
   });
 
   it('fills a failed step’s actual result from the report, so it saves', async () => {
@@ -137,6 +154,10 @@ describe('Report defect on Run a test', () => {
     await user.click(screen.getByRole('button', { name: 'Report defect' }));
     const form = await dialog();
     await user.type(within(form).getByLabelText('Actual'), actual);
+    await user.type(
+      within(form).getByLabelText('Description'),
+      'The account locks after two failed attempts.',
+    );
     await user.type(within(form).getByLabelText('Title'), 'Account locks early');
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
     await screen.findByText(/^BUG-\d+ reported\./);
@@ -160,7 +181,9 @@ describe('Report defect on Run a test', () => {
     await user.type(within(form).getByLabelText('Actual'), actual);
     await user.click(within(form).getByRole('button', { name: 'Draft with AI' }));
     await waitFor(() =>
-      expect(within(form).getByLabelText('Title')).toHaveValue('Draft defect for TC-032'),
+      expect(within(form).getByLabelText('Title')).toHaveValue(
+        'The sign-in page returns a server error',
+      ),
     );
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
     await screen.findByText(/^BUG-\d+ reported\./);
@@ -203,6 +226,7 @@ describe('Report defect on Run a test', () => {
     expect(await within(form).findByText('Give the defect a title.')).toBeInTheDocument();
 
     await user.type(within(form).getByLabelText('Title'), 'Sign-in page doesn’t load');
+    await user.type(within(form).getByLabelText('Description'), 'The sign-in page is unavailable.');
     await user.type(within(form).getByLabelText('Actual'), 'A blank page.');
     await user.click(within(form).getByRole('button', { name: 'Report defect' }));
 

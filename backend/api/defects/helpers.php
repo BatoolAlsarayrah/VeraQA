@@ -97,7 +97,9 @@ function defect_summary($row)
     return [
         "id" => $row["public_id"],
         "title" => $row["title"],
+        "description" => $row["description"],
         "severity" => $row["severity"],
+        "priority" => $row["priority"],
         "status" => $row["status"],
 
         "assignee" => defect_person(
@@ -391,6 +393,7 @@ function defect_full(
     );
 
     return array_merge($summary, [
+        "description" => $row["description"],
         "steps" => json_decode($row["steps"], true) ?? [],
         "expected" => $row["expected"],
         "actual" => $row["actual"],

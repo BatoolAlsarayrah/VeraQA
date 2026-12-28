@@ -150,7 +150,9 @@ export type DefectRecord = {
   projectId: string;
   id: string;
   title: string;
+  description: string;
   severity: Severity;
+  priority: Severity;
   status: DefectStatus;
   assigneeId: string;
   reporterId: string;
@@ -241,7 +243,7 @@ export type Db = {
   emailSettings: Record<string, Partial<Record<NotificationKey, boolean>>>;
 };
 
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 const KEY = 'veraqa-mock-db';
 
 let db: Db | null = null;

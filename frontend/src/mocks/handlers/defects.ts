@@ -64,7 +64,9 @@ function summary(db: Db, record: DefectRecord): DefectSummary {
   return {
     id: record.id,
     title: record.title,
+    description: record.description,
     severity: record.severity,
+    priority: record.priority,
     status: record.status,
     assignee: person(db, record.assigneeId),
     reporter: person(db, record.reporterId),
@@ -393,7 +395,13 @@ export const defectHandlers = [
     const input = await body(context.request, DraftInputSchema);
     return {
       draft: {
-        title: `Draft defect for ${input.source.testCaseId}`,
+        title: (input.actualNote?.trim().split(/[.!?]/, 1)[0] || 'Unexpected test behavior').slice(
+          0,
+          120,
+        ),
+        description: `Test ${input.source.result === 'blocked' ? 'could not complete' : 'did not meet the expected result'} at step ${String(input.source.step)}.${
+          input.actualNote?.trim() ? ` Tester observation: ${input.actualNote.trim()}.` : ''
+        }`,
         severity: 'medium',
         expected: 'The expected behavior occurs.',
         actual: input.actualNote || null,
@@ -455,7 +463,9 @@ export const defectHandlers = [
       projectId,
       id,
       title: input.title,
+      description: input.description,
       severity: input.severity,
+      priority: input.priority,
       status: 'open',
       assigneeId: input.assigneeId,
       reporterId: me.id,

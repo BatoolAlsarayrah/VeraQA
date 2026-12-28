@@ -41,8 +41,8 @@ export function ReportDefect(props: Props) {
         <ReportFields
           test={test}
           source={source}
-          blockedReason={blockedReason}
           developers={developers}
+          canDraft={source.kind !== 'blocked' || blockedReason !== null}
           defaults={reportValues(test, source, actual, developers[0]?.id ?? '')}
           environment={environment}
           screenshots={screenshots}

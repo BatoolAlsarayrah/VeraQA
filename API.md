@@ -1221,7 +1221,9 @@ Errors: `404` if the attachment is not linked to a defect in that project, the m
 ```json
 {
   "title": "Account locks after 6 failed attempts instead of 5",
+  "description": "The account locks after the sixth failed sign-in attempt.",
   "severity": "high",
+  "priority": "high",
   "assigneeId": "qays-kaled",
   "steps": ["Open the sign-in page.", "…"],
   "expected": "…",
@@ -1234,6 +1236,7 @@ Errors: `404` if the attachment is not linked to a defect in that project, the m
 ```
 
 - `environment` is the one chosen on Run a test, and `testData` is a copy of the test's test data. The dialog shows both read-only. The defect keeps them as sent, so a later edit to the test case doesn't change them.
+- `description` explains the issue and its context. `priority` records how urgently it should be fixed; both are reviewed and editable before submission.
 - `attachmentIds` are evidence files uploaded from this dialog with `POST /projects/{p}/attachments`, by the same person. It may be empty.
 - `source` may be `null`.
 
@@ -1265,6 +1268,7 @@ Response `200`:
 {
   "draft": {
     "title": "Valid credentials are rejected during login",
+    "description": "The test did not meet the expected result at step 2. Expected: The credentials are accepted. Tester observation: Valid credentials are rejected.",
     "severity": "medium",
     "expected": "The credentials are accepted.",
     "actual": "Valid credentials are rejected."

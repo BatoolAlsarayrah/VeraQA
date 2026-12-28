@@ -32,6 +32,7 @@ try {
     // Validate text fields.
     $textFields = [
         "title" => 255,
+        "description" => 65535,
         "expected" => 65535,
         "actual" => 65535,
         "environment" => 255
@@ -61,6 +62,11 @@ try {
         true
     )) {
         $fields["severity"] = "Choose a valid severity.";
+    }
+
+    $priority = $data["priority"] ?? null;
+    if (!in_array($priority, ["critical", "high", "medium", "low"], true)) {
+        $fields["priority"] = "Choose a valid priority.";
     }
 
     // Validate steps.
@@ -315,7 +321,9 @@ try {
             project_id,
             public_id,
             title,
+            description,
             severity,
+            priority,
             status,
             assignee_id,
             reporter_id,
@@ -329,7 +337,7 @@ try {
             source_step
         )
         VALUES (
-            ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
         )
     ");
 
@@ -337,7 +345,9 @@ try {
         $projectId,
         $publicId,
         $data["title"],
+        $data["description"],
         $severity,
+        $priority,
         $assigneeId,
         $userId,
         json_encode($steps, JSON_THROW_ON_ERROR),

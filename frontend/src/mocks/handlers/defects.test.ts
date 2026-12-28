@@ -72,7 +72,9 @@ describe('reporting a defect', () => {
       method: 'POST',
       body: {
         title: 'Lock lasts 10 minutes instead of 15',
+        description: 'The account lock expires earlier than the requirement specifies.',
         severity: 'medium',
+        priority: 'high',
         assigneeId: 'lina-saeed',
         steps: ['Lock the account.', 'Wait 10 minutes.'],
         expected: 'Sign-in is still refused.',
@@ -87,6 +89,8 @@ describe('reporting a defect', () => {
     expect(defect).toMatchObject({
       id: 'BUG-013',
       status: 'open',
+      description: 'The account lock expires earlier than the requirement specifies.',
+      priority: 'high',
       reporter: { name: 'Batool Hani' },
     });
     expect(defect.testData).toEqual([{ label: 'Email', value: 'sara@example.com' }]);
@@ -103,7 +107,9 @@ describe('reporting a defect', () => {
         method: 'POST',
         body: {
           title: 'x',
+          description: 'x',
           severity: 'low',
+          priority: 'low',
           assigneeId: 'batool-mahmoud',
           steps: ['x'],
           expected: 'x',
@@ -257,7 +263,7 @@ describe('defect draft', () => {
         actualNote,
       }),
     ).resolves.toMatchObject({
-      title: 'Draft defect for TC-032',
+      title: 'The account locked after the second try',
       severity: 'medium',
       expected: 'The expected behavior occurs.',
       actual: actualNote,
@@ -288,7 +294,7 @@ describe('defect draft', () => {
         actualNote: 'The test environment is unavailable.',
       }),
     ).resolves.toMatchObject({
-      title: 'Draft defect for TC-032',
+      title: 'The test environment is unavailable',
       severity: 'medium',
       expected: 'The expected behavior occurs.',
     });

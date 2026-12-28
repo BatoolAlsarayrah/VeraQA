@@ -20,7 +20,9 @@ import {
 export const DefectSummary = z.object({
   id: DefectId,
   title: z.string().min(1),
+  description: z.string(),
   severity: Severity,
+  priority: Severity,
   status: DefectStatus,
   assignee: Person,
   reporter: Person,
@@ -86,7 +88,9 @@ export type Defect = z.infer<typeof Defect>;
 
 export const DefectInput = z.object({
   title: z.string().trim().min(1, 'Give the defect a title.'),
+  description: z.string().trim().min(1, 'Describe the problem and its context.'),
   severity: Severity,
+  priority: z.enum(['critical', 'high', 'medium', 'low']),
   assigneeId: PersonId,
   steps: z.array(z.string().trim().min(1)).min(1, 'Add the steps to reproduce it.'),
   expected: z.string().trim().min(1, 'Say what should happen.'),

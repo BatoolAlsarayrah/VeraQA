@@ -223,7 +223,9 @@ CREATE TABLE `defects` (
   `project_id` int NOT NULL,
   `public_id` varchar(30) NOT NULL,
   `title` varchar(255) NOT NULL,
+  `description` text NOT NULL,
   `severity` enum('critical','high','medium','low') NOT NULL,
+  `priority` enum('critical','high','medium','low') NOT NULL DEFAULT 'medium',
   `status` enum('open','in-progress','fixed','retest','closed','reopened','invalid') NOT NULL DEFAULT 'open',
   `assignee_id` int NOT NULL,
   `reporter_id` int NOT NULL,
@@ -261,7 +263,7 @@ CREATE TABLE `defects` (
 
 LOCK TABLES `defects` WRITE;
 /*!40000 ALTER TABLE `defects` DISABLE KEYS */;
-INSERT INTO `defects` (`id`, `project_id`, `public_id`, `title`, `severity`, `status`, `assignee_id`, `reporter_id`, `steps`, `expected`, `actual`, `environment`, `test_data`, `source_run_id`, `source_test_case_id`, `source_step`, `reported_at`, `updated_at`) VALUES/*!40000 ALTER TABLE `defects` ENABLE KEYS */;
+/*!40000 ALTER TABLE `defects` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
