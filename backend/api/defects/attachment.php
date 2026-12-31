@@ -121,7 +121,22 @@ try {
 
         $status = 206;
     }
+// Clear any previous output to prevent binary file corruption.
+while (ob_get_level() > 0) {
+    if (!ob_end_clean()) {
+        break;
+    }
+}
 
+if (headers_sent($sourceFile, $sourceLine)) {
+    fclose($stream);
+    throw new RuntimeException(
+        "Unexpected output at $sourceFile:$sourceLine"
+    );
+}
+
+// Release the session lock before streaming.
+session_write_close();
     $contentLength = $end - $start + 1;
     http_response_code($status);
     header("Content-Type: " . $mimeType);
