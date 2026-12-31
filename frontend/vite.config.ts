@@ -19,7 +19,18 @@ export default defineConfig(({ mode }) => {
     },
     // Only the tests read API.md, which is shared with the backend at the repo root, outside
     // frontend/; the dev server keeps Vite's default allow list.
-    server: mode === 'test' ? { fs: { allow: ['..'] } } : {},
+        server: mode === 'test'
+      ? { fs: { allow: ['..'] } }
+      : {
+          proxy: !mock && loadEnv(mode, process.cwd(), 'VITE_').VITE_PROXY_TARGET
+            ? {
+                '/api/': {
+                  target: loadEnv(mode, process.cwd(), 'VITE_').VITE_PROXY_TARGET,
+                  changeOrigin: true,
+                },
+              }
+            : {},
+        },
     test: {
       env: { VITE_API_MODE: 'mock' },
       environment: 'jsdom',
