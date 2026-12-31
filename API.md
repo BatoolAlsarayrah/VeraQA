@@ -1708,7 +1708,7 @@ Errors: `409` when the job already finished.
 ## Changes
 
 Additions to the contract after the first full version, newest first.
-
+- **2027-01-01 · Defect evidence:** Fixed attachment streaming to prevent binary file corruption when serving images and videos. **Frontend change:** MP4 and WebM evidence now displays video frame thumbnails in `EvidenceChip.tsx`, while preserving the existing preview dialog and deletion confirmation. No changes to endpoint paths, permissions or response schemas.
 - **2026-12-19 · `POST /projects/{p}/defects/draft`:** Implemented the AI-assisted defect draft endpoint using n8n, aligned the contract with the frontend, and enforced project defect reporting permissions.
 
 - **2026-12-19 · Project settings, Danger zone:** `POST /projects/{p}/transfer` and `DELETE /projects/{p}` moved from Later to Core; Change project manager and Delete project call them. `GET /projects/{p}/settings` gains `counts` (`requirements`, `testCases`, `runs`, `defects`) for the delete dialog. **Backend change:** build both endpoints (they aren't in the backend yet), with `owner`, the request bodies, `204` answers and `422` messages above: the transfer makes the chosen member project manager and the caller a QA lead in one step; the delete removes everything in the project for everyone, only when `confirmName` matches the name exactly. Add `counts` to the GET settings response.

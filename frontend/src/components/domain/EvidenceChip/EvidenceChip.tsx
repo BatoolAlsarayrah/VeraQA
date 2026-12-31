@@ -82,12 +82,17 @@ export function EvidenceChip({ file, note, onRemove, confirmRemove = false }: Pr
           className="grid h-7 w-10 shrink-0 place-items-center overflow-hidden rounded-sm bg-neutral-bg outline-offset-2 outline-primary focus-visible:outline-2"
         >
           {isImage ? (
-            <img src={file.url ?? undefined} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <span className="text-caption font-bold tracking-wide text-text-2">
-              {kind(file.type)}
-            </span>
-          )}
+  <img src={file.url ?? undefined} alt="" className="h-full w-full object-cover" />
+) : (
+  <video
+    src={`${file.url}#t=0.1`}
+    muted
+    playsInline
+    preload="metadata"
+    aria-hidden="true"
+    className="h-full w-full object-cover"
+  />
+)}
         </button>
       ) : (
         <span
