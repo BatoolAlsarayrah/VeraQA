@@ -8,11 +8,16 @@ import { Providers } from '@/app/providers';
 import { routes } from '@/app/routes';
 import { getDb } from '@/mocks/db';
 import { mockServer } from '@/mocks/server';
+import { nodeUploads } from '@/test/uploads';
 
 mockServer();
 
 beforeEach(() => {
   getDb().signedIn = null;
+});
+
+beforeEach(async () => {
+  await nodeUploads();
 });
 
 function visit(path: string) {
@@ -32,6 +37,10 @@ async function fill(user: User, values: { first?: string; email: string; passwor
   await user.type(screen.getByLabelText('Last name'), 'Nour');
   await user.type(screen.getByLabelText('Work email'), values.email);
   await user.type(screen.getByLabelText('Password'), values.password);
+  await user.upload(
+    screen.getByLabelText('Profile photo'),
+    new File(['image'], 'profile.png', { type: 'image/png' }),
+  );
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 }
 

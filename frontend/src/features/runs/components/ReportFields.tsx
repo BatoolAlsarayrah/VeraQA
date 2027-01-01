@@ -22,9 +22,11 @@ type Props = {
   test: RunTest;
   source: Source;
   developers: { id: string; name: string }[];
+  reporterName: string;
   defaults: ReportForm;
   environment: string;
   screenshots: Shots;
+  canUseAI?: boolean;
   canDraft?: boolean;
   onDraft: (actualNote: string) => Promise<{
     title: string;
@@ -39,7 +41,17 @@ type Props = {
 };
 
 export function ReportFields(props: Props) {
-  const { test, source, developers, defaults, environment, screenshots, canDraft = true } = props;
+  const {
+    test,
+    source,
+    developers,
+    reporterName,
+    defaults,
+    environment,
+    screenshots,
+    canUseAI = true,
+    canDraft = true,
+  } = props;
   const { onDraft, onSubmit, onReported, onClose } = props;
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -82,8 +94,9 @@ export function ReportFields(props: Props) {
     <FormProvider {...form}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <FormError message={error} />
+        <p className="text-body-sm text-text-2">Reported by {reporterName}</p>
         <ReportLinks test={test} source={source} />
-        {(source.kind === 'failed' || source.kind === 'blocked') && (
+        {canUseAI && (source.kind === 'failed' || source.kind === 'blocked') && (
           <div className="flex flex-col gap-2 rounded-control border border-ai-border bg-ai-bg p-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-body-sm text-text-2">

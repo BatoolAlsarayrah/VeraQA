@@ -142,6 +142,8 @@ function reports_pass_rate($pdo, $projectId)
             "run" => null,
             "passed" => 0,
             "ran" => 0,
+            "blocked" => 0,
+            "notRun" => 0,
             "total" => 0
         ];
     }
@@ -151,10 +153,76 @@ function reports_pass_rate($pdo, $projectId)
         "passed" => (int) $run["passed"],
         "ran" =>
             (int) $run["passed"] +
-            (int) $run["failed"] +
-            (int) $run["blocked"],
+            (int) $run["failed"],
+        "blocked" => (int) $run["blocked"],
+        "notRun" => (int) $run["not_run"],
         "total" => (int) $run["total"]
     ];
+}
+
+function reports_defect_statuses($pdo, $projectId)
+{
+    $counts = [
+        "open" => 0,
+        "inProgress" => 0,
+        "readyForRetest" => 0,
+        "closed" => 0,
+        "invalid" => 0
+    ];
+    $rows = workspace_rows(
+        $pdo,
+        "SELECT status, COUNT(*) AS total
+         FROM defects
+         WHERE project_id = ?
+         GROUP BY status",
+        [$projectId]
+    );
+    foreach ($rows as $row) {
+        $status = $row["status"];
+        $key = match ($status) {
+            "open", "reopened" => "open",
+            "in-progress" => "inProgress",
+            "fixed", "retest" => "readyForRetest",
+            "closed" => "closed",
+            "invalid" => "invalid",
+            default => null
+        };
+        if ($key !== null) {
+            $counts[$key] += (int) $row["total"];
+        }
+    }
+    return $counts;
+}
+
+function reports_top_open_defects($pdo, $projectId)
+{
+    $rows = workspace_rows(
+        $pdo,
+        "SELECT public_id, title, severity, status
+         FROM defects
+         WHERE project_id = ?
+           AND status NOT IN ('closed', 'invalid')
+         ORDER BY
+            CASE severity
+                WHEN 'critical' THEN 1
+                WHEN 'high' THEN 2
+                WHEN 'medium' THEN 3
+                ELSE 4
+            END ASC,
+            updated_at DESC,
+            public_id DESC
+         LIMIT 5",
+        [$projectId]
+    );
+    return array_map(
+        static fn($row) => [
+            "id" => (string) $row["public_id"],
+            "title" => $row["title"],
+            "severity" => $row["severity"],
+            "status" => $row["status"]
+        ],
+        $rows
+    );
 }
 
 // Count unresolved defects by severity.
@@ -179,6 +247,47 @@ function reports_open_defects($pdo, $projectId)
 
     foreach ($rows as $row) {
         $counts[$row["severity"]] = (int) $row["total"];
+    }
+
+    return $counts;
+}
+
+// Group defects into the three lifecycle columns used in the test summary report.
+function reports_defect_breakdown($pdo, $projectId)
+{
+    $counts = [];
+    foreach (["critical", "high", "medium", "low"] as $severity) {
+        $counts[$severity] = [
+            "open" => 0,
+            "retest" => 0,
+            "closed" => 0,
+            "total" => 0
+        ];
+    }
+
+    $rows = workspace_rows(
+        $pdo,
+        "SELECT severity, status, COUNT(*) AS total
+         FROM defects
+         WHERE project_id = ?
+           AND status <> 'invalid'
+         GROUP BY severity, status",
+        [$projectId]
+    );
+
+    foreach ($rows as $row) {
+        $column = match ($row["status"]) {
+            "open", "reopened", "in-progress" => "open",
+            "fixed", "retest" => "retest",
+            "closed" => "closed",
+            default => null
+        };
+        if ($column === null || !isset($counts[$row["severity"]])) {
+            continue;
+        }
+        $amount = (int) $row["total"];
+        $counts[$row["severity"]][$column] += $amount;
+        $counts[$row["severity"]]["total"] += $amount;
     }
 
     return $counts;

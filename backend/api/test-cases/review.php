@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/../projects/work-history.php";
+
 require_once __DIR__ . "/../bootstrap.php";
 
 function review_test_case(
@@ -9,6 +11,7 @@ function review_test_case(
     $decision,
     $reason = null
 ) {
+    project_work_history_ensure($pdo);
     $userId = $_SESSION["user_id"];
 
     $pdo->beginTransaction();
@@ -71,7 +74,7 @@ function review_test_case(
     // Lock the test case.
 
     $stmt = $pdo->prepare("
-        SELECT id, title, status
+        SELECT id, title, status, assignee_id
         FROM test_cases
         WHERE project_id = ?
         AND public_id = ?
@@ -95,6 +98,13 @@ function review_test_case(
             404
         );
     }
+
+    require_assigned_to_current_user(
+        $pdo,
+        $testCase["assignee_id"],
+        "test cases",
+        $member
+    );
 
     // Prevent repeating the same decision.
 
@@ -230,6 +240,13 @@ function review_test_case(
         $testCaseId,
         $testCase["title"]
     ]);
+
+    project_work_history_complete(
+        $pdo,
+        $projectId,
+        "test-case",
+        $testCaseId
+    );
 
     $pdo->commit();
 }

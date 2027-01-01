@@ -36,6 +36,7 @@ function withPeople() {
     stage: 'reviewing-requirements',
     createdAt: new Date().toISOString(),
     settings: {
+      projectPrefix: '',
       targetDate: null,
       environments: ['Staging, Chrome 130'],
       rules: { bulkApproval: true, rejectReason: true, engineersReportDefects: true },

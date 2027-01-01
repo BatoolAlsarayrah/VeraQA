@@ -41,13 +41,19 @@ try {
     $pendingReview = 0;
 
     if ($hasWorkspace) {
-        $pendingReview = workspace_count(
-            $pdo,
-            "SELECT COUNT(*)
+        $reviewSql = "SELECT COUNT(*)
              FROM specifications
              WHERE project_id = ?
-               AND status = 'pending-review'",
-            [$projectId]
+               AND status = 'pending-review'";
+        $reviewParams = [$projectId];
+        if (!in_array("manage", $capabilities, true)) {
+            $reviewSql .= " AND assignee_id = ?";
+            $reviewParams[] = $userId;
+        }
+        $pendingReview = workspace_count(
+            $pdo,
+            $reviewSql,
+            $reviewParams
         );
     }
 

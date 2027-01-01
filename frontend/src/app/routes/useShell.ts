@@ -25,6 +25,7 @@ export function useShell(projectId: string, canUpload: boolean, canApprove: bool
 
   return {
     counts: counts.data,
+    notificationsReady: notifications.isSuccess,
     notices: (notifications.data?.items ?? []).map((entry) => ({
       id: entry.id,
       title: entry.title,
@@ -32,6 +33,8 @@ export function useShell(projectId: string, canUpload: boolean, canApprove: bool
       time: when(entry.at, now),
       to: notificationPath(projectId, entry.target),
       unread: entry.unread,
+      targetType: entry.target.type,
+      actorName: entry.actor.type === 'person' ? entry.actor.name : 'VeraQA',
     })),
     onOpen: (id: string) => read.mutate(id),
     jobs: [analysis, scenarios, testCases].map(shown).filter((job) => job !== null),

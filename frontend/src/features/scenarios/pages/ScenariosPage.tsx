@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 
 import { AllDecided, ApproveAll, ListFilters } from '@/components/domain';
 import { PageHeader } from '@/components/layout';
-import { Button, EmptyState, LinkButton, Panel, Skeleton } from '@/components/ui';
+import { Button, EmptyState, LinkButton, Panel, Skeleton, useToast } from '@/components/ui';
 import { GenerateTestCases } from '@/features/test-cases';
-import { useCan, useReview } from '@/hooks';
+import { useCan, useReview, useSession } from '@/hooks';
 import { counted, paths } from '@/lib';
 
 import { approveAll, markApproved, refresh, returnToReview, scenariosQuery } from '../api';
+import { CreateScenarioDialog } from '../components/CreateScenarioDialog';
 import { ScenarioList } from '../components/ScenarioList';
 import { type Filters, filtersFrom, matches } from '../filters';
 import { byRequirement } from '../groups';
@@ -22,14 +24,21 @@ const STATUSES = [
 const LEDE = {
   decide:
     'AI drafts from your approved requirements. Only approved scenarios move on to test cases. Sorted by priority within each requirement.',
-  wait: 'AI drafts waiting for a QA lead or the project manager to approve. Sorted by priority within each requirement.',
+  review:
+    'Review and approve scenarios assigned to you. Approved scenarios move on to test cases. Sorted by priority within each requirement.',
+  wait: 'AI drafts waiting for a project member with approval access. Sorted by priority within each requirement.',
 };
 
 export function ScenariosPage() {
   const { projectId = '' } = useParams();
   const canDecide = useCan('approve');
+  const canManage = useCan('manage');
+  const canUseAI = useCan('ai');
   const canApproveAll = useCan('approve-all');
   const canEdit = useCan('edit');
+  const { user } = useSession();
+  const toast = useToast();
+  const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
   const list = useQuery(scenariosQuery(projectId));
   const filters = filtersFrom(params);
@@ -37,6 +46,7 @@ export function ScenariosPage() {
 
   const items = list.data?.items ?? [];
   const pending = items.filter((item) => item.status === 'pending-review');
+  const pendingForMe = pending.filter((item) => canManage || item.assignee?.id === user.id);
   const approved = items.filter((item) => item.status === 'approved').length;
   const ready = items.filter(
     (item) => item.status === 'approved' && item.testCases.length === 0,
@@ -69,24 +79,40 @@ export function ScenariosPage() {
       </p>
       <PageHeader
         title="Test scenarios"
-        lede={items.length > 0 ? (canDecide ? LEDE.decide : LEDE.wait) : undefined}
+        lede={
+          items.length > 0
+            ? canUseAI
+              ? LEDE.decide
+              : canDecide
+                ? LEDE.review
+                : LEDE.wait
+            : undefined
+        }
         actions={
-          canDecide && (
+          (canDecide || canEdit) && (
             <>
-              {canApproveAll && (
-                <ApproveAll
-                  label="Approve all pending"
-                  count={pending.length}
-                  noun="scenario"
-                  details="Approved scenarios move on to test cases."
-                  onConfirm={review.approveReady}
-                />
+              {canEdit && <Button onClick={() => setAdding(true)}>Add scenario</Button>}
+              {canDecide && (
+                <>
+                  {canApproveAll && (
+                    <ApproveAll
+                      label="Approve all pending"
+                      count={pendingForMe.length}
+                      noun="scenario"
+                      details="Approved scenarios move on to test cases."
+                      onConfirm={review.approveReady}
+                    />
+                  )}
+                  {canUseAI && !done && (
+                    <GenerateTestCases projectId={projectId} ready={ready} />
+                  )}
+                </>
               )}
-              {!done && <GenerateTestCases projectId={projectId} ready={ready} />}
             </>
           )
         }
       />
+      <CreateScenarioDialog projectId={projectId} open={adding} onClose={() => setAdding(false)} onSaved={() => { void refresh(projectId); toast('Scenario added to review'); }} />
       {list.isPending && (
         <Panel>
           <Skeleton lines={6} />
@@ -109,9 +135,11 @@ export function ScenariosPage() {
               </LinkButton>
             }
           >
-            {canDecide
+            {canUseAI
               ? 'Approve requirements, then generate scenarios from them.'
-              : 'Scenarios show up here once they’re generated from approved requirements.'}
+              : canDecide
+                ? 'Scenarios show up here after a QA lead or project manager generates them from approved requirements.'
+                : 'Scenarios show up here once they’re generated from approved requirements.'}
           </EmptyState>
         </Panel>
       )}
@@ -121,7 +149,11 @@ export function ScenariosPage() {
             <AllDecided
               slim
               title={`All ${counted(items.length, 'scenario')} are decided`}
-              action={<GenerateTestCases projectId={projectId} ready={ready} variant="primary" />}
+              action={
+                canUseAI ? (
+                  <GenerateTestCases projectId={projectId} ready={ready} variant="primary" />
+                ) : undefined
+              }
             >
               {`${String(approved)} approved, ${items.length - approved ? `${String(items.length - approved)} rejected` : 'none rejected'}.${approved ? ' The approved ones are ready for test cases.' : ''}`}
             </AllDecided>
@@ -158,6 +190,7 @@ export function ScenariosPage() {
               projectId={projectId}
               groups={groups}
               canDecide={canDecide}
+              canManage={canManage}
               canEdit={canEdit}
               recent={review.recent}
               focusId={review.focusId}

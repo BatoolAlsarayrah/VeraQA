@@ -124,10 +124,18 @@ try {
 
     // 1. Items awaiting approval.
     if (in_array("approve", $capabilities, true)) {
+        $reviewRequirements = $requirements;
+        $reviewScenarios = $scenarios;
+        $reviewTestCases = $testCases;
+        if (!in_array("manage", $capabilities, true)) {
+            $reviewRequirements = workspace_review_counts($pdo, $projectId, "specifications", $userId);
+            $reviewScenarios = workspace_review_counts($pdo, $projectId, "scenarios", $userId);
+            $reviewTestCases = workspace_review_counts($pdo, $projectId, "test_cases", $userId);
+        }
         $reviewItems = [
-            "review-requirements" => $requirements["pending"],
-            "approve-scenarios" => $scenarios["pending"],
-            "approve-test-cases" => $testCases["pending"]
+            "review-requirements" => $reviewRequirements["pending"],
+            "approve-scenarios" => $reviewScenarios["pending"],
+            "approve-test-cases" => $reviewTestCases["pending"]
         ];
 
         foreach ($reviewItems as $kind => $count) {

@@ -14,7 +14,6 @@ import type { Requirement } from '@/types';
 import { story } from '../story';
 import { EditDialog } from './EditDialog';
 import { PrioritySelect } from './PrioritySelect';
-import { TitleDialog } from './TitleDialog';
 
 type Props = {
   projectId: string;
@@ -58,7 +57,6 @@ function source({ source, origin }: Requirement) {
 export function PanelMeta({ projectId, requirement, meId, canDecide }: Props) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
-  const [editingTitle, setEditingTitle] = useState(false);
   const { id, section, status, assignee, type, priority, confidence } = requirement;
   const meta = [
     ['Type', type === 'functional' ? 'Functional' : 'Non-functional'],
@@ -86,18 +84,13 @@ export function PanelMeta({ projectId, requirement, meId, canDecide }: Props) {
           {assignee && (
             <span className="flex items-center gap-2 text-body-sm text-text-2">
               Assigned to
-              <Avatar name={assignee.name} size={24} />
+              <Avatar name={assignee.name} userId={assignee.id} size={24} />
               <span className="text-text">{assignee.id === meId ? 'You' : assignee.name}</span>
             </span>
           )}
           {canDecide && status !== 'approved' && (
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
               Edit
-            </Button>
-          )}
-          {canDecide && (
-            <Button variant="ghost" size="sm" onClick={() => setEditingTitle(true)}>
-              Edit title
             </Button>
           )}
         </span>
@@ -111,18 +104,6 @@ export function PanelMeta({ projectId, requirement, meId, canDecide }: Props) {
           onSaved={() => {
             setEditing(false);
             toast(`Changes to ${id} saved.`);
-          }}
-        />
-      )}
-      {editingTitle && (
-        <TitleDialog
-          projectId={projectId}
-          requirement={requirement}
-          open
-          onClose={() => setEditingTitle(false)}
-          onSaved={() => {
-            setEditingTitle(false);
-            toast(`Title for ${id} saved. Approval and scenarios were kept.`);
           }}
         />
       )}

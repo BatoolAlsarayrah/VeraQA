@@ -32,7 +32,19 @@ export function ReviewRules({ projectId, settings }: Props) {
               }}
             />
           ) : (
-            <Switch label={label} description={description} locked />
+            <div className="flex items-start gap-3">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body-strong text-text">{label}</span>
+                <span className="text-body-sm text-text-2">{description}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill border border-border bg-surface px-2.5 py-1 text-caption text-text-2">
+                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5" fill="none">
+                  <rect x="3.25" y="7" width="9.5" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Always on
+              </span>
+            </div>
           )}
         </li>
       ))}

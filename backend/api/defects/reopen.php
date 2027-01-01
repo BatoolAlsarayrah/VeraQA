@@ -4,6 +4,7 @@ require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/helpers.php";
+require_once __DIR__ . "/../projects/work-history.php";
 
 /** @var string $projectId */
 /** @var string $defectId */
@@ -16,6 +17,7 @@ try {
     $member = require_project_member($pdo, $projectId);
 
     require_capability($member, "test");
+    project_work_history_ensure($pdo);
 
     $userId = $_SESSION["user_id"];
 
@@ -103,6 +105,8 @@ try {
         $defectId,
         $row["title"]
     );
+
+    project_work_history_reopen($pdo, $projectId, "defect", $defectId);
 
     // Return the updated defect.
     $defect = defect_full(

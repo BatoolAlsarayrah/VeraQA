@@ -8,7 +8,7 @@ import { defectsQuery } from '@/features/defects';
 import { useApiForm, useCan, useMediaQuery } from '@/hooks';
 import { type Defect, outcome, ResultInput, type RunTest } from '@/types';
 
-import { saveResult } from '../api';
+import { saveResult, updateRunTestSteps } from '../api';
 import { clearDraft, readDraft, saveDraft } from '../draft';
 import { useStepFocus } from '../focus';
 import type { Source } from '../report';
@@ -35,6 +35,7 @@ const settled = new Set(['closed', 'invalid']);
 export function TestForm({ projectId, test, active, onSaved }: Props) {
   const toast = useToast();
   const canReport = useCan('report');
+  const canEditSteps = useCan('edit') && active && test.result === 'not-run';
   const wide = useMediaQuery('(min-width: 901px)');
   const later = useRef(false);
   const [report, setReport] = useState<Source | null>(null);
@@ -134,6 +135,17 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
     setEditing(active && test.result === 'not-run');
   }
 
+  async function saveSteps(next: { action: string; expected: string }[]) {
+    const savedSteps = await updateRunTestSteps(projectId, number, id, next);
+    clearDraft(projectId, number, id);
+    setRestored(false);
+    form.reset({
+      ...values(test, false),
+      steps: savedSteps.map(({ n }) => ({ n, result: 'not-run' as const, actual: null })),
+    });
+    toast('Test case steps saved');
+  }
+
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -162,12 +174,15 @@ export function TestForm({ projectId, test, active, onSaved }: Props) {
           </div>
           <div className="rounded-panel border border-border bg-surface px-4 py-5 transition-theme max-desktop:order-2 tablet:px-6 desktop:col-start-1 desktop:row-start-1">
             <StepList
+              key={JSON.stringify(test.testCase.steps.map(({ action, expected }) => [action, expected]))}
               steps={test.testCase.steps}
               editing={editing}
               defects={open}
               blockedNote={blockedNote}
               reported={test.defect !== null}
               onReport={active && canReport ? (n, kind) => setReport({ n, kind }) : undefined}
+              canEditSteps={canEditSteps}
+              onSaveSteps={saveSteps}
             />
           </div>
         </div>

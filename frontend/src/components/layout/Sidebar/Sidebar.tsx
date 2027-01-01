@@ -31,6 +31,7 @@ export function Sidebar({ collapsed, onToggle, counts }: Props) {
   const approve = useCan('approve');
   const trace = useCan('trace');
   const manage = useCan('manage');
+  const fix = useCan('fix');
   const compact = !desktop || collapsed;
 
   if (!project) return null;
@@ -53,7 +54,7 @@ export function Sidebar({ collapsed, onToggle, counts }: Props) {
         >
           {compact ? <Logo size={32} /> : <Logo size={40} withName />}
         </Link>
-        {!compact && <ProjectSwitcher name={project.projectName} />}
+        {!compact && <ProjectSwitcher projectId={project.projectId} name={project.projectName} />}
       </div>
       <nav
         aria-label="Main"
@@ -111,13 +112,24 @@ export function Sidebar({ collapsed, onToggle, counts }: Props) {
             )}
           </>
         ) : (
-          <SidebarLink {...link} to={paths.defects(id)} icon="bug" label="Your defects" />
+          <>
+            {fix && (
+              <SidebarLink
+                {...link}
+                to={paths.myWork(id)}
+                icon="list-checks"
+                label="My work"
+                count={counts?.myWork}
+              />
+            )}
+            <SidebarLink {...link} to={paths.defects(id)} icon="bug" label="Your defects" />
+          </>
         )}
+        <SidebarLink {...link} to={paths.members(id)} icon="users" label="Members" />
         {manage && (
           <>
             <Divider compact={compact} />
             <SidebarLink {...link} to={paths.reports(id)} icon="chart-bar" label="Reports" />
-            <SidebarLink {...link} to={paths.members(id)} icon="users" label="Members" />
             <SidebarLink
               {...link}
               to={paths.activity(id)}
@@ -134,6 +146,8 @@ export function Sidebar({ collapsed, onToggle, counts }: Props) {
         )}
       </nav>
       <SidebarFooter
+        userId={user.id}
+        projectId={id}
         name={user.name}
         role={roleLabels[project.role]}
         compact={compact}

@@ -28,8 +28,10 @@ export function NotificationsMenu({ notices, onOpen, activity }: Props) {
           {unread > 0 && (
             <span
               aria-hidden="true"
-              className="absolute top-2 right-2 size-1.75 rounded-full bg-bad-fill ring-[1.5px] ring-surface"
-            />
+              className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-bad-fill px-1 py-0.5 text-micro font-semibold leading-none text-on-p ring-2 ring-surface"
+            >
+              {unread > 99 ? '99+' : unread}
+            </span>
           )}
         </button>
       )}

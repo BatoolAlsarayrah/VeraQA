@@ -27,6 +27,15 @@ services:
       VERAQA_DB_USER: veraqa_app
       VERAQA_DB_PASSWORD: ${VERAQA_DB_PASSWORD:-local-dev-app-change-this}
       VERAQA_STORAGE_DIR: /var/veraqa-storage
+      VERAQA_APP_URL: ${VERAQA_APP_URL:-http://localhost:5173}
+      MAIL_MODE: ${MAIL_MODE:-local}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-VeraQA}
       N8N_BASE_URL: http://n8n:5678
       VERAQA_PUBLIC_API_BASE_URL: http://backend
     volumes:

@@ -28,7 +28,7 @@ describe('Your projects', () => {
 
     const list = await screen.findByRole('list', { name: 'Projects' });
     const rows = within(list).getAllByRole('link');
-    expect(rows.map((row) => row.querySelector('.text-title')?.textContent)).toEqual([
+    expect(rows.map((row) => within(row).getByText(/^(E-Commerce Portal v2|Clinic booking app|Payments API|Library system)$/).textContent)).toEqual([
       'E-Commerce Portal v2',
       'Clinic booking app',
       'Payments API',
@@ -87,7 +87,9 @@ describe('Your projects', () => {
 
     expect(await screen.findByText('Invitation declined')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /Invitation to/ })).not.toBeInTheDocument();
-    expect(getDb().invitations.some((entry) => entry.id === 'inv-mobile-banking')).toBe(false);
+    expect(getDb().invitations.find((entry) => entry.id === 'inv-mobile-banking')?.status).toBe(
+      'declined',
+    );
   });
 
   it('says what to do when there are no projects yet', async () => {

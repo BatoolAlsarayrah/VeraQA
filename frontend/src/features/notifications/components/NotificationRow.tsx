@@ -30,6 +30,7 @@ export function NotificationRow({ projectId, notification, now, onRead }: Props)
       >
         <Avatar
           name={actor.type === 'ai' ? 'AI' : actor.name}
+          userId={actor.type === 'person' ? actor.id : undefined}
           tone={actor.type === 'ai' ? 'ai' : 'person'}
           size={32}
           className="row-span-2"

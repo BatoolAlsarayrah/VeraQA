@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 
 import { Icon, PriorityBadge, RowMarker, StatusBadge } from '@/components/domain';
 import { LinkButton } from '@/components/ui';
+import { useSession } from '@/hooks';
 import { cn, counted, keepFilters, paths } from '@/lib';
 import type { Scenario, ScenarioSummary } from '@/types';
 
@@ -13,6 +14,7 @@ type Props = {
   projectId: string;
   scenario: ScenarioSummary;
   canDecide: boolean;
+  canManage: boolean;
   canEdit: boolean;
   recent: boolean;
   focus: boolean;
@@ -26,6 +28,7 @@ export function ScenarioRow({
   projectId,
   scenario,
   canDecide,
+  canManage,
   canEdit,
   recent,
   focus,
@@ -33,10 +36,12 @@ export function ScenarioRow({
   onDecided,
 }: Props) {
   const casesId = useId();
+  const { user } = useSession();
   const [open, setOpen] = useState(false);
   const { id, title, type, priority, status, testCases } = scenario;
   const { search } = useLocation();
   const pending = status === 'pending-review';
+  const canReview = canDecide && (canManage || scenario.assignee?.id === user.id);
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3 @min-[60rem]:col-span-full @min-[60rem]:grid @min-[60rem]:grid-cols-subgrid @min-[60rem]:gap-y-3">
@@ -75,7 +80,7 @@ export function ScenarioRow({
       {(pending || status === 'rejected') && (
         <div className="flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-2 pl-6 @min-[60rem]:pl-0">
           <StatusBadge status={status} ai className="max-tablet:mr-auto" />
-          {pending && !canDecide && canEdit && (
+          {pending && !canReview && canEdit && (
             <LinkButton
               size="sm"
               to={`${paths.scenario(projectId, id)}?${[keepFilters(search).slice(1), 'edit'].filter(Boolean).join('&')}`}
@@ -84,7 +89,7 @@ export function ScenarioRow({
               Edit
             </LinkButton>
           )}
-          {pending && canDecide && (
+          {pending && canReview && (
             <RowDecision
               projectId={projectId}
               id={id}

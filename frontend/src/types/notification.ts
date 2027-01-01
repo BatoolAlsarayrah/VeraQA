@@ -17,6 +17,8 @@ export const NotificationTarget = z.object({
     'analysis',
     'scenario-generation',
     'test-case-generation',
+    'messages',
+    'direct-messages',
   ]),
   id: z.string().nullable(),
 });

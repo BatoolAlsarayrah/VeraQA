@@ -8,6 +8,7 @@ export const notificationsQuery = (projectId: string) =>
     queryKey: keys.notifications(projectId),
     queryFn: () => request('/notifications', list(Notification), { query: { projectId } }),
     ...live,
+    refetchInterval: 15_000,
   });
 
 export function useReadNotification(projectId: string) {

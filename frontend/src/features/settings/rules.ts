@@ -8,11 +8,6 @@ type Rule = {
 
 export const rules: Rule[] = [
   {
-    key: 'bulkApproval',
-    label: 'Allow bulk approval',
-    description: 'Approve several requirements, scenarios or test cases at once.',
-  },
-  {
     label: 'AI output stays a draft until approved',
     description: 'Approved work is never overwritten by the AI.',
   },
@@ -23,6 +18,11 @@ export const rules: Rule[] = [
   {
     label: 'Retest before closing a defect',
     description: 'A defect closes only after a passed retest. Developers can’t close one.',
+  },
+  {
+    key: 'bulkApproval',
+    label: 'Allow bulk approval',
+    description: 'Approve several requirements, scenarios or test cases at once.',
   },
   {
     key: 'engineersReportDefects',
@@ -58,3 +58,4 @@ export const languages: { value: Settings['language']; label: string }[] = [
   { value: 'en', label: 'English' },
   { value: 'ar', label: 'Arabic' },
 ];
+

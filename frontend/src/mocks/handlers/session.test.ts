@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { none, request } from '@/lib';
 import { NotificationSettings, Session, User } from '@/types';
@@ -7,10 +7,24 @@ import { setFlags } from '../api';
 import { getDb } from '../db';
 import { DEMO_PASSWORD } from '../seed';
 import { mockServer } from '../server';
+import { nodeUploads } from '@/test/uploads';
 
 mockServer();
 
+beforeEach(async () => {
+  await nodeUploads();
+});
+
 const post = (body: unknown) => ({ method: 'POST' as const, body, unauthorized: 'throw' as const });
+const register = (firstName: string, lastName: string, email: string, password: string) => {
+  const form = new FormData();
+  form.set('firstName', firstName);
+  form.set('lastName', lastName);
+  form.set('email', email);
+  form.set('password', password);
+  form.set('avatar', new File(['image'], 'profile.png', { type: 'image/png' }));
+  return request('/auth/register', Session, { method: 'POST', form, unauthorized: 'throw' });
+};
 
 describe('session', () => {
   it('returns the signed-in person with their capabilities per project', async () => {
@@ -76,11 +90,7 @@ describe('sign-in and sign-out', () => {
 
 describe('register and forgot password', () => {
   it('creates an account with no projects and signs it in', async () => {
-    const session = await request(
-      '/auth/register',
-      Session,
-      post({ firstName: 'Omar', lastName: 'Saleh', email: 'omar@uni.edu', password: 'Testing#1' }),
-    );
+    const session = await register('Omar', 'Saleh', 'omar@uni.edu', 'Testing#1');
 
     expect(session.user).toMatchObject({ id: 'omar-saleh', name: 'Omar Saleh' });
     expect(session.memberships).toEqual([]);
@@ -88,16 +98,7 @@ describe('register and forgot password', () => {
 
   it('refuses an email that already has an account', async () => {
     await expect(
-      request(
-        '/auth/register',
-        Session,
-        post({
-          firstName: 'Lina',
-          lastName: 'Saeed',
-          email: 'lina.saeed@shop-team.com',
-          password: 'Testing#1',
-        }),
-      ),
+      register('Lina', 'Saeed', 'lina.saeed@shop-team.com', 'Testing#1'),
     ).rejects.toMatchObject({
       status: 422,
       fields: { email: 'An account with this email already exists. Sign in instead.' },

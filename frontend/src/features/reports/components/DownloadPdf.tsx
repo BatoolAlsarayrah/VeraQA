@@ -7,12 +7,25 @@ import type { ReportPeriod } from '@/types';
 
 import { reportQuery } from '../api';
 import { periods } from '../periods';
+import { loadReportContext } from '../report-context';
 
-type Props = { projectId: string; project: string; period: ReportPeriod };
+type Props = {
+  projectId: string;
+  project: string;
+  period: ReportPeriod;
+  menu?: boolean;
+  label?: string;
+  onDownloaded?: () => void;
+};
 
-const made = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short' });
-
-export function DownloadPdf({ projectId, project, period }: Props) {
+export function DownloadPdf({
+  projectId,
+  project,
+  period,
+  menu = false,
+  label = 'Download PDF',
+  onDownloaded,
+}: Props) {
   const client = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -22,6 +35,15 @@ export function DownloadPdf({ projectId, project, period }: Props) {
     setBusy(true);
     setDone('');
     try {
+      const loadedContext = loadReportContext(projectId, period);
+      const context = {
+        ...loadedContext,
+        period: loadedContext.period || periods.find((entry) => entry.value === period)?.label || '',
+      };
+      if (![context.reportDate, context.release, context.environment, context.period, context.preparedBy].every((value) => value.trim())) {
+        toast('Open Create report and fill in the report date, release, environment, period, and prepared by fields first.');
+        return;
+      }
       const [report, { savePdf }] = await Promise.all([
         client.fetchQuery(reportQuery(projectId, period)),
         import('../pdf/save'),
@@ -29,10 +51,10 @@ export function DownloadPdf({ projectId, project, period }: Props) {
       await savePdf(`${projectId}-report.pdf`, {
         report,
         project,
-        period: periods.find((entry) => entry.value === period)?.label ?? '',
-        made: made.format(new Date()),
+        context,
       });
       setDone('Report PDF downloaded');
+      onDownloaded?.();
     } catch (error) {
       toast(errorMessage(error));
     } finally {
@@ -45,8 +67,14 @@ export function DownloadPdf({ projectId, project, period }: Props) {
       <span role="status" className="sr-only">
         {done}
       </span>
-      <Button loading={busy} onClick={() => void save()}>
-        Download PDF
+      <Button
+        loading={busy}
+        variant={menu ? 'ghost' : undefined}
+        size={menu ? 'sm' : undefined}
+        className={menu ? 'w-full justify-start' : undefined}
+        onClick={() => void save()}
+      >
+        {label}
       </Button>
     </>
   );

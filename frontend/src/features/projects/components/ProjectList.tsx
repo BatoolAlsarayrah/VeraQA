@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { stageLabels, StageLine } from '@/components/domain';
+import { ProjectAvatar, stageLabels, StageLine } from '@/components/domain';
 import { Badge } from '@/components/ui';
 import { useSession } from '@/hooks';
 import { capabilitiesFor, homePath, roleLabels } from '@/lib';
@@ -27,9 +27,12 @@ export function ProjectList({ projects }: { projects: Project[] }) {
             to={home(project)}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-3 text-text no-underline transition-colors hover:bg-subtle tablet:col-span-full tablet:min-h-19 tablet:grid-cols-subgrid tablet:gap-x-6 tablet:px-6"
           >
-            <span className="min-w-0">
-              <span className="block text-title">{project.name}</span>
-              <span className="block text-body-sm text-text-2">{project.description}</span>
+            <span className="flex min-w-0 items-center gap-3">
+              <ProjectAvatar projectId={project.id} name={project.name} size={40} />
+              <span className="min-w-0">
+                <span className="block text-title">{project.name}</span>
+                <span className="block text-body-sm text-text-2">{project.description}</span>
+              </span>
             </span>
             <Badge className="justify-self-end tablet:justify-self-start">
               {roleLabels[project.role]}

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/../projects/work-history.php";
+
 require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../requirements/helpers.php";
 
@@ -10,6 +12,7 @@ function review_scenario(
     $decision,
     $reason = null
 ) {
+    project_work_history_ensure($pdo);
     $userId = $_SESSION["user_id"];
 
     $pdo->beginTransaction();
@@ -51,7 +54,7 @@ function review_scenario(
     // Lock the scenario.
 
     $stmt = $pdo->prepare("
-        SELECT id, title, status
+        SELECT id, title, status, assignee_id
         FROM scenarios
         WHERE project_id = ?
         AND public_id = ?
@@ -65,6 +68,13 @@ function review_scenario(
         $pdo->rollBack();
         api_error("not_found", "Scenario not found.", 404);
     }
+
+    require_assigned_to_current_user(
+        $pdo,
+        $scenario["assignee_id"],
+        "scenarios",
+        $member
+    );
 
     $internalId = $scenario["id"];
 
@@ -199,6 +209,13 @@ function review_scenario(
         $scenarioId,
         $scenario["title"]
     ]);
+
+    project_work_history_complete(
+        $pdo,
+        $projectId,
+        "scenario",
+        $scenarioId
+    );
 
     $pdo->commit();
 }

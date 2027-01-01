@@ -3,7 +3,7 @@ import type { Scenario, ScenarioTestCase } from '@/types';
 
 export function decision({ status, history }: Scenario) {
   if (status === 'pending-review') {
-    return 'Waiting for a QA lead or the project manager to approve it.';
+    return 'Waiting for a project member with approval access to approve it.';
   }
   const event = history.findLast((entry) => entry.action === status);
   const who = event?.actor.type === 'person' ? event.actor.name : 'Someone';

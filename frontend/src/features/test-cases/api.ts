@@ -77,6 +77,10 @@ export async function editTestCase(
   return saved(projectId, testCase);
 }
 
+export async function createTestCase(projectId: string, input: { scenarioId: string; title: string; type: 'normal' | 'wrong-input' | 'limit'; precondition: string | null; priority: Priority | null; testData: { label: string; value: string }[]; steps: { action: string; expected: string }[] }) {
+  const testCase = await request(path(projectId), TestCase, { method: 'POST', body: input });
+  return saved(projectId, testCase);
+}
 export const approve = (projectId: string, id: string) => change(projectId, id, 'approve');
 
 export const reject = (projectId: string, id: string, reason: string) =>

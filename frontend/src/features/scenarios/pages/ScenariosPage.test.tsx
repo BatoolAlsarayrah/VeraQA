@@ -153,11 +153,11 @@ describe('ScenariosPage', () => {
     expect(await screen.findByText('SC-007')).toBeInTheDocument();
   });
 
-  it('keeps a QA engineer to reading, with no decisions', async () => {
+  it('keeps scenario review limited to a QA engineer’s assigned items', async () => {
     visit('', 'clinic-booking-app');
 
     expect(
-      await screen.findByText(/^AI drafts waiting for a QA lead or the project manager/),
+      await screen.findByText(/^Review and approve scenarios assigned to you/),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Reject/ })).not.toBeInTheDocument();

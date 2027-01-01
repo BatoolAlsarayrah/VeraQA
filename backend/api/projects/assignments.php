@@ -4,6 +4,7 @@ require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/../defects/helpers.php";
+require_once __DIR__ . "/work-history.php";
 
 /** @var string $projectId */
 
@@ -30,6 +31,7 @@ try {
     $member = require_project_member($pdo, $projectId);
 
     require_capability($member, "manage");
+    project_work_history_ensure($pdo);
 
     $userId = $_SESSION["user_id"];
 
@@ -203,7 +205,7 @@ try {
 
         $stmt = $pdo->prepare("
             SELECT id, public_id, title, status,
-                   assignee_id, due_date
+                   assignee_id, assigned_by, due_date
             FROM $table
             WHERE project_id = ?
             AND public_id = ?
@@ -237,6 +239,17 @@ try {
 
         $seen[$key] = true;
 
+        if (
+            $row["assigned_by"] !== null &&
+            (string) $row["assignee_id"] !== (string) $assigneeId
+        ) {
+            assignment_error(
+                $pdo,
+                "items",
+                "$publicId is already assigned. Reassign it from its current owner first."
+            );
+        }
+
         if ($type === "defect") {
 
             if (!in_array("fix", $capabilities, true)) {
@@ -260,21 +273,6 @@ try {
             }
 
         } else {
-
-            if (
-                in_array(
-                    $row["status"],
-                    ["pending", "pending-review"],
-                    true
-                ) &&
-                !in_array("approve", $capabilities, true)
-            ) {
-                assignment_error(
-                    $pdo,
-                    "assigneeId",
-                    "This person cannot approve items."
-                );
-            }
 
             if (!in_array(
                 "workspace",
@@ -323,6 +321,21 @@ try {
             $row["id"],
             $projectId
         ]);
+
+        $alreadyDone = $type === "defect"
+            ? in_array($row["status"], ["fixed", "closed"], true)
+            : in_array($row["status"], ["approved", "rejected", "declined"], true);
+
+        if (!$alreadyDone) {
+            project_work_history_assign(
+                $pdo,
+                $projectId,
+                $type,
+                $row["public_id"],
+                $assigneeId,
+                $due
+            );
+        }
 
         // Preserve defect assignment history.
         if (

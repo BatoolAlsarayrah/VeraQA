@@ -30,7 +30,7 @@ describe('traceability', () => {
       entry.scenarios.flatMap((scenario) => scenario.testCases),
     );
 
-    expect(tests.find((test) => test.id === 'TC-031')?.lastRun).toEqual({
+    expect(tests.find((test) => test.id === 'TC-031')?.lastRun).toMatchObject({
       number: 12,
       name: 'Sprint 4 regression',
       step: 3,

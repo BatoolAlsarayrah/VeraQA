@@ -23,6 +23,12 @@ export async function saveProfile(input: ProfileInput) {
   return user;
 }
 
+export async function saveAvatar(file: File) {
+  const form = new FormData();
+  form.append('avatar', file);
+  await request('/account/avatar', none, { method: 'POST', form });
+}
+
 export function changePassword(input: PasswordInput) {
   return request('/account/password', none, { method: 'POST', body: input });
 }

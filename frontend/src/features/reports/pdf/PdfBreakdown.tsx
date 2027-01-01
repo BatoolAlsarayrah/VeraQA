@@ -25,7 +25,8 @@ const levels: {
   { level: 'low', label: 'Low', fill: 'text-3', opacity: 1, badge: ['neutral-bg', 'text-2'] },
 ];
 
-function Severity({ counts }: { counts: Report['openDefects'] }) {
+function Severity({ report }: { report: Report }) {
+  const counts = report.openDefects;
   const top = Math.max(1, ...levels.map(({ level }) => counts[level]));
   return (
     <View style={[styles.panel, { flex: 1 }]}>
@@ -62,6 +63,19 @@ function Severity({ counts }: { counts: Report['openDefects'] }) {
             />
           </View>
           <Text style={{ width: 14, textAlign: 'right', fontWeight: 600 }}>{counts[level]}</Text>
+        </View>
+      ))}
+      <Text style={[styles.title, { marginTop: 12, marginBottom: 4 }]}>Defects by status</Text>
+      {[
+        ['Open or reopened', report.defectStatuses.open],
+        ['In progress', report.defectStatuses.inProgress],
+        ['Fixed / ready for retest', report.defectStatuses.readyForRetest],
+        ['Closed', report.defectStatuses.closed],
+        ['Invalid', report.defectStatuses.invalid],
+      ].map(([label, value]) => (
+        <View key={label} style={[styles.row, { justifyContent: 'space-between', marginTop: 3 }]}>
+          <Text style={styles.note}>{label}</Text>
+          <Text style={{ fontSize: 8, fontWeight: 600 }}>{value}</Text>
         </View>
       ))}
     </View>
@@ -112,7 +126,7 @@ function Ai({ counts }: { counts: Report['ai'] }) {
 export function PdfBreakdown({ report }: { report: Report }) {
   return (
     <View style={[styles.row, { gap: 12, alignItems: 'stretch' }]} wrap={false}>
-      <Severity counts={report.openDefects} />
+      <Severity report={report} />
       <Ai counts={report.ai} />
     </View>
   );

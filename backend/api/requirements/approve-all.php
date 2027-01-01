@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
+require_once __DIR__ . "/../projects/work-history.php";
 
 /** @var string $projectId */
 
@@ -13,6 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 try {
     $member = require_project_member($pdo, $projectId);
     require_capability($member, "approve");
+    project_work_history_ensure($pdo);
 
 if (!in_array("approve-all", $member["capabilities"], true)) {
     api_error(
@@ -30,6 +32,7 @@ if (!in_array("approve-all", $member["capabilities"], true)) {
         SELECT s.id, s.public_id, s.title
         FROM specifications s
         WHERE s.project_id = ?
+        AND (? = 1 OR s.assignee_id = ?)
         AND s.status IN ('pending', 'pending-review')
         AND NOT EXISTS (
             SELECT 1
@@ -41,7 +44,11 @@ if (!in_array("approve-all", $member["capabilities"], true)) {
         FOR UPDATE
     ");
 
-    $stmt->execute([$projectId]);
+    $stmt->execute([
+        $projectId,
+        in_array("manage", $member["capabilities"], true) ? 1 : 0,
+        $userId
+    ]);
 
     $requirements = $stmt->fetchAll();
 
@@ -141,6 +148,13 @@ if (!in_array("approve-all", $member["capabilities"], true)) {
             $requirement["public_id"],
             $requirement["title"]
         ]);
+
+        project_work_history_complete(
+            $pdo,
+            $projectId,
+            "requirement",
+            $requirement["public_id"]
+        );
 
         $approved[] = $requirement["public_id"];
     }

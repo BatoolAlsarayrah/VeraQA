@@ -1,12 +1,21 @@
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const JORDAN = 'Asia/Amman';
 
-const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
-const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
-const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
+const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: JORDAN });
+const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: JORDAN });
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: JORDAN });
 
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+function jordanDayNumber(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: JORDAN,
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return Math.floor(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)) / (24 * HOUR));
+}
+
+function daysBetweenJordanDates(later: Date, earlier: Date) {
+  return jordanDayNumber(later) - jordanDayNumber(earlier);
 }
 
 export function when(iso: string, now = Date.now()) {
@@ -21,7 +30,7 @@ export function when(iso: string, now = Date.now()) {
     const hours = Math.floor(ago / HOUR);
     return hours === 1 ? '1 hour ago' : `${String(hours)} hours ago`;
   }
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(at)) / (24 * HOUR));
+  const days = daysBetweenJordanDates(new Date(now), at);
   if (days === 0) return `Today, ${time.format(at)}`;
   if (days === 1) return `Yesterday, ${time.format(at)}`;
   if (days < 7) return weekday.format(at);
@@ -34,7 +43,7 @@ export function clock(iso: string) {
 
 export function dayHeading(iso: string, now = Date.now()) {
   const at = new Date(iso);
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(at)) / (24 * HOUR));
+  const days = daysBetweenJordanDates(new Date(now), at);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
   return `${weekday.format(at)} ${day.format(at)}`;
@@ -51,9 +60,8 @@ export function counted(count: number, one: string, many = `${one}s`) {
 
 export function dueLabel(isoDay: string, now = Date.now()) {
   const [year = 0, month = 1, date = 1] = isoDay.split('-').map(Number);
-  const days = Math.round(
-    (new Date(year, month - 1, date).getTime() - startOfDay(new Date(now))) / (24 * HOUR),
-  );
+  const dueDay = Date.UTC(year, month - 1, date) / (24 * HOUR);
+  const days = dueDay - jordanDayNumber(new Date(now));
   if (days < 0) return { text: 'Overdue', urgent: true };
   if (days === 0) return { text: 'Due today', urgent: true };
   if (days === 1) return { text: 'Due tomorrow', urgent: false };
@@ -63,7 +71,7 @@ export function dueLabel(isoDay: string, now = Date.now()) {
 
 export function dayGroup(iso: string, now = Date.now()) {
   const at = new Date(iso);
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(at)) / (24 * HOUR));
+  const days = daysBetweenJordanDates(new Date(now), at);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return 'Earlier this week';

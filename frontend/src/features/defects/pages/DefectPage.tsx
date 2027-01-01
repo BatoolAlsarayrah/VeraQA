@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { PriorityBadge, StatusBadge } from '@/components/domain';
 import { PageHeader, usePhoneDetail } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
+import { MessageThread } from '@/features/messages';
 import { useCan, useMediaQuery, useProject, useSession } from '@/hooks';
 import { cn, HttpError, listPath, paths } from '@/lib';
 import type { DefectSummary } from '@/types';
@@ -140,6 +141,12 @@ export function DefectPage() {
         </div>
         {canTrace && <TraceLine projectId={projectId} defect={defect} />}
       </div>
+      <MessageThread
+        projectId={projectId}
+        context="defect"
+        itemId={defect.id}
+        title="Defect discussion"
+      />
       {!wide && (moves.length > 0 || move.error) && (
         <ActionBar error={move.error}>
           {moves.length > 0 && (

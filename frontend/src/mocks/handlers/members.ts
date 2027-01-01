@@ -39,6 +39,31 @@ export function workload(db: Db, projectId: string, personId: string, role: Memb
 }
 
 export const memberHandlers = [
+  api.get('/projects/:projectId/invite-candidates', (context) => {
+    const { me, projectId } = inProject(context, 'manage');
+    const { db } = context;
+    const currentMemberIds = new Set(
+      db.memberships.filter((entry) => entry.projectId === projectId).map((entry) => entry.personId),
+    );
+    const pendingEmails = new Set(
+      db.invitations
+        .filter((entry) => entry.projectId === projectId)
+        .filter((entry) => (entry.status ?? 'pending') === 'pending')
+        .map((entry) => entry.email.toLowerCase()),
+    );
+    return {
+      items: db.people
+        .filter(
+          (person) =>
+            person.id !== me.id &&
+            !currentMemberIds.has(person.id) &&
+            !pendingEmails.has(person.email.toLowerCase()),
+        )
+        .map((person) => ({ id: person.id, name: fullName(person), email: person.email }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    };
+  }),
+
   api.get('/projects/:projectId/members', (context) => {
     const { member, projectId } = inProject(context, 'workspace');
     const { db } = context;
@@ -57,14 +82,21 @@ export const memberHandlers = [
           capabilities: capabilitiesIn(db, projectId, entry.role),
           ...(full && {
             email: record.email,
-            status: 'active' as const,
+            status: db.invitations.some(
+              (invitation) =>
+                invitation.projectId === projectId &&
+                invitation.email.toLowerCase() === record.email.toLowerCase() &&
+                invitation.status === 'accepted',
+            )
+              ? ('accepted' as const)
+              : ('active' as const),
             workload: workload(db, projectId, record.id, entry.role),
           }),
         };
       });
     const invited: Member[] = full
       ? db.invitations
-          .filter((entry) => entry.projectId === projectId)
+          .filter((entry) => entry.projectId === projectId && (entry.status ?? 'pending') === 'pending')
           .map((entry) => ({
             id: entry.id,
             name: entry.email,
@@ -92,7 +124,14 @@ export const memberHandlers = [
       });
     }
     for (const email of input.emails) {
-      if (db.invitations.some((entry) => entry.projectId === projectId && entry.email === email)) {
+      if (
+        db.invitations.some(
+          (entry) =>
+            entry.projectId === projectId &&
+            entry.email.toLowerCase() === email.toLowerCase() &&
+            (entry.status ?? 'pending') === 'pending',
+        )
+      ) {
         continue;
       }
       db.invitations.push({

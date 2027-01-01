@@ -17,6 +17,8 @@ export const Capability = z.enum([
   'fix',
   'report',
   'approve-all',
+  'ai',
+  'draft-defect',
 ]);
 export type Capability = z.infer<typeof Capability>;
 

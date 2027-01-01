@@ -6,10 +6,7 @@ type Props = { workload: NonNullable<Member['workload']> };
 export function Assigned({ workload }: Props) {
   const { assigned, done, unit } = workload;
   if (assigned === 0) return <span>Nothing assigned</span>;
-  const text =
-    unit === 'defects'
-      ? `${counted(assigned, 'defect')}, ${String(done)} fixed`
-      : `${counted(assigned, 'item')}, ${String(done)} done`;
+  const text = `${String(done)} of ${counted(assigned, unit === 'defects' ? 'defect' : 'item')} ${unit === 'defects' ? 'fixed' : 'completed'}`;
 
   return (
     <span className="flex flex-col gap-1.5">

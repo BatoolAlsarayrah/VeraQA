@@ -10,6 +10,7 @@ import { traceQuery } from '../api';
 import { CoverageGaps } from '../components/CoverageGaps';
 import { RequirementPicker } from '../components/RequirementPicker';
 import { RequirementSummary } from '../components/RequirementSummary';
+import { TraceabilityExport } from '../components/TraceabilityExport';
 import { TraceMap } from '../components/TraceMap';
 import { TraceTree } from '../components/TraceTree';
 import { line, type Stop, tally } from '../line';
@@ -27,7 +28,10 @@ export function TraceabilityPage() {
   const query = useQuery(traceQuery(projectId));
   const requirements = query.data?.requirements ?? [];
   const asked = params.get('requirement');
-  const requirement = requirements.find((each) => each.id === asked) ?? requirements[0];
+  const allSelected = asked === 'all';
+  const requirement = allSelected
+    ? undefined
+    : requirements.find((each) => each.id === asked) ?? requirements[0];
   const root = useMemo(
     () => (requirement ? line(projectId, requirement) : null),
     [projectId, requirement],
@@ -41,8 +45,18 @@ export function TraceabilityPage() {
         title="Traceability"
         lede={LEDE}
         actions={
-          requirement && (
-            <RequirementPicker requirements={requirements} value={requirement.id} onPick={pick} />
+          requirements.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2">
+              <RequirementPicker
+                requirements={requirements}
+                value={allSelected ? 'all' : (requirement?.id ?? '')}
+                onPick={pick}
+              />
+              <TraceabilityExport
+                requirements={allSelected ? requirements : requirement ? [requirement] : []}
+
+              />
+            </div>
           )
         }
       />
@@ -58,7 +72,15 @@ export function TraceabilityPage() {
           </p>
         </Panel>
       )}
-      {query.isSuccess && !root && (
+      {query.isSuccess && allSelected && (
+        <Panel title="Project traceability">
+          <p className="text-text-2">
+            All approved requirements are selected for export. Choose one requirement to inspect its
+            trace.
+          </p>
+        </Panel>
+      )}
+      {query.isSuccess && !root && !allSelected && (
         <Panel>
           <EmptyState title="Nothing to trace yet">
             Approve a requirement on Requirements to follow it along the line.
@@ -87,3 +109,4 @@ export function TraceabilityPage() {
     </>
   );
 }
+

@@ -74,7 +74,7 @@ describe('Create project', () => {
     await user.type(within(dialog).getByLabelText('Email addresses'), 'sami@shop, x');
     await user.click(within(dialog).getByRole('button', { name: 'Send invites' }));
     expect(within(dialog).getByLabelText('Email addresses')).toHaveAccessibleDescription(
-      'Enter one or more email addresses, like name@company.com, separated by commas.',
+      'Enter one or more email addresses, like name@company.com, separated by commas. Paste several addresses separated by commas, or select registered VeraQA accounts below.',
     );
 
     await user.clear(within(dialog).getByLabelText('Email addresses'));
@@ -84,7 +84,7 @@ describe('Create project', () => {
     );
     await user.selectOptions(within(dialog).getByLabelText('Role'), 'developer');
     expect(within(dialog).getByLabelText('Role')).toHaveAccessibleDescription(
-      'Developers fix the defects assigned to them, and see only those defects.',
+      'Developers fix the defects assigned to them, and see only those defects. This role applies to everyone selected in this batch.',
     );
     await user.click(within(dialog).getByRole('button', { name: 'Send invites' }));
 

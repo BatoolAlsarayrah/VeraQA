@@ -47,7 +47,7 @@ describe('projects', () => {
 describe('counts', () => {
   it.each([
     ['e-commerce-portal-v2', { myWork: 9, pendingReview: 5, openDefects: 7 }],
-    ['clinic-booking-app', { myWork: 5, pendingReview: 1, openDefects: 3 }],
+    ['clinic-booking-app', { myWork: 5, pendingReview: 0, openDefects: 3 }],
     ['payments-api', { myWork: 3, pendingReview: 0, openDefects: 3 }],
     ['library-system', { myWork: 3, pendingReview: 1, openDefects: 2 }],
   ])('counts what is waiting for Batool Hani in %s', async (projectId, counts) => {

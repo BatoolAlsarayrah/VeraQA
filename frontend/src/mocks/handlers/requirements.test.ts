@@ -206,8 +206,9 @@ describe('editing and AI suggestions', () => {
     await expect(post('REQ-015/findings/9/resolve')).rejects.toMatchObject({ status: 404 });
   });
 
-  it('leaves a QA engineer read-only on requirements', async () => {
+  it('lets a QA engineer edit requirements, review assigned ones, and blocks AI analysis', async () => {
     const clinic = '/projects/clinic-booking-app/requirements';
+    getDb().signedIn = 'batool-hani';
     const body = {
       title: 'Turn reminders off',
       text: 'Patients shall be able to turn appointment reminders off in their settings.',
@@ -217,10 +218,18 @@ describe('editing and AI suggestions', () => {
 
     await expect(
       request(`${clinic}/REQ-011`, Requirement, { method: 'PATCH', body }),
-    ).rejects.toMatchObject({ status: 403 });
+    ).resolves.toMatchObject({ text: body.text });
     await expect(
       request(`${clinic}/REQ-011/approve`, Requirement, { method: 'POST' }),
     ).rejects.toMatchObject({ status: 403 });
+    const assigned = getDb().requirements.find(
+      (entry) => entry.projectId === 'clinic-booking-app' && entry.id === 'REQ-011',
+    );
+    if (!assigned) throw new Error('Expected the clinic requirement');
+    assigned.assigneeId = 'batool-hani';
+    await expect(
+      request(`${clinic}/REQ-011/approve`, Requirement, { method: 'POST' }),
+    ).resolves.toMatchObject({ status: 'approved' });
     await expect(
       request(`${clinic}/REQ-011/reanalyze`, JobStart, { method: 'POST' }),
     ).rejects.toMatchObject({ status: 403 });

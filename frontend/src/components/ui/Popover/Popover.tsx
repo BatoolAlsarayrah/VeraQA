@@ -49,7 +49,7 @@ export function Popover({ label, trigger, align = 'start', children, className }
     }
 
     function onClick(event: MouseEvent) {
-      if (event.target instanceof Element && event.target.closest('a')) panel?.hidePopover();
+      if (event.target instanceof Element && event.target.closest('a, button')) panel?.hidePopover();
     }
 
     panel.addEventListener('toggle', onToggle);

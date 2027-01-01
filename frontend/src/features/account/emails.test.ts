@@ -22,8 +22,16 @@ describe('optionsFor', () => {
       'test-failed',
       'defect-reopened',
       'member-joined',
+      'tests-assigned',
+      'retest-ready',
+      'review-decision',
+      'run-started',
     ]);
     expect(keys(['qa-engineer'])).toEqual([
+      'analysis-ready',
+      'test-failed',
+      'defect-reopened',
+      'member-joined',
       'tests-assigned',
       'retest-ready',
       'review-decision',
@@ -33,7 +41,7 @@ describe('optionsFor', () => {
   });
 
   it('combines them for someone with different roles in different projects', () => {
-    expect(keys(['developer', 'qa-lead'])).toHaveLength(7);
-    expect(keys(['project-manager'])).toEqual(keys(['qa-lead']));
+    expect(keys(['developer', 'qa-lead'])).toHaveLength(11);
+    expect(keys(['project-manager'])).toHaveLength(11);
   });
 });

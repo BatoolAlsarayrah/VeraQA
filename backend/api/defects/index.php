@@ -27,6 +27,17 @@ try {
 
     $params = [$projectId];
 
+    $unassigned = $_GET["unassigned"] ?? null;
+    if ($unassigned !== null) {
+        if ($unassigned !== "true") {
+            api_error("validation", "Invalid unassigned filter.", 422);
+        }
+
+        // Defects have a reporter as their initial assignee. Hide defects
+        // that have already been explicitly assigned through Assign work.
+        $sql .= " AND d.assigned_by IS NULL";
+    }
+
     // Developers only see their assigned defects.
     if (
         in_array("fix", $capabilities, true) &&

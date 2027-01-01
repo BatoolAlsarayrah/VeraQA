@@ -20,11 +20,13 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Session          | `POST /auth/reset-password`                                 | Core  |
 | Session          | `POST /auth/sign-out`                                       | Core  |
 | Account          | `PATCH /account/profile`                                    | Core  |
+| Account          | `PUT /account/avatar`                                       | Core  |
 | Account          | `POST /account/password`                                    | Core  |
 | Account          | `GET /account/notification-settings`                        | Core  |
 | Account          | `PUT /account/notification-settings`                        | Core  |
 | Projects         | `GET /projects`                                             | Core  |
 | Projects         | `POST /projects`                                            | Core  |
+| Project members  | `GET /projects/{p}/invite-candidates`                       | Core  |
 | Projects         | `GET /projects/{p}/counts`                                  | Core  |
 | Invitations      | `GET /invitations`                                          | Core  |
 | Invitations      | `POST /invitations/{id}/accept`                             | Core  |
@@ -36,6 +38,14 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 | Members          | `GET /projects/{p}/members`                                 | Core  |
 | Members          | `POST /projects/{p}/invitations`                            | Core  |
 | Members          | `PATCH /projects/{p}/members/{memberId}`                    | Core  |
+| Messages         | `GET /projects/{p}/messages`                                | Core  |
+| Messages         | `POST /projects/{p}/messages`                               | Core  |
+| Messages         | `GET /projects/{p}/direct-messages`                         | Core  |
+| Messages         | `GET /projects/{p}/direct-messages/{userId}`                | Core  |
+| Messages         | `POST /projects/{p}/direct-messages/{userId}`               | Core  |
+| Presence         | `GET /projects/{p}/presence`                                | Core  |
+| Presence         | `POST /projects/{p}/presence`                               | Core  |
+| Account          | `GET /users/{userId}/avatar`                                | Core  |
 | Notifications    | `GET /notifications`                                        | Core  |
 | Notifications    | `POST /notifications/{id}/read`                             | Core  |
 | Notifications    | `POST /notifications/read-all`                              | Core  |
@@ -112,7 +122,7 @@ The mock in `frontend/src/mocks/` implements every endpoint below, including the
 - Lists come wrapped as `{ "items": [...] }`, so paging can be added later without changing the shape.
 - Times are ISO 8601 in UTC (`2026-11-25T10:58:00.000Z`). Days without a time are `2026-12-20`.
 - Fixed sets of values are lowercase kebab-case: `pending-review`, `in-progress`, `not-run`, `wrong-input`. The frontend turns them into the labels people see.
-- Item IDs are the human IDs shown in the UI and are unique per project: `REQ-014`, `SC-007`, `TC-031`, `BUG-007`, and run numbers such as `12`. The prefixes `REQ`, `SC`, `TC` and `BUG` are fixed for every project: Project settings shows them, but they can't be changed.
+- Item IDs are the human IDs shown in the UI and are unique per project: `REQ-014`, `SC-007`, `TC-031`, `BUG-007`, and run numbers such as `12`. Projects may add a custom project prefix; the standard `REQ`, `SC`, `TC`, and `BUG` prefixes remain available.
 - `projectId` and person IDs are opaque strings. The frontend never parses them; the mock uses readable slugs such as `e-commerce-portal-v2` and `batool-hani`.
 - The frontend checks every response against its schema. A response that doesn't match shows an error page naming the endpoint and the field, so contract drift is caught straight away instead of breaking a screen quietly.
 

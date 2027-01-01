@@ -1,7 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
+import { z } from 'zod';
 
 import { keys, queryClient, request } from '@/lib';
-import { list, type ResultInput, Run, type RunInput, RunSummary, RunTest } from '@/types';
+import { list, type ResultInput, Run, type RunInput, RunSummary, RunTest, Step } from '@/types';
 
 const runs = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/runs`;
 
@@ -60,6 +61,34 @@ export async function startRun(projectId: string, input: RunInput) {
 
 const test = (projectId: string, number: number, testCaseId: string) =>
   `${runs(projectId)}/${String(number)}/tests/${encodeURIComponent(testCaseId)}`;
+
+const SavedSteps = z.object({ steps: z.array(Step).min(1) });
+
+export async function updateRunTestSteps(
+  projectId: string,
+  number: number,
+  testCaseId: string,
+  steps: Pick<Step, 'action' | 'expected'>[],
+) {
+  const saved = await request(`${test(projectId, number, testCaseId)}/steps`, SavedSteps, {
+    method: 'PATCH',
+    body: { steps },
+  });
+  queryClient.setQueryData(runTestQuery(projectId, number, testCaseId).queryKey, (current) =>
+    current ? {
+      ...current,
+      testCase: { ...current.testCase, steps: saved.steps },
+      steps: saved.steps.map(({ n }) => ({ n, result: 'not-run' as const, actual: null })),
+      result: 'not-run' as const,
+      blocked: null,
+      defect: null,
+      recordedBy: null,
+      recordedAt: null,
+    } : current,
+  );
+  await queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
+  return saved.steps;
+}
 
 export const runTestQuery = (projectId: string, number: number, testCaseId: string) =>
   queryOptions({

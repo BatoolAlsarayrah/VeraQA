@@ -50,7 +50,7 @@
         "text": "={{ $json.prompt }}",
         "batching": {
           "batchSize": 1,
-          "delayBetweenBatches": 20000
+          "delayBetweenBatches": 0
         }
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
@@ -63,12 +63,12 @@
       "name": "Extract Requirement Fingerprints",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 20000,
+      "waitBetweenTries": 30000,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "model": "openai/gpt-oss-120b",
+        "model": "openai/gpt-oss-20b",
         "options": {
           "maxTokensToSample": 4000,
           "temperature": 0.1
@@ -121,7 +121,7 @@
         "text": "={{ $json.prompt }}",
         "batching": {
           "batchSize": 1,
-          "delayBetweenBatches": 20000
+          "delayBetweenBatches": 0
         }
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
@@ -134,12 +134,12 @@
       "name": "Verify Candidate Pairs",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 20000,
+      "waitBetweenTries": 30000,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "model": "openai/gpt-oss-120b",
+        "model": "openai/gpt-oss-20b",
         "options": {
           "maxTokensToSample": 4000,
           "temperature": 0.1
@@ -192,7 +192,7 @@
     },
     {
       "parameters": {
-        "amount": 5
+        "amount": 0
       },
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,

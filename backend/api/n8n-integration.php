@@ -466,12 +466,14 @@ function n8n_save_reanalysis_result($pdo, $job, array $callback)
             $counts[$kind]++;
         }
 
+        $priority = strtolower(trim((string)($reanalyzed["priority"] ?? "")));
+        if (!in_array($priority, ["critical", "high", "medium", "low"], true)) $priority = "medium";
         $rewrite = is_array($reanalyzed["rewrite"] ?? null) && is_string($reanalyzed["rewrite"]["text"] ?? null)
             ? trim($reanalyzed["rewrite"]["text"])
             : "";
         $rewrite = $rewrite !== "" ? $rewrite : null;
-        $pdo->prepare("UPDATE specifications SET rewrite_text = ? WHERE id = ?")
-            ->execute([$rewrite, (int)$requirement["id"]]);
+        $pdo->prepare("UPDATE specifications SET priority = ?, rewrite_text = ? WHERE id = ?")
+            ->execute([$priority, $rewrite, (int)$requirement["id"]]);
 
         $apiResult = [
             "requirements" => 1,
@@ -664,6 +666,7 @@ function n8n_dispatch_test_case_generation($pdo, $jobId, $projectId, array $scen
                 "id" => (string)$scenario["requirement_public_id"],
                 "title" => (string)$scenario["requirement_title"],
                 "text" => (string)$scenario["requirement_text"],
+                "priority" => $scenario["requirement_priority"],
             ],
         ];
     }

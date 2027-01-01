@@ -90,6 +90,9 @@ export const ItemEvent = z.object({
     'priority-set',
     'rewrite-accepted',
     'finding-resolved',
+    'passed',
+    'failed',
+    'blocked',
   ]),
   note: z.string().nullable(),
 });

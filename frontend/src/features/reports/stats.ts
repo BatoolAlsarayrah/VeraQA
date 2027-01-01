@@ -23,10 +23,10 @@ function defectsNote({ critical, high, medium, low }: Report['openDefects']) {
     .join(', ');
 }
 
-function passNote({ run, ran, total }: Report['passRate']) {
+function passNote({ run, ran, blocked, notRun, total }: Report['passRate']) {
   if (run === null) return 'No run yet';
-  if (ran === 0) return `Run ${String(run)}, nothing run yet`;
-  return `Run ${String(run)}, ${counted(total, 'approved test case')}`;
+  if (ran === 0) return `Run ${String(run)}: no conclusive results; ${String(blocked)} blocked, ${String(notRun)} not run`;
+  return `Run ${String(run)}: ${String(ran)} passed or failed; ${String(blocked)} blocked, ${String(notRun)} not run of ${String(total)}`;
 }
 
 export function summaryStats(report: Report): Stat[] {
@@ -40,7 +40,7 @@ export function summaryStats(report: Report): Stat[] {
     coverage('Scenario coverage', report.scenarioCoverage),
     coverage('Test case coverage', report.testCaseCoverage),
     {
-      label: 'Pass rate',
+      label: 'Pass rate (current run)',
       value: passRate.run === null ? null : percent(passRate.passed, passRate.ran),
       unit: '%',
       note: passNote(passRate),

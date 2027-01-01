@@ -49,7 +49,7 @@ describe('Traceability', () => {
     const approved = getDb().requirements.filter(
       (entry) => entry.projectId === ECOM && entry.status === 'approved',
     );
-    expect(within(picker).getAllByRole('option')).toHaveLength(approved.length);
+    expect(within(picker).getAllByRole('option')).toHaveLength(approved.length + 1);
     expect(picker).toHaveValue(approved[0]?.id);
     expect(await map(approved[0]?.id ?? '')).toBeInTheDocument();
   });

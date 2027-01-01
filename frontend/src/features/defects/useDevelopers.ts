@@ -14,7 +14,12 @@ export function useDevelopers(projectId: string, enabled: boolean): Developer[] 
       .length;
 
   return (members.data ?? [])
-    .filter((member) => member.status !== 'invited' && member.capabilities.includes('fix'))
+    .filter(
+      (member) =>
+        member.status !== 'invited' &&
+        member.role === 'developer' &&
+        member.capabilities.includes('fix'),
+    )
     .sort(
       (a, b) =>
         Number(a.capabilities.includes('manage')) - Number(b.capabilities.includes('manage')),

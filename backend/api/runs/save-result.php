@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
+require_once __DIR__ . "/../projects/work-history.php";
 require_once __DIR__ . "/helpers.php";
 
 /** @var string $projectId */
@@ -25,6 +26,7 @@ try {
     );
 
     require_capability($member, "test");
+    project_work_history_ensure($pdo);
 
     $userId = $_SESSION["user_id"];
 
@@ -320,33 +322,17 @@ try {
     $blockedStep = null;
 // Validate sequential step execution.
 $previousStep = null;
-
 foreach ($normalizedSteps as $index => $step) {
-    if (
-        $previousStep !== null &&
-        $previousStep["result"] !== "passed" &&
-        $step["result"] !== "not-run"
-    ) {
+    if ($previousStep !== null && $previousStep["result"] !== "passed" && $step["result"] !== "not-run") {
         $currentNumber = $step["n"];
         $previousNumber = $previousStep["n"];
         $previousResult = $previousStep["result"];
-
-        if ($previousResult === "not-run") {
-            $message = "Mark step $previousNumber before step $currentNumber.";
-        } else {
-            $message = "Step $currentNumber stays not run after step $previousNumber $previousResult.";
-        }
-
+        $message = $previousResult === "not-run"
+            ? "Mark step $previousNumber before step $currentNumber."
+            : "Step $currentNumber stays not run after step $previousNumber $previousResult.";
         $pdo->rollBack();
-
-        api_error(
-            "validation",
-            "Please correct the highlighted fields.",
-            422,
-            ["steps.$index.result" => $message]
-        );
+        api_error("validation", "Please correct the highlighted fields.", 422, ["steps.$index.result" => $message]);
     }
-
     $previousStep = $step;
 }
     // Determine the overall result.
@@ -624,6 +610,12 @@ foreach ($normalizedSteps as $index => $step) {
         $testCaseId,
         $entry["title"]
     ]);
+
+    if (in_array($overallResult, ["passed", "failed"], true)) {
+        project_work_history_complete($pdo, $projectId, "run-test", $entry["id"]);
+    } elseif ($overallResult === "blocked") {
+        project_work_history_reopen($pdo, $projectId, "run-test", $entry["id"]);
+    }
 
     // Return the complete execution view.
 

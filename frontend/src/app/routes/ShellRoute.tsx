@@ -10,6 +10,7 @@ import {
   TabBar,
   TopBar,
 } from '@/components/layout';
+import { IncomingMessageAlert } from '@/components/layout/TopBar/IncomingMessageAlert';
 import { useCollapsedRail, useProject } from '@/hooks';
 import { backFor, forgetJob } from '@/lib';
 import type { Capability, JobKind } from '@/types';
@@ -31,7 +32,7 @@ export function ShellRoute() {
   const { collapsed, toggle } = useCollapsedRail();
   const can = (capability: Capability) => project?.capabilities.includes(capability) ?? false;
   const projectId = project?.projectId ?? '';
-  const { counts, notices, onOpen, jobs } = useShell(projectId, can('upload'), can('approve'));
+  const { counts, notices, notificationsReady, onOpen, jobs } = useShell(projectId, can('upload'), can('approve'));
   const handle = found?.handle;
   const params = found?.params ?? {};
   const crumb = handle ? resolve(handle.crumb ?? handle.title, params, can) : '';
@@ -58,6 +59,7 @@ export function ShellRoute() {
       sidebar={<Sidebar collapsed={collapsed} onToggle={toggle} counts={counts} />}
       top={
         <>
+          <IncomingMessageAlert key={projectId} notices={notices} ready={notificationsReady} />
           <TopBar stage={handle?.stage} crumb={crumb} notices={notices} onOpen={onOpen} />
           <PhoneHeader back={back} notices={notices} onOpen={onOpen} />
           {banners.map((job) => (

@@ -21,6 +21,7 @@ type Props = {
   id: string;
   meId: string;
   canDecide: boolean;
+  canManage: boolean;
   next: string | null;
   focus: boolean;
   onFocused: () => void;
@@ -36,6 +37,7 @@ export function TestCasePanel({
   id,
   meId,
   canDecide,
+  canManage,
   focus,
   onFocused,
   ...decide
@@ -83,7 +85,8 @@ export function TestCasePanel({
     );
   }
 
-  const canEdit = canEditDrafts && (testCase.status !== 'approved' || canDecide);
+  const canReview = canDecide && (canManage || testCase.assignee?.id === meId);
+  const canEdit = canEditDrafts && (testCase.status !== 'approved' || canManage);
   const editing = canEdit && editParam;
   const pending = testCase.status === 'pending-review';
 
@@ -112,7 +115,7 @@ export function TestCasePanel({
           <CaseForm
             projectId={projectId}
             testCase={testCase}
-            canPrioritize={canDecide}
+            canPrioritize={canReview}
             onClose={() => edit(false)}
             onSaved={(saved) => {
               edit(false);
@@ -134,7 +137,7 @@ export function TestCasePanel({
           status={testCase.status}
           decidedBy={decidedBy(testCase)}
           rejectionReason={testCase.rejectionReason}
-          canDecide={canDecide}
+          canDecide={canReview}
           canReturn={testCase.runs.length === 0}
           extra={
             <>

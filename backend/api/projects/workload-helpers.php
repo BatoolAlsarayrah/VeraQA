@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/workspace-helpers.php";
+require_once __DIR__ . "/work-history.php";
 
 function project_member_workload(
     $pdo,
@@ -8,6 +9,7 @@ function project_member_workload(
     $userId,
     $role
 ) {
+    project_work_history_ensure($pdo);
     $assigned = 0;
     $done = 0;
 
@@ -27,7 +29,8 @@ function project_member_workload(
         return [
             "assigned" => (int) $rows[0]["assigned"],
             "done" => (int) $rows[0]["done"],
-            "unit" => "defects"
+            "unit" => "defects",
+            "timeliness" => project_work_history_summary($pdo, $projectId, $userId)
         ];
     }
 
@@ -79,6 +82,7 @@ function project_member_workload(
     return [
         "assigned" => $assigned,
         "done" => $done,
-        "unit" => "items"
+        "unit" => "items",
+        "timeliness" => project_work_history_summary($pdo, $projectId, $userId)
     ];
 }

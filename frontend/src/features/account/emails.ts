@@ -53,13 +53,12 @@ const fixing: Option[] = [
 // The settings are per account, but what matters depends on the work each project gives the person,
 // so the list covers every kind of work they do in any project.
 export function optionsFor(memberships: Membership[]) {
-  const kinds = new Set(
-    memberships.map(({ capabilities }) => {
-      if (capabilities.includes('approve')) return 'review';
-      if (capabilities.includes('test')) return 'testing';
-      return capabilities.includes('fix') ? 'fixing' : null;
-    }),
-  );
+  const capabilities = new Set(memberships.flatMap(({ capabilities }) => capabilities));
+  const kinds = new Set([
+    ...(capabilities.has('approve') ? ['review'] : []),
+    ...(capabilities.has('test') ? ['testing'] : []),
+    ...(capabilities.has('fix') ? ['fixing'] : []),
+  ]);
   return [
     ...(kinds.has('review') ? review : []),
     ...(kinds.has('testing') ? testing : []),

@@ -52,7 +52,7 @@ function workspace_defect($id, $title, $status)
     ];
 }
 
-function workspace_review_counts($pdo, $projectId, $table)
+function workspace_review_counts($pdo, $projectId, $table, $assigneeId = null)
 {
     // Only allow known database tables.
     if (!in_array(
@@ -63,14 +63,21 @@ function workspace_review_counts($pdo, $projectId, $table)
         throw new InvalidArgumentException("Invalid table.");
     }
 
-    $rows = workspace_rows(
-        $pdo,
-        "SELECT
+    $sql = "SELECT
             COUNT(*) AS total,
             SUM(status = 'approved') AS approved,
-            SUM(status IN ('pending', 'pending-review')) AS pending         FROM $table
-         WHERE project_id = ?",
-        [$projectId]
+            SUM(status IN ('pending', 'pending-review')) AS pending
+         FROM $table
+         WHERE project_id = ?";
+    $params = [$projectId];
+    if ($assigneeId !== null) {
+        $sql .= " AND assignee_id = ?";
+        $params[] = $assigneeId;
+    }
+    $rows = workspace_rows(
+        $pdo,
+        $sql,
+        $params
     );
 
     $row = $rows[0];
@@ -303,12 +310,6 @@ function workspace_my_work(
         true
     );
 
-    $canApprove = in_array(
-        "approve",
-        $capabilities,
-        true
-    );
-
     $canTest = in_array(
         "test",
         $capabilities,
@@ -322,7 +323,7 @@ function workspace_my_work(
     );
 
     // 1. Requirements waiting for review.
-    if ($hasWorkspace && $canApprove) {
+    if ($hasWorkspace) {
         $rows = workspace_rows(
             $pdo,
             "SELECT

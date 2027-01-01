@@ -109,13 +109,13 @@
       "id": "834ec758-69c9-4fb0-9886-50d6fed67418",
       "name": "Basic LLM Chain",
       "retryOnFail": true,
-      "waitBetweenTries": 20000,
+      "waitBetweenTries": 30000,
       "maxTries": 3,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "model": "openai/gpt-oss-120b",
+        "model": "openai/gpt-oss-20b",
         "options": {
           "maxTokensToSample": 5500,
           "temperature": 0.1
@@ -197,7 +197,7 @@
     },
     {
       "parameters": {
-        "amount": 15,
+        "amount": 0,
         "unit": "seconds"
       },
       "type": "n8n-nodes-base.wait",

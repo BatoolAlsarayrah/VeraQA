@@ -77,6 +77,10 @@ export async function editScenario(
   return saved(projectId, scenario);
 }
 
+export async function createScenario(projectId: string, input: { requirementId: string; title: string; description: string; precondition: string | null; type: 'positive' | 'negative'; priority: Priority | null; testData: { label: string; value: string }[] }) {
+  const scenario = await request(path(projectId), Scenario, { method: 'POST', body: input });
+  return saved(projectId, scenario);
+}
 export const approve = (projectId: string, id: string) => change(projectId, id, 'approve');
 
 export const reject = (projectId: string, id: string, reason: string) =>

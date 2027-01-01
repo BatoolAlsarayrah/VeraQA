@@ -79,6 +79,20 @@ describe('useApiForm', () => {
   });
 
   it('puts the server’s field errors on the matching inputs', async () => {
+    server.use(
+      http.post('*/api/auth/register', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation',
+              message: 'Check the highlighted fields, then try again.',
+              fields: { email: 'An account with this email already exists. Sign in instead.' },
+            },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
     const { user, onDone } = setup();
 
     await fill(user, 'lina.saeed@shop-team.com', 'Correct#456');
@@ -127,6 +141,20 @@ describe('useApiForm', () => {
   });
 
   it('hands the answer on when it works', async () => {
+    server.use(
+      http.post('*/api/auth/register', () =>
+        HttpResponse.json({
+          user: {
+            id: 'sami-nour',
+            firstName: 'Sami',
+            lastName: 'Nour',
+            name: 'Sami Nour',
+            email: 'sami.nour@shop-team.com',
+          },
+          memberships: [],
+        }),
+      ),
+    );
     const { user, onDone } = setup();
 
     await fill(user, 'sami.nour@shop-team.com', 'Correct#456');

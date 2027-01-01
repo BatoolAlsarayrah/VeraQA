@@ -14,7 +14,12 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
 try {
     $member = require_project_member($pdo, $projectId);
 
-    require_capability($member, "workspace");
+    if (
+        !in_array("workspace", $member["capabilities"], true) &&
+        !in_array("fix", $member["capabilities"], true)
+    ) {
+        api_error("forbidden", "You do not have permission to view assigned work.", 403);
+    }
 
     $groups = workspace_my_work(
         $pdo,
@@ -22,7 +27,6 @@ try {
         $_SESSION["user_id"],
         $member["capabilities"]
     );
-
     json_response([
         "groups" => $groups
     ]);

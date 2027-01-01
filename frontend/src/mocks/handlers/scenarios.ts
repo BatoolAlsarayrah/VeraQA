@@ -12,7 +12,7 @@ import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api
 import { type Db, nextId, type ScenarioRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify } from '../log';
-import { actor, body, can, found, inProject } from '../rules';
+import { actor, body, can, found, inProject, person, requireReviewAssignment } from '../rules';
 import { lastResult, lastRun } from '../work';
 
 const BASE = '/projects/:projectId/scenarios';
@@ -28,6 +28,7 @@ function summary(db: Db, record: ScenarioRecord): ScenarioSummary {
     priority: record.priority,
     status: record.status,
     origin: record.origin,
+    assignee: record.assigneeId ? person(db, record.assigneeId) : null,
     requirement: { id: record.requirementId, title: requirement?.title ?? record.requirementId },
     testCases: db.testCases
       .filter((entry) => entry.projectId === record.projectId && entry.scenarioId === record.id)
@@ -165,7 +166,7 @@ export const scenarioHandlers = [
   }),
 
   api.post(`${BASE}/generate`, (context) => {
-    const { me, projectId } = inProject(context, 'approve');
+    const { me, projectId } = inProject(context, 'ai');
     const { db } = context;
     generationRunning(db, projectId, 'scenario-generation');
     const covered = new Set(
@@ -267,9 +268,12 @@ export const scenarioHandlers = [
   }),
 
   api.post(`${BASE}/approve-all`, (context) => {
-    const { me, projectId } = inProject(context, 'approve');
+    const { me, member, projectId } = inProject(context, 'approve');
     const ready = context.db.scenarios.filter(
-      (entry) => entry.projectId === projectId && entry.status === 'pending-review',
+      (entry) =>
+        entry.projectId === projectId &&
+        entry.status === 'pending-review' &&
+        (member.capabilities.includes('manage') || entry.assigneeId === me.id),
     );
     for (const record of ready) decide(context.db, record, me.id, 'approved', null);
     return { approved: ready.map((record) => record.id) };
@@ -283,7 +287,7 @@ export const scenarioHandlers = [
   api.patch(`${BASE}/:scenarioId`, async (context) => {
     const { me, member, record } = load(context, 'edit');
     const input = await body(context.request, ScenarioInput);
-    if (record.status === 'approved' && !can(member, 'approve')) {
+    if (record.status === 'approved' && !can(member, 'manage')) {
       throw fail(
         409,
         'conflict',
@@ -300,7 +304,8 @@ export const scenarioHandlers = [
   }),
 
   api.post(`${BASE}/:scenarioId/approve`, (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'scenarios');
     if (record.status === 'approved')
       throw fail(409, 'conflict', `${record.id} is already approved.`);
     decide(context.db, record, me.id, 'approved', null);
@@ -308,7 +313,8 @@ export const scenarioHandlers = [
   }),
 
   api.post(`${BASE}/:scenarioId/reject`, async (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'scenarios');
     const { reason } = await body(context.request, ReasonInput);
     if (record.status === 'rejected')
       throw fail(409, 'conflict', `${record.id} is already rejected.`);
@@ -330,7 +336,8 @@ export const scenarioHandlers = [
   }),
 
   api.post(`${BASE}/:scenarioId/return-to-review`, (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'scenarios');
     if (record.status === 'pending-review') {
       throw fail(409, 'conflict', `${record.id} is already pending review.`);
     }

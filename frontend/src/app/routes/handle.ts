@@ -9,7 +9,7 @@ export type Text = string | ((params: Params, can: Can) => string);
 export type Handle = {
   title: Text;
   crumb?: Text;
-  can?: Capability;
+  can?: Capability | Capability[];
   narrow?: boolean;
   stage?: Stage;
   back?: { label: Text; to: (params: Params) => string };

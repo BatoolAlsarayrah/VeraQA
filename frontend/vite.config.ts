@@ -7,7 +7,9 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ mode }) => {
-  const mock = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_MODE === 'mock';
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const mock = env.VITE_API_MODE === 'mock';
+  const proxyTarget = !mock ? env.VITE_PROXY_TARGET : undefined;
 
   return {
     // The mock worker is served and built only in mock mode, so live builds carry no mock code.
@@ -19,18 +21,12 @@ export default defineConfig(({ mode }) => {
     },
     // Only the tests read API.md, which is shared with the backend at the repo root, outside
     // frontend/; the dev server keeps Vite's default allow list.
-        server: mode === 'test'
-      ? { fs: { allow: ['..'] } }
-      : {
-          proxy: !mock && loadEnv(mode, process.cwd(), 'VITE_').VITE_PROXY_TARGET
-            ? {
-                '/api/': {
-                  target: loadEnv(mode, process.cwd(), 'VITE_').VITE_PROXY_TARGET,
-                  changeOrigin: true,
-                },
-              }
-            : {},
-        },
+    server: {
+      ...(mode === 'test' ? { fs: { allow: ['..'] } } : {}),
+      ...(proxyTarget
+        ? { proxy: { '/api/': { target: proxyTarget, changeOrigin: true } } }
+        : {}),
+    },
     test: {
       env: { VITE_API_MODE: 'mock' },
       environment: 'jsdom',

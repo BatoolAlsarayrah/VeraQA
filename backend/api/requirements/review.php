@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/../projects/work-history.php";
+
 function review_requirement(
     $pdo,
     $projectId,
@@ -7,13 +9,14 @@ function review_requirement(
     $decision,
     $reason = null
 ) {
+    project_work_history_ensure($pdo);
     $userId = $_SESSION["user_id"];
 
     $pdo->beginTransaction();
 
     // Lock the requirement during the decision.
     $stmt = $pdo->prepare(
-        "SELECT id, title, status
+        "SELECT id, title, status, assignee_id
          FROM specifications
          WHERE project_id = ?
          AND public_id = ?
@@ -37,6 +40,13 @@ function review_requirement(
             404
         );
     }
+
+    require_assigned_to_current_user(
+        $pdo,
+        $requirement["assignee_id"],
+        "requirements",
+        $member
+    );
 
     $internalId = $requirement["id"];
 
@@ -200,6 +210,13 @@ function review_requirement(
         $requirementId,
         $requirement["title"]
     ]);
+
+    project_work_history_complete(
+        $pdo,
+        $projectId,
+        "requirement",
+        $requirementId
+    );
 
     $pdo->commit();
 }

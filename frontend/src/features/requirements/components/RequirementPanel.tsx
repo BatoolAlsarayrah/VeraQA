@@ -27,6 +27,8 @@ type Props = {
   id: string;
   meId: string;
   canDecide: boolean;
+  canManage: boolean;
+  canUseAI: boolean;
   next: string | null;
   focus: boolean;
   onFocused: () => void;
@@ -44,6 +46,8 @@ export function RequirementPanel({
   id,
   meId,
   canDecide,
+  canManage,
+  canUseAI,
   focus,
   onFocused,
   ...decide
@@ -84,8 +88,9 @@ export function RequirementPanel({
   }
 
   const pending = requirement.status === 'pending-review';
+  const canReview = canDecide && (canManage || requirement.assignee?.id === meId);
   const open = requirement.findings.filter((finding) => !finding.resolved).length;
-  const canChange = canDecide && pending;
+  const canChange = canReview && pending;
   const accepted = taken?.id === requirement.id ? taken : null;
 
   async function accept(text?: string) {
@@ -106,7 +111,7 @@ export function RequirementPanel({
           projectId={projectId}
           requirement={requirement}
           meId={meId}
-          canDecide={canDecide}
+          canDecide={canReview}
         />
         <RequirementRelations projectId={projectId} relations={requirement.relations} />
         <Statement requirement={requirement} active={active} onActive={setActive} />
@@ -123,7 +128,7 @@ export function RequirementPanel({
         )}
         {pending && open === 0 && !accepted && (
           <p className="rounded-control bg-subtle px-3.5 py-3 text-body-sm text-text-2">
-            {canDecide
+            {canReview
               ? 'No AI findings on this one. It’s ready for your decision.'
               : 'No open AI findings on this one.'}
           </p>
@@ -149,17 +154,21 @@ export function RequirementPanel({
         status={requirement.status}
         decidedBy={requirement.decidedBy}
         rejectionReason={requirement.rejectionReason}
-        canDecide={canDecide}
+        canDecide={canReview}
         canReturn={!requirement.scenarios.some((scenario) => scenario.status === 'approved')}
-        actions={[
-          {
-            label: 'Re-analyze',
-            run: async () => {
-              await reanalyze(projectId, requirement.id);
-              toast(`${requirement.id} sent for re-analysis. The original text isn’t changed.`);
-            },
-          },
-        ]}
+        actions={
+          canUseAI && canReview
+            ? [
+                {
+                  label: 'Re-analyze',
+                  run: async () => {
+                    await reanalyze(projectId, requirement.id);
+                    toast(`${requirement.id} sent for re-analysis. The original text isn’t changed.`);
+                  },
+                },
+              ]
+            : []
+        }
         approve={() => approve(projectId, requirement.id)}
         reject={(reason) => reject(projectId, requirement.id, reason)}
         returnToReview={() => returnToReview(projectId, requirement.id)}

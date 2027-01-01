@@ -38,6 +38,7 @@ export type PersonRecord = {
   lastName: string;
   email: string;
   password: string;
+  avatarData?: string;
 };
 
 export type ProjectRecord = {
@@ -59,6 +60,7 @@ export type InvitationRecord = {
   role: Exclude<Role, 'project-manager'>;
   invitedBy: string;
   at: string;
+  status?: 'pending' | 'accepted' | 'declined';
 };
 
 export type EventRecord = Omit<ItemEvent, 'actor'> & { actor: ActorRecord };
@@ -69,6 +71,7 @@ type Review = {
   priority: Priority | null;
   origin: 'ai' | 'person';
   assigneeId: string | null;
+  assignedBy?: string | null;
   due: string | null;
   rejectionReason: string | null;
   history: EventRecord[];
@@ -188,6 +191,21 @@ export type NotificationRecord = {
   target: NotificationTarget;
 };
 
+export type MessageRecord = {
+  id: string;
+  projectId: string;
+  senderId: string;
+  context: 'project' | 'requirement' | 'scenario' | 'test-case' | 'defect';
+  itemId: string | null;
+  body: string;
+  at: string;
+};
+export type PresenceRecord = {
+  status: 'available' | 'busy' | 'away' | 'do-not-disturb';
+  lastSeen: string;
+};
+export type DirectMessageRecord = MessageRecord & { recipientId: string; readAt: string | null };
+
 export type ActivityRecord = {
   id: string;
   projectId: string;
@@ -238,6 +256,9 @@ export type Db = {
   defects: DefectRecord[];
   uploads: UploadRecord[];
   notifications: NotificationRecord[];
+  messages?: MessageRecord[];
+  presence?: Record<string, PresenceRecord>;
+  directMessages?: DirectMessageRecord[];
   activity: ActivityRecord[];
   jobs: JobRecord[];
   emailSettings: Record<string, Partial<Record<NotificationKey, boolean>>>;
@@ -265,6 +286,8 @@ function load(): Db | null {
 
 export function getDb(): Db {
   db ??= load() ?? fresh();
+  db.messages ??= [];
+  db.directMessages ??= [];
   return db;
 }
 

@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { Button, Field, FormError, Input, PasswordInput } from '@/components/ui';
@@ -10,7 +10,10 @@ import { signIn } from '../api';
 
 export function SignInPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
+  const locationState = location.state as { passwordReset?: unknown } | null;
+  const passwordReset = locationState?.passwordReset === true;
   const { form, onSubmit, error, busy } = useApiForm({
     schema: SignInInput,
     defaultValues: { email: '', password: '' },
@@ -22,6 +25,11 @@ export function SignInPage() {
   return (
     <>
       <PageHeader title="Sign in" lede="Pick up where your team left off." />
+      {passwordReset && (
+        <p role="status" className="text-body-sm text-text-2">
+          Your password was changed. Sign in with your new password.
+        </p>
+      )}
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={error} />
         <Field label="Email" error={errors.email?.message}>

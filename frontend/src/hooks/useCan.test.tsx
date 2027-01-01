@@ -42,7 +42,7 @@ describe('useCan', () => {
       wrapper: at('/projects/clinic-booking-app/requirements'),
     });
 
-    expect(result.current).toBe(false);
+    expect(result.current).toBe(true);
   });
 
   it('falls back to the first project outside a project URL', () => {

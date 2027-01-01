@@ -78,9 +78,16 @@ export function ProjectsPage() {
           </Button>
         }
       />
-      {invitations.data?.map((invitation) => (
-        <InvitationCard key={invitation.id} invitation={invitation} />
-      ))}
+      {invitations.data && invitations.data.length > 0 && (
+        <section aria-labelledby="project-invitations" className="flex flex-col gap-2">
+          <h2 id="project-invitations" className="text-title text-text">
+            Project invitations
+          </h2>
+          {invitations.data.map((invitation) => (
+            <InvitationCard key={invitation.id} invitation={invitation} />
+          ))}
+        </section>
+      )}
       <Projects onCreate={() => setCreating(true)} />
       <CreateProjectDialog
         open={creating}

@@ -30,5 +30,9 @@ export function notificationPath(projectId: string, { type, id }: Notification['
       return paths.generateScenarios(projectId) + job;
     case 'test-case-generation':
       return paths.generateTestCases(projectId) + job;
+    case 'messages':
+      return paths.messages(projectId);
+    case 'direct-messages':
+      return id ? paths.directMessage(projectId, id) : paths.directMessages(projectId);
   }
 }

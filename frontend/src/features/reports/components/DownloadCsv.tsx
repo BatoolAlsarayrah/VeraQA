@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, useToast } from '@/components/ui';
 import { download, errorMessage } from '@/lib';
 
-export function DownloadCsv({ projectId }: { projectId: string }) {
+export function DownloadCsv({ projectId, menu = false }: { projectId: string; menu?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -29,7 +29,13 @@ export function DownloadCsv({ projectId }: { projectId: string }) {
       <span role="status" className="sr-only">
         {done}
       </span>
-      <Button loading={busy} onClick={() => void save()}>
+      <Button
+        loading={busy}
+        variant={menu ? 'ghost' : undefined}
+        size={menu ? 'sm' : undefined}
+        className={menu ? 'w-full justify-start' : undefined}
+        onClick={() => void save()}
+      >
         Download CSV
       </Button>
     </>

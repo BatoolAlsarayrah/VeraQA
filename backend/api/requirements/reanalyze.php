@@ -21,7 +21,7 @@ try {
 
     $member = require_project_member($pdo, $projectId);
 
-    require_capability($member, "approve");
+    require_capability($member, "ai");
 
     begin_analysis($pdo, $projectId);
 

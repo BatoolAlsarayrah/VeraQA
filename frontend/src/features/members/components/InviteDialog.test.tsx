@@ -25,11 +25,11 @@ describe('InviteDialog', () => {
     const { user } = setup();
 
     expect(screen.getByLabelText('Role')).toHaveAccessibleDescription(
-      'QA engineers review, run tests and report defects. They can’t approve AI drafts.',
+      'QA engineers review and approve requirements, scenarios and test cases, run tests, report defects and use AI to draft defect reports. AI analysis and scenario or test-case generation are limited to QA leads and project managers. This role applies to everyone selected in this batch.',
     );
     await user.selectOptions(screen.getByLabelText('Role'), 'qa-lead');
     expect(screen.getByLabelText('Role')).toHaveAccessibleDescription(
-      'QA leads coordinate the work and approve requirements and AI drafts.',
+      'QA leads coordinate the work, use AI analysis and generation, and approve drafts. This role applies to everyone selected in this batch.',
     );
   });
 

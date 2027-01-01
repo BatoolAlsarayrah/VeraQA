@@ -11,15 +11,15 @@ function details(projectId: string, kind: Kind, work: WorkItem) {
   switch (kind) {
     case 'requirements-to-review':
       return {
-        note: work.openFindings
+        note: `${work.assignedBy ? `Assigned by ${work.assignedBy.name}. ` : ''}${work.openFindings
           ? `AI flagged ${counted(work.openFindings, 'issue')}`
-          : 'No issues flagged',
+          : 'No issues flagged'}`,
         action: 'Review',
         to: itemPath(projectId, item),
       };
     case 'drafts-to-approve':
       return {
-        note: `AI drafted this ${item.type === 'scenario' ? 'scenario' : 'test case'} for ${work.draftedFor?.id ?? ''}`,
+        note: `${work.assignedBy ? `Assigned by ${work.assignedBy.name}. ` : ''}AI drafted this ${item.type === 'scenario' ? 'scenario' : 'test case'} for ${work.draftedFor?.id ?? ''}`,
         action: 'Approve',
         to: itemPath(projectId, item),
       };

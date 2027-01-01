@@ -26,6 +26,7 @@ export function projects(t: Clock): ProjectRecord[] {
     solo: options.solo ?? false,
     createdAt: t.daysAgo(createdDaysAgo),
     settings: {
+      projectPrefix: '',
       targetDate: options.targetDays == null ? null : t.day(options.targetDays),
       environments: options.environments ?? ['Staging, Chrome 130', 'Staging, Firefox 132'],
       rules,

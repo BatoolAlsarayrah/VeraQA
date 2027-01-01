@@ -12,7 +12,7 @@ import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api
 import { type Db, nextId, type TestCaseRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify } from '../log';
-import { actor, body, can, found, inProject, person } from '../rules';
+import { actor, body, can, found, inProject, person, requireReviewAssignment } from '../rules';
 import { entriesFor, lastResult } from '../work';
 import { generationRunning } from './scenarios';
 
@@ -167,7 +167,7 @@ export const testCaseHandlers = [
   }),
 
   api.post(`${BASE}/generate`, (context) => {
-    const { me, projectId } = inProject(context, 'approve');
+    const { me, projectId } = inProject(context, 'ai');
     const { db } = context;
     generationRunning(db, projectId, 'test-case-generation');
     const covered = new Set(
@@ -263,9 +263,12 @@ export const testCaseHandlers = [
   }),
 
   api.post(`${BASE}/approve-all`, (context) => {
-    const { me, projectId } = inProject(context, 'approve');
+    const { me, member, projectId } = inProject(context, 'approve');
     const ready = context.db.testCases.filter(
-      (entry) => entry.projectId === projectId && entry.status === 'pending-review',
+      (entry) =>
+        entry.projectId === projectId &&
+        entry.status === 'pending-review' &&
+        (member.capabilities.includes('manage') || entry.assigneeId === me.id),
     );
     for (const record of ready) decide(context.db, record, me.id, 'approved', null);
     return { approved: ready.map((record) => record.id) };
@@ -279,7 +282,7 @@ export const testCaseHandlers = [
   api.patch(`${BASE}/:testCaseId`, async (context) => {
     const { me, member, record } = load(context, 'edit');
     const input = await body(context.request, TestCaseInput);
-    if (record.status === 'approved' && !can(member, 'approve')) {
+    if (record.status === 'approved' && !can(member, 'manage')) {
       throw fail(
         409,
         'conflict',
@@ -300,7 +303,8 @@ export const testCaseHandlers = [
   }),
 
   api.post(`${BASE}/:testCaseId/approve`, (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'test cases');
     if (record.status === 'approved')
       throw fail(409, 'conflict', `${record.id} is already approved.`);
     decide(context.db, record, me.id, 'approved', null);
@@ -308,7 +312,8 @@ export const testCaseHandlers = [
   }),
 
   api.post(`${BASE}/:testCaseId/reject`, async (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'test cases');
     const { reason } = await body(context.request, ReasonInput);
     if (record.status === 'rejected')
       throw fail(409, 'conflict', `${record.id} is already rejected.`);
@@ -328,7 +333,8 @@ export const testCaseHandlers = [
   }),
 
   api.post(`${BASE}/:testCaseId/return-to-review`, (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'test cases');
     if (record.status === 'pending-review') {
       throw fail(409, 'conflict', `${record.id} is already pending review.`);
     }

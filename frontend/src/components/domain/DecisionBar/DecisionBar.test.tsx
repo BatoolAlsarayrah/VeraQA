@@ -91,7 +91,7 @@ describe('DecisionBar', () => {
     renderBar({ canDecide: false });
 
     expect(
-      screen.getByText('Waiting for a QA lead or the project manager to decide.'),
+      screen.getByText('Waiting for a project member with approval access to decide.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approve scenario' })).not.toBeInTheDocument();
   });

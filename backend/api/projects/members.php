@@ -13,8 +13,6 @@ try {
 
     $member = require_project_member($pdo, $projectId);
 
-    require_capability($member, "workspace");
-
     $canManage = in_array(
         "manage",
         $member["capabilities"],
@@ -24,7 +22,13 @@ try {
     // Retrieve active project members.
     $stmt = $pdo->prepare(
         "SELECT u.id, u.first_name, u.last_name,
-            u.email, r.name AS role_name, p.rules
+            u.email, r.name AS role_name, p.rules,
+            EXISTS (
+                SELECT 1 FROM invitations i
+                WHERE i.project_id = pm.project_id
+                  AND i.invited_email = u.email
+                  AND i.status = 'accepted'
+            ) AS accepted_invitation
          FROM project_members pm
          JOIN users u ON u.id = pm.user_id
          JOIN roles r ON r.id = pm.role_id
@@ -52,21 +56,23 @@ try {
             "capabilities" => role_capabilities(
                 $role,
                 json_decode($row["rules"] ?? "{}", true) ?? []
-    )
+            ),
+            "workload" => project_member_workload(
+                $pdo,
+                $projectId,
+                $row["id"],
+                $role
+            )
         ];
 
                 // Additional information for managers.
         if ($canManage) {
 
             $item["email"] = $row["email"];
-            $item["status"] = "active";
+            $item["status"] = (bool) $row["accepted_invitation"]
+                ? "accepted"
+                : "active";
 
-            $item["workload"] = project_member_workload(
-                $pdo,
-                $projectId,
-                $row["id"],
-                $role
-            );
         }
 
         $members[] = $item;

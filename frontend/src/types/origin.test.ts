@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { ContractError, request } from '@/lib';
+import { request } from '@/lib';
 import { mockServer, server } from '@/mocks/server';
 
 import { Requirement } from './requirement';
@@ -20,17 +20,16 @@ async function asPerson<T extends z.ZodType>(path: string, schema: T) {
 }
 
 describe('origin', () => {
-  it('is always ai for scenarios and test cases, so person is a contract error', async () => {
+  it('accepts AI-generated and manually created scenarios and test cases', async () => {
     await expect(request(`${P}/scenarios/SC-007`, Scenario)).resolves.toMatchObject({
       origin: 'ai',
     });
-    await expect(asPerson(`${P}/scenarios/SC-007`, Scenario)).rejects.toMatchObject({
-      name: 'ContractError',
-      field: 'origin',
+    await expect(asPerson(`${P}/scenarios/SC-007`, Scenario)).resolves.toMatchObject({
+      origin: 'person',
     });
-    await expect(asPerson(`${P}/test-cases/TC-031`, TestCase)).rejects.toBeInstanceOf(
-      ContractError,
-    );
+    await expect(asPerson(`${P}/test-cases/TC-031`, TestCase)).resolves.toMatchObject({
+      origin: 'person',
+    });
   });
 
   it('can still be person for a typed-in requirement', async () => {

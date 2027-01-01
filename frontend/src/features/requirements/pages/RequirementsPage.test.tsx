@@ -121,13 +121,14 @@ describe('Requirements review', () => {
     expect(within(panel).getByText(/^Decided by /)).toBeInTheDocument();
   });
 
-  it('keeps a QA engineer read-only, waiting on a decision', async () => {
+  it('keeps review actions limited to a QA engineer’s assigned requirements', async () => {
     visit('/REQ-011', { project: 'clinic-booking-app' });
 
     const panel = await screen.findByRole('region', { name: 'REQ-011' });
     expect(
-      await within(panel).findByText('Waiting for a QA lead or the project manager to decide.'),
+      await within(panel).findByText('Waiting for a project member with approval access to decide.'),
     ).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Add requirements' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generate scenarios/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Approve all/ })).not.toBeInTheDocument();

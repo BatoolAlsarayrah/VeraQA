@@ -9,7 +9,32 @@ if ($route === "n8n/callback") {
     exit;
 }
 
-if (preg_match('#^projects/([1-9][0-9]*)/(counts|members|invitations)$#', $route, $matches)) {
+if (preg_match('#^users/([1-9][0-9]*)/avatar$#', $route, $matches)) {
+    $avatarUserId = $matches[1];
+    require __DIR__ . "/api/users/avatar.php";
+    exit;
+}
+
+if (preg_match('#^projects/([1-9][0-9]*)/image$#', $route, $matches)) {
+    $projectId = $matches[1];
+    require __DIR__ . "/api/projects/image.php";
+    exit;
+}
+
+if (preg_match('#^projects/([1-9][0-9]*)/(messages|presence)$#', $route, $matches)) {
+    $projectId = $matches[1];
+    require __DIR__ . "/api/projects/" . $matches[2] . ".php";
+    exit;
+}
+
+if (preg_match('#^projects/([1-9][0-9]*)/direct-messages(?:/([1-9][0-9]*))?$#', $route, $matches)) {
+    $projectId = $matches[1];
+    $otherUserId = $matches[2] ?? null;
+    require __DIR__ . "/api/projects/direct-messages.php";
+    exit;
+}
+
+if (preg_match('#^projects/([1-9][0-9]*)/(counts|members|invitations|invite-candidates)$#', $route, $matches)) {
 
     $projectId = $matches[1];
 
@@ -25,6 +50,10 @@ if (preg_match('#^projects/([1-9][0-9]*)/(counts|members|invitations)$#', $route
 
         case "invitations":
             require __DIR__ . "/api/projects/invite.php";
+            break;
+
+        case "invite-candidates":
+            require __DIR__ . "/api/projects/invite-candidates.php";
             break;
     }
 
@@ -345,6 +374,10 @@ if ($route === "account/profile") {
     require __DIR__ . "/api/account/profile.php";
     exit;
 }
+if ($route === "account/avatar") {
+    require __DIR__ . "/api/account/avatar.php";
+    exit;
+}
 if ($route === "auth/forgot-password") {
     require __DIR__ . "/api/auth/forgot-password.php";
     exit;
@@ -473,6 +506,14 @@ if (preg_match('#^projects/([1-9][0-9]*)/runs/([1-9][0-9]*)/tests/([a-zA-Z0-9_-]
     exit;
 }
 
+if (preg_match('#^projects/([1-9][0-9]*)/runs/([1-9][0-9]*)/tests/([a-zA-Z0-9_-]+)/steps$#', $route, $matches)) {
+    $projectId = $matches[1];
+    $runNumber = $matches[2];
+    $testCaseId = $matches[3];
+    require __DIR__ . "/api/runs/edit-test-steps.php";
+    exit;
+}
+
 
 if (preg_match('#^projects/([1-9][0-9]*)/runs/([1-9][0-9]*)/tests/([a-zA-Z0-9_-]+)$#', $route, $matches)) {
 
@@ -597,7 +638,9 @@ if (preg_match('#^projects/([1-9][0-9]*)/test-cases(?:/([a-zA-Z0-9_-]+))?$#', $r
 
     $projectId = $matches[1];
 
-    if (isset($matches[2])) {
+    if (!isset($matches[2]) && $_SERVER["REQUEST_METHOD"] === "POST") {
+        require __DIR__ . "/api/test-cases/create.php";
+    } elseif (isset($matches[2])) {
 
         $testCaseId = $matches[2];
 
@@ -660,7 +703,9 @@ if (preg_match('#^projects/([1-9][0-9]*)/scenarios/([a-zA-Z0-9_-]+)/(approve|rej
 if (preg_match('#^projects/([1-9][0-9]*)/scenarios(?:/([a-zA-Z0-9_-]+))?$#', $route, $matches)) {
     $projectId = $matches[1];
 
-    if (isset($matches[2])) {
+    if (!isset($matches[2]) && $_SERVER["REQUEST_METHOD"] === "POST") {
+        require __DIR__ . "/api/scenarios/create.php";
+    } elseif (isset($matches[2])) {
 
         $scenarioId = $matches[2];
 

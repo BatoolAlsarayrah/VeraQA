@@ -88,6 +88,21 @@ try {
             $projectId
         ),
 
+        "defectBreakdown" => reports_defect_breakdown(
+            $pdo,
+            $projectId
+        ),
+
+        "defectStatuses" => reports_defect_statuses(
+            $pdo,
+            $projectId
+        ),
+
+        "topOpenDefects" => reports_top_open_defects(
+            $pdo,
+            $projectId
+        ),
+
         "runs" => reports_runs(
             $pdo,
             $projectId,

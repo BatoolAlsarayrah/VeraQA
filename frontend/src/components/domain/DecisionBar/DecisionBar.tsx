@@ -130,7 +130,7 @@ export function DecisionBar<T>({
       )}
       {!deciding && status === 'pending-review' && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p>Waiting for a QA lead or the project manager to decide.</p>
+          <p>Waiting for a project member with approval access to decide.</p>
           {extra}
         </div>
       )}

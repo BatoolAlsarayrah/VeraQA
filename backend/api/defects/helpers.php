@@ -8,7 +8,7 @@ function defect_utc_date($value)
 
     $date = new DateTime(
         $value,
-        new DateTimeZone("Asia/Amman")
+        new DateTimeZone("UTC")
     );
 
     $date->setTimezone(new DateTimeZone("UTC"));
@@ -451,7 +451,8 @@ function defect_valid_assignee($pdo, $projectId, $assigneeId)
         strtolower($member["role_name"])
     );
 
-    return in_array("fix", role_capabilities($role), true);
+    return $role === "developer" &&
+        in_array("fix", role_capabilities($role), true);
 }
 
 function defect_add_history(

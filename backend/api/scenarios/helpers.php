@@ -5,11 +5,14 @@ function scenario_summary_sql() {
     return "SELECT
                 s.*,
                 r.public_id AS requirement_public_id,
-                r.title AS requirement_title
+                r.title AS requirement_title,
+                u.first_name AS assignee_first_name,
+                u.last_name AS assignee_last_name
             FROM scenarios s
             JOIN specifications r
                 ON r.id = s.requirement_id
-                AND r.project_id = s.project_id";
+                AND r.project_id = s.project_id
+            LEFT JOIN users u ON u.id = s.assignee_id";
 }
 
 function scenario_utc_date($value) {
@@ -153,6 +156,17 @@ function scenario_test_cases(
 }
 function scenario_summary($pdo, $row, $includeDetails = false) {
 
+    $assignee = null;
+    if ($row["assignee_id"] !== null) {
+        $assignee = [
+            "id" => (string) $row["assignee_id"],
+            "name" => trim(
+                $row["assignee_first_name"] . " " .
+                $row["assignee_last_name"]
+            )
+        ];
+    }
+
     return [
         "id" => $row["public_id"],
         "title" => $row["title"],
@@ -160,6 +174,7 @@ function scenario_summary($pdo, $row, $includeDetails = false) {
         "priority" => $row["priority"],
         "status" => $row["status"],
         "origin" => $row["origin"],
+        "assignee" => $assignee,
 
         "requirement" => [
             "id" => $row["requirement_public_id"],

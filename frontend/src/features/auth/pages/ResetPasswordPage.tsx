@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout';
 import { LinkButton } from '@/components/ui';
@@ -12,25 +12,12 @@ import { NewPasswordForm } from '../components/NewPasswordForm';
 
 export function ResetPasswordPage() {
   const { token = '' } = useParams();
+  const navigate = useNavigate();
   const link = useQuery(resetLinkQuery(token));
-  const [state, setState] = useState<'open' | 'changed' | 'expired'>('open');
+  const [state, setState] = useState<'open' | 'expired'>('open');
   const dead = link.error instanceof HttpError && link.error.status === 410;
   const expired = state === 'expired' || dead;
-  usePageTitle(state === 'changed' ? 'Password changed' : expired ? 'This link has expired' : null);
-
-  if (state === 'changed') {
-    return (
-      <>
-        <PageHeader
-          title="Password changed"
-          lede="You’ve been signed out on other devices. Sign in with your new password."
-        />
-        <LinkButton to={paths.signin} variant="primary" size="lg" className="w-full">
-          Go to sign in
-        </LinkButton>
-      </>
-    );
-  }
+  usePageTitle(expired ? 'This link has expired' : null);
 
   if (expired) {
     return (
@@ -54,7 +41,12 @@ export function ResetPasswordPage() {
   return (
     <NewPasswordForm
       token={token}
-      onChanged={() => setState('changed')}
+      onChanged={() => {
+        void navigate(paths.signin, {
+          replace: true,
+          state: { passwordReset: true },
+        });
+      }}
       onExpired={() => setState('expired')}
     />
   );

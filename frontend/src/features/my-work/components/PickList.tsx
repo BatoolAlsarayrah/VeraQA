@@ -13,10 +13,10 @@ type Props = {
 };
 
 const nothing: Record<Pickable['type'], string> = {
-  requirement: 'No requirements are waiting for review.',
-  scenario: 'No scenarios are waiting for review.',
-  'test-case': 'No test cases to assign.',
-  defect: 'No open defects to assign.',
+  requirement: 'No unassigned requirements are waiting for review.',
+  scenario: 'No unassigned scenarios are waiting for review.',
+  'test-case': 'No unassigned test cases to assign.',
+  defect: 'No unassigned open defects to assign.',
 };
 
 export function PickList({ projectId, type, picked, onToggle }: Props) {

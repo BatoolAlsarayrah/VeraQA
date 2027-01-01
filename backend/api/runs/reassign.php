@@ -4,6 +4,7 @@ require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
 require_once __DIR__ . "/helpers.php";
+require_once __DIR__ . "/../projects/work-history.php";
 
 /** @var string $projectId */
 /** @var string $runNumber */
@@ -18,6 +19,7 @@ try {
     $member = require_project_member($pdo, $projectId);
 
     require_capability($member, "manage");
+    project_work_history_ensure($pdo);
 
     $userId = $_SESSION["user_id"];
 
@@ -111,6 +113,7 @@ try {
         SELECT
             e.id,
             e.assignee_id,
+            e.due_date,
             tc.title
         FROM test_run_entries e
         JOIN test_cases tc
@@ -254,6 +257,15 @@ try {
             ]);
         }
     }
+
+    project_work_history_assign(
+        $pdo,
+        $projectId,
+        "run-test",
+        $entry["id"],
+        $assigneeId,
+        $entry["due_date"]
+    );
 
     // Return the updated run.
 

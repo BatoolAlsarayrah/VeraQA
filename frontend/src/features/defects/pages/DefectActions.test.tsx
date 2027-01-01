@@ -192,7 +192,6 @@ describe('Changing the developer', () => {
     expect(people.map((person) => person.querySelector('.font-semibold')?.textContent)).toEqual([
       'Qays Kaled',
       'Lina Saeed',
-      'Maria Ayman',
     ]);
     const lina = within(element).getByRole('button', { name: /Lina Saeed/, hidden: true });
     expect(lina).toHaveAttribute('aria-current', 'true');

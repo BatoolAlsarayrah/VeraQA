@@ -91,14 +91,14 @@ describe('assignments', () => {
     });
   });
 
-  it('sends reviews to people who can approve, and defects to people who can fix', async () => {
+  it('sends reviews to QA engineers, and defects only to people who can fix', async () => {
     await expect(
       assign({
         items: [{ type: 'requirement', id: 'REQ-023' }],
         assigneeId: 'batool-mahmoud',
         due: null,
       }),
-    ).rejects.toMatchObject({ status: 422, fields: { assigneeId: expect.any(String) as string } });
+    ).resolves.toBeUndefined();
     await expect(
       assign({
         items: [{ type: 'defect', id: 'BUG-012' }],

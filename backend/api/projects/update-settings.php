@@ -7,6 +7,8 @@ require_once __DIR__ . "/settings-helpers.php";
 
 /** @var string $projectId */
 
+project_prefixes_ensure_table($pdo);
+
 try {
     $pdo->beginTransaction();
 
@@ -39,6 +41,7 @@ try {
     $allowedFields = [
         "name",
         "description",
+        "projectPrefix",
         "targetDate",
         "environments",
         "rules",
@@ -63,6 +66,18 @@ if (property_exists($data, "name")) {
         $updates["name"] = trim($data->name);
     }
 }
+
+    $projectPrefix = null;
+    if (property_exists($data, "projectPrefix")) {
+        if (!is_string($data->projectPrefix)) {
+            $fields["projectPrefix"] = "Use 2–12 letters and numbers, starting with a letter.";
+        } else {
+            $projectPrefix = strtoupper(trim($data->projectPrefix));
+            if ($projectPrefix !== "" && !preg_match('/^[A-Z][A-Z0-9]{1,11}$/D', $projectPrefix)) {
+                $fields["projectPrefix"] = "Use 2–12 letters and numbers, starting with a letter.";
+            }
+        }
+    }
 
 // Description.
 if (property_exists($data, "description")) {
@@ -221,6 +236,17 @@ if (property_exists($data, "environments")) {
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($parameters);
+    }
+
+    if ($projectPrefix !== null) {
+        if ($projectPrefix === "") {
+            $stmt = $pdo->prepare("DELETE FROM project_id_prefixes WHERE project_id = ?");
+            $stmt->execute([$projectId]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO project_id_prefixes (project_id, project_prefix)
+                VALUES (?, ?) ON DUPLICATE KEY UPDATE project_prefix = VALUES(project_prefix)");
+            $stmt->execute([$projectId, $projectPrefix]);
+        }
     }
 
     $settings = project_settings($pdo, $projectId);

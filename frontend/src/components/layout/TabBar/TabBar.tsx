@@ -13,6 +13,7 @@ export function TabBar({ counts }: { counts?: Counts | undefined }) {
   const project = useProject();
   const workspace = useCan('workspace');
   const approve = useCan('approve');
+  const fix = useCan('fix');
   const [more, setMore] = useState(false);
 
   if (!project) return null;
@@ -67,10 +68,21 @@ export function TabBar({ counts }: { counts?: Counts | undefined }) {
         </>
       ) : (
         <>
+          {fix && <Tab to={paths.myWork(id)} icon="list-checks" label="My work" count={counts?.myWork} />}
           <Tab to={paths.defects(id)} icon="bug" label="Your defects" />
           <Tab to={paths.search} icon="magnifying-glass" label="Search" />
           <Tab to={paths.notifications} icon="bell" label="Alerts" />
-          <Tab to={paths.account} icon="user" label="Account" />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={more}
+            onClick={() => setMore(true)}
+            className={tabLook}
+          >
+            <TabMark icon="dots" />
+            More
+          </button>
+          <MoreSheet open={more} onClose={() => setMore(false)} counts={counts} />
         </>
       )}
     </nav>

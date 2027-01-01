@@ -73,6 +73,15 @@ function expired() {
   return fail(410, 'link_expired', 'This reset link has expired. Ask for a new one.');
 }
 
+async function dataUrl(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  }
+  return `data:${file.type};base64,${btoa(binary)}`;
+}
+
 // Unknown, used and expired tokens all answer the same, so a token never reveals which it was.
 function resetLink(db: Db, token: string) {
   const link = db.resetLink;
@@ -83,6 +92,16 @@ function resetLink(db: Db, token: string) {
 
 export const sessionHandlers = [
   api.get('/session', ({ db }) => sessionOf(db, signedIn(db))),
+
+  api.get('/users/:userId/avatar', ({ db, params }) => {
+    const person = db.people.find((entry) => entry.id === params.userId);
+    if (!person?.avatarData) return new HttpResponse(null, { status: 404 });
+    const [metadata, encoded] = person.avatarData.split(',');
+    const mime = /data:([^;]+);base64/.exec(metadata ?? '')?.[1] ?? 'image/png';
+    const binary = atob(encoded ?? '');
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    return new HttpResponse(bytes, { headers: { 'Content-Type': mime, 'Cache-Control': 'no-store' } });
+  }),
 
   api.post('/auth/sign-in', async ({ db, request }) => {
     const input = await body(request, SignInInput);
@@ -99,7 +118,14 @@ export const sessionHandlers = [
   }),
 
   api.post('/auth/register', async ({ db, request }) => {
-    const input = await body(request, RegisterInput);
+    const form = await request.formData();
+    const avatar = form.get('avatar');
+    if (!(avatar instanceof File) || !avatar.type.startsWith('image/')) {
+      throw fail(422, 'validation', 'Choose a profile photo.', {
+        avatar: 'Choose a JPG, PNG or WebP profile photo.',
+      });
+    }
+    const input = RegisterInput.parse(Object.fromEntries(form.entries()));
     if (byEmail(db, input.email)) {
       throw fail(422, 'validation', 'Check the highlighted fields, then try again.', {
         email: 'An account with this email already exists. Sign in instead.',
@@ -111,10 +137,21 @@ export const sessionHandlers = [
       lastName: input.lastName,
       email: input.email,
       password: input.password,
+      avatarData: await dataUrl(avatar),
     };
     db.people.push(person);
     db.signedIn = person.id;
     return created(sessionOf(db, person));
+  }),
+
+  api.put('/account/avatar', async ({ db, request }) => {
+    const me = signedIn(db);
+    const form = await request.formData();
+    const avatar = form.get('avatar');
+    if (!(avatar instanceof File) || !avatar.type.startsWith('image/') || avatar.size > 2 * 1024 * 1024) {
+      throw fail(422, 'validation', 'Choose a JPG, PNG or WebP image under 2 MB.');
+    }
+    me.avatarData = await dataUrl(avatar);
   }),
 
   api.post('/auth/forgot-password', async ({ db, request }) => {

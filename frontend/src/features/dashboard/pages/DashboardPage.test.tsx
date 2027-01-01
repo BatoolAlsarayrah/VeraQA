@@ -55,7 +55,9 @@ describe('Dashboard', () => {
   it('lists what needs attention, with a link for each', async () => {
     visit('e-commerce-portal-v2');
 
-    const panel = await screen.findByRole('region', { name: 'Needs your attention' });
+    const heading = await screen.findByRole('heading', { name: 'Needs your attention' });
+    const panel = heading.closest('section');
+    if (!panel) throw new Error('Expected the attention panel');
     const rows = within(panel).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent(
       'Pending review5 requirements are waiting for your decisionReview',

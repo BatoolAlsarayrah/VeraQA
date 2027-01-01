@@ -29,7 +29,9 @@ export const WorkGroup = z.object({
 });
 export type WorkGroup = z.infer<typeof WorkGroup>;
 
-export const MyWork = z.object({ groups: z.array(WorkGroup) });
+export const MyWork = z.object({
+  groups: z.array(WorkGroup),
+});
 export type MyWork = z.infer<typeof MyWork>;
 
 export const AssignmentInput = z.object({

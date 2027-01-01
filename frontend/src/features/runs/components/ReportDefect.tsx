@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog } from '@/components/ui';
 import { draftDefect, reportDefect } from '@/features/defects';
 import { membersQuery } from '@/features/members';
+import { useCan, useSession } from '@/hooks';
 import type { BlockedReason, Defect, RunTest } from '@/types';
 
 import { reportInput, reportValues, type Source } from '../report';
@@ -23,10 +24,12 @@ type Props = {
 export function ReportDefect(props: Props) {
   const { projectId, test, source, actual, blockedReason, environment, onClose, onReported } =
     props;
+  const { user } = useSession();
+  const canDraftDefect = useCan('draft-defect');
   const members = useQuery(membersQuery(projectId));
   const screenshots = useScreenshots(projectId);
   const developers = (members.data ?? [])
-    .filter((member) => member.capabilities.includes('fix'))
+    .filter((member) => member.role === 'developer' && member.capabilities.includes('fix'))
     .sort(
       (a, b) =>
         Number(a.capabilities.includes('manage')) - Number(b.capabilities.includes('manage')),
@@ -42,6 +45,8 @@ export function ReportDefect(props: Props) {
           test={test}
           source={source}
           developers={developers}
+          reporterName={user.name}
+          canUseAI={canDraftDefect}
           canDraft={source.kind !== 'blocked' || blockedReason !== null}
           defaults={reportValues(test, source, actual, developers[0]?.id ?? '')}
           environment={environment}

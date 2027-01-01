@@ -40,13 +40,12 @@ describe('Members', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Person', 'Role', 'Assigned now', 'Status']);
+    ).toEqual(['Person', 'Role', 'Completed / total', 'Status']);
     expect(row('Maria Ayman')).toHaveTextContent('maria.ayman@shop-team.com');
     expect(row('Maria Ayman')).toHaveTextContent('Project manager');
-    expect(row('Batool Mahmoud')).toHaveTextContent(/\d+ items?, \d+ done/);
-    expect(row('Qays Kaled')).toHaveTextContent(/\d+ defects?, \d+ fixed/);
+    expect(row('Batool Mahmoud')).toHaveTextContent(/\d+ of \d+ items completed/);
+    expect(row('Qays Kaled')).toHaveTextContent(/\d+ of \d+ defects fixed/);
     expect(row('Lina Saeed')).toHaveTextContent('Active');
-    expect(screen.getByText(/Who’s on E-Commerce Portal v2/)).toBeInTheDocument();
   });
 
   it('invites people and lists them as invited', async () => {
@@ -60,7 +59,7 @@ describe('Members', () => {
 
     expect(await screen.findByText('Invite sent to sami.odeh@shop-team.com')).toBeInTheDocument();
     const invited = await screen.findByRole('rowheader', { name: /sami\.odeh@shop-team\.com/ });
-    expect(invited.closest('tr')).toHaveTextContent('DeveloperHasn’t joined yetInvited');
+    expect(invited.closest('tr')).toHaveTextContent('DeveloperNot yet joinedInvited · awaiting response');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -78,13 +77,12 @@ describe('Members', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
-  it('sends someone who can’t manage the project to their home', async () => {
+  it('lets a QA engineer see project members without management controls', async () => {
     const { router } = visit('clinic-booking-app');
 
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/projects/clinic-booking-app/dashboard'),
-    );
-    expect(screen.queryByRole('heading', { name: 'Members' })).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Members' });
+    expect(router.state.location.pathname).toBe('/projects/clinic-booking-app/members');
+    expect(screen.queryByRole('button', { name: 'Invite people' })).not.toBeInTheDocument();
   });
 
   it('changes a role only for people whose role can change', async () => {
@@ -114,7 +112,7 @@ describe('Members', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Make Qays Kaled a QA engineer?' });
     expect(dialog).toHaveTextContent(
-      'QA engineers review, run tests and report defects. They can’t approve AI drafts.',
+      'QA engineers review and approve requirements, scenarios and test cases, run tests, report defects and use AI to draft defect reports. AI analysis and scenario or test-case generation are limited to QA leads and project managers.',
     );
     expect(dialog).toHaveTextContent(
       `Their ${String(open)} open defect${open === 1 ? '' : 's'} ${open === 1 ? 'stays' : 'stay'} assigned to them.`,

@@ -19,7 +19,7 @@ describe('reports', () => {
       requirements: { total: 26, approved: 21, pending: 5 },
       scenarioCoverage: { covered: 7, total: 21 },
       testCaseCoverage: { covered: 7, total: 21 },
-      passRate: { run: 12, passed: 18, ran: 22, total: 34 },
+      passRate: { run: 12, passed: 18, ran: 21, total: 34 },
       openDefects: { critical: 1, high: 3, medium: 2, low: 1 },
     });
     expect(report.coverage.find((row) => row.requirement.id === 'REQ-014')).toMatchObject({

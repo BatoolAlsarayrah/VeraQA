@@ -72,19 +72,21 @@ describe('Sidebar', () => {
   it('leaves out what a QA engineer cannot use', () => {
     const nav = renderAt('/projects/clinic-booking-app/dashboard');
 
-    expect(within(nav).getByRole('link', { name: 'Requirements' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Requirements 5' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Project settings' })).not.toBeInTheDocument();
   });
 
-  it('gives a developer only their defects', () => {
+  it('gives a developer their work, defects, and the project member list', () => {
     const nav = renderAt('/projects/payments-api/defects');
 
-    expect(within(nav).getAllByRole('link')).toHaveLength(1);
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    expect(within(nav).getByRole('link', { name: /My work/ })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Your defects' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    expect(within(nav).getByRole('link', { name: 'Members' })).toBeInTheDocument();
   });
 
   it('links the project switcher and the person', () => {
@@ -93,10 +95,7 @@ describe('Sidebar', () => {
     expect(
       screen.getByRole('link', { name: 'Switch project, current project E-Commerce Portal v2' }),
     ).toHaveAttribute('href', '/projects');
-    expect(screen.getByRole('link', { name: 'Batool Hani QA lead' })).toHaveAttribute(
-      'href',
-      '/account',
-    );
+    expect(screen.getByRole('link', { name: /Batool Hani.*QA lead/ })).toHaveAttribute('href', '/account');
   });
 
   it('collapses to the icon rail and remembers it', async () => {

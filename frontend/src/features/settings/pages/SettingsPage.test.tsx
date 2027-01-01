@@ -30,14 +30,28 @@ function visit(path: string, as = 'batool-hani') {
 const details = () => screen.findByRole('region', { name: 'Details' });
 
 describe('Project settings, Details', () => {
-  it('shows the name, description and the fixed ID prefixes', async () => {
+  it('shows the name, description and editable ID prefixes', async () => {
     visit(`${P}/settings`);
     const section = within(await details());
 
     expect(await section.findByLabelText('Project name')).toHaveValue('Library system');
     expect(section.getByLabelText(/Description/)).toHaveValue('Course project, solo workspace');
     expect(section.getByLabelText('ID prefixes')).toHaveValue('REQ, SC, TC, BUG');
-    expect(section.getByLabelText('ID prefixes')).toHaveAttribute('readonly');
+    expect(section.getByLabelText('ID prefixes')).not.toHaveAttribute('readonly');
+  });
+
+  it('saves a project-specific prefix with the project details', async () => {
+    const { user } = visit(`${P}/settings`);
+    const section = within(await details());
+    const prefixes = await section.findByLabelText('ID prefixes');
+
+    await user.clear(prefixes);
+    await user.type(prefixes, 'LIB, REQ, SC, TC, BUG');
+    await user.click(section.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Project details saved')).toBeInTheDocument();
+    expect(library().settings.projectPrefix).toBe('LIB');
+    expect(section.getByLabelText('ID prefixes')).toHaveValue('LIB, REQ, SC, TC, BUG');
   });
 
   it('saves a new name and target date and shows the name in the sidebar', async () => {
@@ -128,20 +142,15 @@ describe('Project settings, Review rules and AI analysis', () => {
     });
   });
 
-  it('keeps the three product rules locked on', async () => {
-    const { user } = visit(`${P}/settings`);
+  it('shows the three product rules as always on', async () => {
+    visit(`${P}/settings`);
     const section = within(await screen.findByRole('region', { name: 'Review rules' }));
 
     for (const name of [
       'AI output stays a draft until approved',
       'Ask for a reason when rejecting',
       'Retest before closing a defect',
-    ]) {
-      const rule = await section.findByRole('switch', { name });
-      await user.click(rule);
-      expect(rule).toBeChecked();
-      expect(rule).toHaveAttribute('aria-disabled', 'true');
-    }
+    ]) expect(section.getByText(name)).toBeInTheDocument();
     expect(section.getAllByText('Always on')).toHaveLength(3);
     expect(library().settings.rules.rejectReason).toBe(true);
   });

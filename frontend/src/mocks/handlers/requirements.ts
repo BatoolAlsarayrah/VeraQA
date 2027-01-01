@@ -16,7 +16,7 @@ import { accepted, api, type Context, fail, getFlags, takeFailJob } from '../api
 import { type Db, type JobRecord, nextId, type RequirementRecord } from '../db';
 import { onJobDone, startJob } from '../jobs';
 import { addActivity, by, event, notify, now } from '../log';
-import { actor, body, found, inProject, person } from '../rules';
+import { actor, body, found, inProject, person, requireReviewAssignment } from '../rules';
 
 const BASE = '/projects/:projectId/requirements';
 
@@ -284,11 +284,12 @@ export const requirementHandlers = [
   }),
 
   api.post(`${BASE}/approve-all`, (context) => {
-    const { me, projectId } = inProject(context, 'approve');
+    const { me, member, projectId } = inProject(context, 'approve');
     const ready = context.db.requirements.filter(
       (entry) =>
         entry.projectId === projectId &&
         entry.status === 'pending-review' &&
+        (member.capabilities.includes('manage') || entry.assigneeId === me.id) &&
         entry.findings.every((finding) => finding.resolved),
     );
     for (const record of ready) decide(context.db, record, me.id, 'approved', null);
@@ -338,7 +339,8 @@ export const requirementHandlers = [
   }),
 
   api.post(`${BASE}/:requirementId/approve`, (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'requirements');
     if (record.status === 'approved') {
       throw fail(409, 'conflict', `${record.id} is already approved.`);
     }
@@ -347,7 +349,8 @@ export const requirementHandlers = [
   }),
 
   api.post(`${BASE}/:requirementId/reject`, async (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'requirements');
     const { reason } = await body(context.request, ReasonInput);
     if (record.status === 'rejected') {
       throw fail(409, 'conflict', `${record.id} is already rejected.`);
@@ -364,7 +367,8 @@ export const requirementHandlers = [
   }),
 
   api.post(`${BASE}/:requirementId/return-to-review`, (context) => {
-    const { me, record } = load(context, 'approve');
+    const { me, member, record } = load(context, 'approve');
+    requireReviewAssignment(member, me.id, record.assigneeId, 'requirements');
     if (record.status === 'pending-review') {
       throw fail(409, 'conflict', `${record.id} is already pending review.`);
     }
@@ -415,7 +419,7 @@ export const requirementHandlers = [
   }),
 
   api.post(`${BASE}/:requirementId/reanalyze`, (context) => {
-    const { me, projectId, record } = load(context, 'approve');
+    const { me, projectId, record } = load(context, 'ai');
     if (record.status === 'approved') {
       throw fail(
         409,

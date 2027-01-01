@@ -10,3 +10,13 @@ define(
     "DEFECT_ATTACHMENT_DIRECTORY",
     STORAGE_DIRECTORY . "/attachments"
 );
+
+define(
+    "PROFILE_PHOTO_DIRECTORY",
+    STORAGE_DIRECTORY . "/profile-photos"
+);
+
+define(
+    "PROJECT_IMAGE_DIRECTORY",
+    STORAGE_DIRECTORY . "/project-images"
+);

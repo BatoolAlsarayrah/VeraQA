@@ -6,13 +6,13 @@ import { MemberRow } from './MemberRow';
 
 const head = 'px-3 py-2.5 text-left text-caption font-bold text-text-2 first:pl-6 last:pr-6';
 
-type Props = { projectId: string; members: Member[] };
+type Props = { projectId: string; members: Member[]; canManage: boolean };
 
-export function MemberTable({ projectId, members }: Props) {
+export function MemberTable({ projectId, members, canManage }: Props) {
   const { user } = useSession();
   // The project manager changes only through Change project manager, and nobody changes their own role.
   const fixed = (member: Member) =>
-    member.status === 'invited' || member.role === 'project-manager' || member.id === user.id;
+    !canManage || member.status === 'invited' || member.role === 'project-manager' || member.id === user.id;
 
   return (
     <table aria-label="Members" className="w-full border-collapse max-tablet:block">
@@ -24,12 +24,12 @@ export function MemberTable({ projectId, members }: Props) {
           <th scope="col" className={head}>
             Role
           </th>
-          <th scope="col" className={head}>
-            Assigned now
-          </th>
-          <th scope="col" className={head}>
-            Status
-          </th>
+          <th scope="col" className={head}>Completed / total</th>
+          {canManage && (
+            <>
+              <th scope="col" className={head}>Status</th>
+            </>
+          )}
         </tr>
       </thead>
       <tbody className="max-tablet:block [&>tr:first-child]:max-tablet:border-t-0">
@@ -37,6 +37,8 @@ export function MemberTable({ projectId, members }: Props) {
           <MemberRow
             key={member.id}
             member={member}
+            showWorkload
+            showManagerDetails={canManage}
             role={fixed(member) ? undefined : <ChangeRole projectId={projectId} member={member} />}
           />
         ))}

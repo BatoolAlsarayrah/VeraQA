@@ -12,12 +12,12 @@ export function AccountPage() {
   const signOut = useSignOut();
 
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-180 flex-col gap-section-gap">
       <PageHeader title="Account settings" lede="These apply to you in every project." />
       <div className="rounded-panel border border-border bg-surface transition-theme">
         <Section
           title="Profile"
-          caption="Your initials show next to everything you approve, run or report."
+          caption="Your profile photo appears beside your name across VeraQA."
         >
           <ProfileForm />
         </Section>
@@ -50,6 +50,6 @@ export function AccountPage() {
       >
         Sign out
       </Button>
-    </>
+    </div>
   );
 }

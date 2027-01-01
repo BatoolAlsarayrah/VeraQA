@@ -19,9 +19,11 @@ type Props = {
 export function MoreSheet({ open, onClose, counts }: Props) {
   const { user } = useSession();
   const project = useProject();
+  const workspace = useCan('workspace');
   const approve = useCan('approve');
   const trace = useCan('trace');
   const manage = useCan('manage');
+  const fix = useCan('fix');
 
   if (!project) return null;
   const id = project.projectId;
@@ -33,7 +35,7 @@ export function MoreSheet({ open, onClose, counts }: Props) {
           to={paths.account}
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-text no-underline"
         >
-          <Avatar name={user.name} size={40} />
+          <Avatar name={user.name} userId={user.id} size={40} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-title font-semibold">{user.name}</span>{' '}
             <span className="text-body-sm text-text-2">
@@ -53,24 +55,42 @@ export function MoreSheet({ open, onClose, counts }: Props) {
       </div>
       <nav aria-label="Project" className="flex flex-col">
         <div className="border-t border-border py-1.5">
-          <h3 className="px-2 pt-2 pb-1 text-caption font-semibold text-text-3">Testing stages</h3>
-          <MoreLink
-            to={paths.requirements(id)}
-            icon="file-text"
-            label="Requirements"
-            count={approve ? counts?.pendingReview : undefined}
-            line
-          />
-          <MoreLink to={paths.scenarios(id)} icon="flow-arrow" label="Test scenarios" line />
-          <MoreLink to={paths.testCases(id)} icon="check-square" label="Test cases" line />
-          <MoreLink to={paths.runs(id)} icon="play-circle" label="Test runs" line />
-          <MoreLink
-            to={paths.defects(id)}
-            icon="bug"
-            label="Defects"
-            count={counts?.openDefects}
-            alert
-          />
+          {workspace ? (
+            <>
+              <h3 className="px-2 pt-2 pb-1 text-caption font-semibold text-text-3">Testing stages</h3>
+              <MoreLink
+                to={paths.requirements(id)}
+                icon="file-text"
+                label="Requirements"
+                count={approve ? counts?.pendingReview : undefined}
+                line
+              />
+              <MoreLink to={paths.scenarios(id)} icon="flow-arrow" label="Test scenarios" line />
+              <MoreLink to={paths.testCases(id)} icon="check-square" label="Test cases" line />
+              <MoreLink to={paths.runs(id)} icon="play-circle" label="Test runs" line />
+              <MoreLink
+                to={paths.defects(id)}
+                icon="bug"
+                label="Defects"
+                count={counts?.openDefects}
+                alert
+              />
+            </>
+          ) : (
+            <>
+              {fix && <MoreLink to={paths.myWork(id)} icon="list-checks" label="My work" />}
+              <MoreLink
+                to={paths.defects(id)}
+                icon="bug"
+                label="Your defects"
+                count={counts?.openDefects}
+                alert
+              />
+            </>
+          )}
+        </div>
+        <div className="border-t border-border py-1.5">
+          <MoreLink to={paths.members(id)} icon="users" label="Members" />
         </div>
         {(trace || manage) && (
           <div className="border-t border-border py-1.5">
@@ -80,7 +100,6 @@ export function MoreSheet({ open, onClose, counts }: Props) {
             {manage && (
               <>
                 <MoreLink to={paths.reports(id)} icon="chart-bar" label="Reports" />
-                <MoreLink to={paths.members(id)} icon="users" label="Members" />
                 <MoreLink
                   to={paths.activity(id)}
                   icon="clock-counter-clockwise"

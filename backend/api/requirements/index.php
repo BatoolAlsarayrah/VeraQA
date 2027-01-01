@@ -19,12 +19,21 @@ try {
     $status = $_GET["status"] ?? null;
     $search = $_GET["search"] ?? null;
     $assignee = $_GET["assignee"] ?? null;
+    $unassigned = $_GET["unassigned"] ?? null;
 
     $sql = requirement_summary_sql();
 
     $sql .= " WHERE s.project_id = ?";
 
     $params = [$projectId];
+
+    if ($unassigned !== null) {
+        if ($unassigned !== "true") {
+            api_error("validation", "Invalid unassigned filter.", 422);
+        }
+
+        $sql .= " AND s.assignee_id IS NULL";
+    }
 
     // Filter by review status.
     if ($status !== null) {

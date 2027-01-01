@@ -38,6 +38,7 @@ function myWork(db: Db, projectId: string, personId: string): MyWork {
         ...empty,
         item: { type: 'requirement', id: entry.id, title: entry.title },
         due: entry.due,
+        assignedBy: entry.assignedBy ? person(db, entry.assignedBy) : null,
         openFindings: entry.findings.filter((finding) => !finding.resolved).length,
       })),
     },
@@ -56,6 +57,7 @@ function myWork(db: Db, projectId: string, personId: string): MyWork {
           ...empty,
           item: { type: scenario ? 'scenario' : 'test-case', id: entry.id, title: entry.title },
           due: entry.due,
+          assignedBy: entry.assignedBy ? person(db, entry.assignedBy) : null,
           draftedFor: parent
             ? { type: scenario ? 'requirement' : 'scenario', id: parent.id, title: parent.title }
             : null,
@@ -167,13 +169,9 @@ export const myWorkHandlers = [
         throw fail(422, 'validation', invalid, {
           [field]: `${ref.id} doesn’t exist in this project.`,
         });
-      if (record.status === 'pending-review' && !can(assignee, 'approve')) {
-        throw fail(422, 'validation', invalid, {
-          assigneeId: 'Items to review go to a QA lead or the project manager.',
-        });
-      }
       record.assigneeId = input.assigneeId;
       record.due = input.due;
+      record.assignedBy = me.id;
     }
     if (input.assigneeId !== me.id) {
       const count = input.items.length;

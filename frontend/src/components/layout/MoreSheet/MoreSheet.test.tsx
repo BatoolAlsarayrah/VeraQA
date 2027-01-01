@@ -39,10 +39,10 @@ describe('MoreSheet', () => {
     ).toHaveAttribute('href', '/account');
   });
 
-  it('leaves out the pending count for someone who cannot approve', () => {
+  it('shows the pending count a QA engineer can act on', () => {
     const sheet = renderAt('/projects/clinic-booking-app/dashboard');
 
-    expect(within(sheet).getByRole('link', { name: 'Requirements' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Requirements 5' })).toBeInTheDocument();
   });
 
   it('closes from the Close button', async () => {

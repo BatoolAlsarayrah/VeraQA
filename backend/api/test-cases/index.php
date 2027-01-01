@@ -22,6 +22,7 @@ try {
     $result = $_GET["result"] ?? null;
     $scenario = $_GET["scenario"] ?? null;
     $search = $_GET["search"] ?? null;
+    $unassigned = $_GET["unassigned"] ?? null;
 
     // Validate review status.
 
@@ -81,6 +82,14 @@ try {
         $currentRunId,
         $projectId
     ];
+
+    if ($unassigned !== null) {
+        if ($unassigned !== "true") {
+            api_error("validation", "Invalid unassigned filter.", 422);
+        }
+
+        $sql .= " AND tc.assignee_id IS NULL";
+    }
 
     // Filter by review status.
 

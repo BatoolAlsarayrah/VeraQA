@@ -132,18 +132,15 @@ describe('Choose a new password', () => {
     expect(screen.getByLabelText('Confirm password')).toHaveFocus();
   });
 
-  it('saves the password and sends the person to sign in', async () => {
+  it('saves the password and returns the person to sign in', async () => {
     getDb().signedIn = 'lina-saeed';
-    const { user } = visit(newLink());
+    const { user, router } = visit(newLink());
 
     await choose(user, 'Fresh#2027', 'Fresh#2027');
 
-    expect(await screen.findByRole('heading', { name: 'Password changed' })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Password changed · VeraQA'));
-    expect(
-      screen.getByText('You’ve been signed out on other devices. Sign in with your new password.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/signin');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Sign in · VeraQA'));
+    expect(router.state.location.pathname).toBe('/signin');
     expect(getDb().people.find((person) => person.id === 'lina-saeed')?.password).toBe(
       'Fresh#2027',
     );

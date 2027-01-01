@@ -41,7 +41,9 @@ describe('Reports', () => {
       within(summary).getByText('Scenario coverage: 33%. 7 of 21 approved requirements.'),
     ).toBeInTheDocument();
     expect(
-      within(summary).getByText('Pass rate: 82%. Run 12, 34 approved test cases.'),
+      within(summary).getByText(
+        'Pass rate (current run): 86%. Run 12: 21 passed or failed; 1 blocked, 12 not run of 34.',
+      ),
     ).toBeInTheDocument();
     expect(within(summary).getByText('Open defects: 7. 1 critical, 3 high.')).toBeInTheDocument();
   });
@@ -65,8 +67,8 @@ describe('Reports', () => {
   it('shows severity, AI suggestions and workload', async () => {
     visit(`${P}/reports?period=active`);
 
-    const severity = await screen.findByRole('region', { name: 'Open defects by severity' });
-    expect(within(severity).getAllByRole('listitem')[1]).toHaveTextContent('High3');
+    const severity = await screen.findByRole('region', { name: 'Unclosed defects by severity' });
+    expect(severity).toHaveTextContent('High3');
     expect(screen.getByRole('region', { name: 'AI suggestions' })).toHaveTextContent(
       /Accepted as is/,
     );
@@ -98,33 +100,35 @@ describe('Reports', () => {
     expect(rows()).toHaveLength(4);
   });
 
-  it('downloads the coverage table as CSV', async () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const save = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv');
-    const { user } = visit(`${P}/reports`);
+  it('starts report creation from the report page', async () => {
+    visit(`${P}/reports`);
 
-    await user.click(await screen.findByRole('button', { name: 'Download CSV' }));
-
-    await waitFor(() => expect(click).toHaveBeenCalledOnce());
-    expect(save).toHaveBeenCalledOnce();
-    expect(await screen.findByText('Coverage CSV downloaded')).toHaveClass('sr-only');
-    click.mockRestore();
-    save.mockRestore();
+    expect(await screen.findByRole('button', { name: 'Create report' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Download CSV' })).not.toBeInTheDocument();
   });
 
   it('downloads the report for the chosen period as a PDF', async () => {
     savePdf.mockResolvedValueOnce();
     const { user } = visit(`${P}/reports?period=all`);
 
-    await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await user.click(await screen.findByRole('button', { name: 'Create report' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create test summary report' });
+    await user.type(within(dialog).getByLabelText('Release / version'), 'v2.4.1');
+    await user.type(within(dialog).getByLabelText('Environment'), 'Staging');
+    await user.type(within(dialog).getByLabelText('Prepared by'), 'QA team');
+    await user.click(within(dialog).getByRole('button', { name: 'Download PDF' }));
 
     await waitFor(() => expect(savePdf).toHaveBeenCalledOnce());
-    expect(await screen.findByText('Report PDF downloaded')).toHaveClass('sr-only');
     expect(savePdf).toHaveBeenCalledWith(
-      'e-commerce-portal-v2-report.pdf',
+      'e-commerce-portal-v2-test-summary-report.pdf',
       expect.objectContaining({
         project: 'E-Commerce Portal v2',
-        period: 'All time',
+        context: expect.objectContaining({
+          release: 'v2.4.1',
+          environment: 'Staging',
+          period: 'All time',
+          preparedBy: 'QA team',
+        }) as unknown,
         report: expect.objectContaining({ period: 'all' }) as unknown,
       }),
     );
@@ -134,7 +138,12 @@ describe('Reports', () => {
     savePdf.mockRejectedValueOnce(new Error('font failed'));
     const { user } = visit(`${P}/reports`);
 
-    await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await user.click(await screen.findByRole('button', { name: 'Create report' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create test summary report' });
+    await user.type(within(dialog).getByLabelText('Release / version'), 'v2.4.1');
+    await user.type(within(dialog).getByLabelText('Environment'), 'Staging');
+    await user.type(within(dialog).getByLabelText('Prepared by'), 'QA team');
+    await user.click(within(dialog).getByRole('button', { name: 'Download PDF' }));
 
     expect(await screen.findByText('That didn’t go through. Try again.')).toBeInTheDocument();
   });

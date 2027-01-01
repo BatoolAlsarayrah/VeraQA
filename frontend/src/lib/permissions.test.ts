@@ -8,6 +8,8 @@ describe('capabilitiesFor', () => {
       [
         'approve',
         'approve-all',
+        'ai',
+        'draft-defect',
         'edit',
         'fix',
         'manage',
@@ -27,6 +29,8 @@ describe('capabilitiesFor', () => {
       [
         'approve',
         'approve-all',
+        'ai',
+        'draft-defect',
         'edit',
         'manage',
         'report',
@@ -38,9 +42,9 @@ describe('capabilitiesFor', () => {
     );
   });
 
-  it('lets a QA engineer test and edit drafts but not approve, upload or manage', () => {
+  it('lets a QA engineer review assigned work and draft defects, but not use AI or manage', () => {
     expect(capabilitiesFor('qa-engineer').sort()).toEqual(
-      ['edit', 'report', 'test', 'trace', 'workspace'].sort(),
+      ['approve', 'draft-defect', 'edit', 'report', 'test', 'trace', 'workspace'].sort(),
     );
   });
 

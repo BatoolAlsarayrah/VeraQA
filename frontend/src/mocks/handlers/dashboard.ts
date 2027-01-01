@@ -19,11 +19,23 @@ function defectRef(record: DefectRecord) {
   return { id: record.id, title: record.title, status: record.status };
 }
 
-function attention(db: Db, projectId: string, personId: string, approve: boolean): Attention[] {
+function attention(
+  db: Db,
+  projectId: string,
+  personId: string,
+  approve: boolean,
+  manage: boolean,
+): Attention[] {
   const items: Attention[] = [];
   const none = { count: null, item: null, run: null, defect: null };
-  const pending = (list: { projectId: string; status: string }[]) =>
-    list.filter((entry) => entry.projectId === projectId && entry.status === 'pending-review')
+  const pending = (list: { projectId: string; status: string; assigneeId: string | null }[]) =>
+    list
+      .filter(
+        (entry) =>
+          entry.projectId === projectId &&
+          entry.status === 'pending-review' &&
+          (manage || entry.assigneeId === personId),
+      )
       .length;
 
   if (approve) {
@@ -117,7 +129,7 @@ export const dashboardHandlers = [
             .length,
         },
       },
-      attention: attention(db, projectId, me.id, can(member, 'approve')),
+      attention: attention(db, projectId, me.id, can(member, 'approve'), can(member, 'manage')),
       run: run
         ? {
             number: run.number,

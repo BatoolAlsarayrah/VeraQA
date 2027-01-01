@@ -74,7 +74,7 @@ function test_case_summary_sql()
             AND current_entry.run_id = ?
 
         LEFT JOIN users u
-            ON u.id = current_entry.assignee_id
+            ON u.id = COALESCE(tc.assignee_id, current_entry.assignee_id)
     ";
 }
 

@@ -43,6 +43,16 @@ export function need(member: Member, capability: Capability) {
   }
 }
 
+export function requireReviewAssignment(
+  member: Member,
+  personId: string,
+  assigneeId: string | null,
+  kind: string,
+) {
+  if (can(member, 'manage') || assigneeId === personId) return;
+  throw fail(403, 'forbidden', `You can only review ${kind} assigned to you.`);
+}
+
 export function inProject({ db, params }: Context, capability?: Capability) {
   const me = signedIn(db);
   const projectId = params.projectId ?? '';

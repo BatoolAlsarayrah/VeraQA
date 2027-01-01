@@ -41,7 +41,7 @@ describe('routes', () => {
   });
 
   it.each([
-    ['/account', true],
+    ['/account', false],
     [`${lead}/requirements/new`, true],
     [`${lead}/settings`, true],
     [`${lead}/requirements`, false],

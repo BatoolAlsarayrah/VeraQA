@@ -601,7 +601,7 @@ CREATE TABLE `scenarios` (
   `type` enum('positive','negative') NOT NULL,
   `status` enum('pending-review','approved','rejected') NOT NULL DEFAULT 'pending-review',
   `priority` enum('critical','high','medium','low') DEFAULT NULL,
-  `origin` enum('ai') NOT NULL DEFAULT 'ai',
+  origin enum('ai','person') NOT NULL DEFAULT 'ai',
   `test_data` json DEFAULT NULL,
   `rejection_reason` text,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -766,7 +766,7 @@ CREATE TABLE `test_cases` (
   `type` enum('normal','wrong-input','limit') NOT NULL,
   `status` enum('pending-review','approved','rejected') NOT NULL DEFAULT 'pending-review',
   `priority` enum('critical','high','medium','low') DEFAULT NULL,
-  `origin` enum('ai') NOT NULL DEFAULT 'ai',
+  origin enum('ai','person') NOT NULL DEFAULT 'ai',
   `precondition` text,
   `test_data` json DEFAULT NULL,
   `steps` json NOT NULL,
@@ -956,6 +956,51 @@ CREATE TABLE `users` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+CREATE TABLE `user_profile_photos` (
+  `user_id` int NOT NULL,
+  `photo_path` varchar(255) NOT NULL,
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `project_messages` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `project_id` int NOT NULL,
+  `sender_id` int NOT NULL,
+  `context_type` varchar(20) NOT NULL DEFAULT 'project',
+  `context_id` varchar(30) DEFAULT NULL,
+  `body` text NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_project_messages_context` (`project_id`,`context_type`,`context_id`,`id`),
+  KEY `idx_project_messages_sender` (`sender_id`),
+  CONSTRAINT `fk_project_messages_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_project_messages_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `user_presence` (
+  `user_id` int NOT NULL,
+  `status` enum('available','busy','away','do-not-disturb') NOT NULL DEFAULT 'available',
+  `last_seen_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_user_presence_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `direct_messages` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `project_id` int NOT NULL,
+  `sender_id` int NOT NULL,
+  `recipient_id` int NOT NULL,
+  `body` text NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `read_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_direct_messages_conversation` (`project_id`,`sender_id`,`recipient_id`,`id`),
+  KEY `idx_direct_messages_inbox` (`project_id`,`recipient_id`,`sender_id`,`read_at`),
+  CONSTRAINT `fk_direct_messages_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_direct_messages_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_direct_messages_recipient` FOREIGN KEY (`recipient_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
 -- Dumping data for table `users`

@@ -42,23 +42,27 @@ const pick = (
 async function pickable(projectId: string, type: Pickable['type']): Promise<Pickable[]> {
   if (type === 'requirement') {
     const { items } = await request(at(projectId, 'requirements'), list(RequirementSummary), {
-      query: { status: 'pending-review' },
+      query: { status: 'pending-review', unassigned: 'true' },
     });
-    return items.map((item) => pick(type, item, 'approve'));
+    return items.map((item) => pick(type, item, 'edit'));
   }
   if (type === 'scenario') {
     const { items } = await request(at(projectId, 'scenarios'), list(ScenarioSummary), {
-      query: { status: 'pending-review' },
+      query: { status: 'pending-review', unassigned: 'true' },
     });
-    return items.map((item) => pick(type, item, 'approve'));
+    return items.map((item) => pick(type, item, 'edit'));
   }
   if (type === 'test-case') {
-    const { items } = await request(at(projectId, 'test-cases'), list(TestCaseSummary));
+    const { items } = await request(at(projectId, 'test-cases'), list(TestCaseSummary), {
+      query: { unassigned: 'true' },
+    });
     return items
       .filter((item) => item.status !== 'rejected')
-      .map((item) => pick(type, item, item.status === 'approved' ? 'test' : 'approve'));
+      .map((item) => pick(type, item, item.status === 'approved' ? 'test' : 'edit'));
   }
-  const { items } = await request(at(projectId, 'defects'), list(DefectSummary));
+  const { items } = await request(at(projectId, 'defects'), list(DefectSummary), {
+    query: { unassigned: 'true' },
+  });
   return items
     .filter((item) => ['open', 'in-progress', 'reopened'].includes(item.status))
     .map((item) => pick(type, { ...item, priority: item.severity }, 'fix'));

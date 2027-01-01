@@ -17,7 +17,10 @@ export function ProjectRoute() {
   }, [membership]);
 
   if (!membership) return <Navigate to={paths.projects} replace state={{ focus: true }} />;
-  if (need && !membership.capabilities.includes(need)) {
+  const allowed = !need || (Array.isArray(need)
+    ? need.some((capability) => membership.capabilities.includes(capability))
+    : membership.capabilities.includes(need));
+  if (!allowed) {
     return <Navigate to={homePath(projectId, membership.capabilities)} replace />;
   }
   return <Outlet />;

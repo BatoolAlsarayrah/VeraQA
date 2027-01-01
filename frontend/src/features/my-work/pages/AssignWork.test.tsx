@@ -47,12 +47,16 @@ describe('Assign work', () => {
     const dialog = await open(user);
 
     await user.click(await within(dialog).findByRole('checkbox', { name: /REQ-015/ }));
-    expect(people(dialog)).toEqual(['Maria Ayman', 'Batool Hani']);
+    expect(people(dialog)).toEqual(['Maria Ayman', 'Batool Hani', 'Batool Mahmoud']);
+
+    await user.click(within(dialog).getByRole('tab', { name: 'Scenarios' }));
+    await user.click(await within(dialog).findByRole('checkbox', { name: /SC-009/ }));
+    expect(people(dialog)).toContain('Batool Mahmoud');
 
     await user.click(within(dialog).getByRole('tab', { name: 'Defects' }));
     await user.click(await within(dialog).findByRole('checkbox', { name: /BUG-010/ }));
     expect(people(dialog)).toEqual(['Maria Ayman']);
-    expect(within(dialog).getByRole('button', { name: 'Assign 2 items' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Assign 3 items' })).toBeInTheDocument();
   });
 
   it('assigns the picked items with a due date, and says so', async () => {
@@ -69,7 +73,11 @@ describe('Assign work', () => {
     const testCase = getDb().testCases.find(
       (entry) => entry.projectId === 'e-commerce-portal-v2' && entry.id === 'TC-001',
     );
-    expect(testCase).toMatchObject({ assigneeId: 'batool-mahmoud', due: '2026-12-01' });
+    expect(testCase).toMatchObject({
+      assigneeId: 'batool-mahmoud',
+      assignedBy: 'batool-hani',
+      due: '2026-12-01',
+    });
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Assign work' })).not.toBeInTheDocument(),
     );

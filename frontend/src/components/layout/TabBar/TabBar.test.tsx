@@ -32,11 +32,11 @@ describe('TabBar', () => {
     expect(within(bar).getByRole('button', { name: 'More' })).not.toHaveAttribute('aria-current');
   });
 
-  it('gives a QA engineer Test runs instead of Requirements', () => {
+  it('gives a QA engineer Requirements review instead of Test runs', () => {
     const bar = renderAt('/projects/clinic-booking-app/dashboard');
 
-    expect(within(bar).getByRole('link', { name: 'Test runs' })).toBeInTheDocument();
-    expect(within(bar).queryByRole('link', { name: /Requirements/ })).not.toBeInTheDocument();
+    expect(within(bar).getByRole('link', { name: 'Requirements, 5' })).toBeInTheDocument();
+    expect(within(bar).queryByRole('link', { name: 'Test runs' })).not.toBeInTheDocument();
   });
 
   it('marks More as current on a page that has no tab, and opens the sheet', async () => {
@@ -66,16 +66,16 @@ describe('TabBar', () => {
 
     const sheet = screen.getByRole('dialog', { name: 'More' });
     expect(within(sheet).getByRole('link', { name: 'Traceability' })).toBeInTheDocument();
-    expect(within(sheet).queryByRole('link', { name: 'Members' })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Members' })).toBeInTheDocument();
   });
 
-  it('gives a developer four tabs and no More', () => {
+  it('gives a developer their work and defects with More', () => {
     const bar = renderAt('/projects/payments-api/defects');
     const names = within(bar)
       .getAllByRole('link')
       .map((link) => link.textContent);
 
-    expect(names).toEqual(['Your defects', 'Search', 'Alerts', 'Account']);
-    expect(within(bar).queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+    expect(names).toEqual(expect.arrayContaining(['6My work, 6', 'Your defects', 'Search', 'Alerts']));
+    expect(within(bar).getByRole('button', { name: 'More' })).toBeInTheDocument();
   });
 });

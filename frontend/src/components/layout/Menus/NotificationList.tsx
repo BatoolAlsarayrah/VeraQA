@@ -10,6 +10,8 @@ export type Notice = {
   time: string;
   to: string;
   unread: boolean;
+  targetType?: string | undefined;
+  actorName?: string | undefined;
 };
 
 type Props = {

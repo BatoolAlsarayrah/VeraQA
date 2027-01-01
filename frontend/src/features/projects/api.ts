@@ -18,6 +18,7 @@ export const projectsQuery = queryOptions({
 export const invitationsQuery = queryOptions({
   queryKey: keys.invitations,
   queryFn: async () => (await request('/invitations', list(Invitation))).items,
+  refetchInterval: 30_000,
 });
 
 const invitation = (id: string) => `/invitations/${encodeURIComponent(id)}`;

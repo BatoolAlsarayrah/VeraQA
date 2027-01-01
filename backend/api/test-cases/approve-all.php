@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../permissions.php";
+require_once __DIR__ . "/../projects/work-history.php";
 
 /** @var string $projectId */
 
@@ -14,6 +15,7 @@ try {
     $member = require_project_member($pdo, $projectId);
 
     require_capability($member, "approve");
+    project_work_history_ensure($pdo);
 
 if (!in_array("approve-all", $member["capabilities"], true)) {
     api_error(
@@ -49,6 +51,7 @@ if (!in_array("approve-all", $member["capabilities"], true)) {
         FROM test_cases
         WHERE project_id = ?
         AND scenario_id = ?
+        AND (? = 1 OR assignee_id = ?)
         AND status = 'pending-review'
         ORDER BY id ASC
         FOR UPDATE
@@ -109,7 +112,9 @@ if (!in_array("approve-all", $member["capabilities"], true)) {
 
         $findCases->execute([
             $projectId,
-            $scenario["id"]
+            $scenario["id"],
+            in_array("manage", $member["capabilities"], true) ? 1 : 0,
+            $userId
         ]);
 
         $testCases = $findCases->fetchAll();
@@ -133,6 +138,13 @@ if (!in_array("approve-all", $member["capabilities"], true)) {
                 $testCase["public_id"],
                 $testCase["title"]
             ]);
+
+            project_work_history_complete(
+                $pdo,
+                $projectId,
+                "test-case",
+                $testCase["public_id"]
+            );
 
             $approved[] = $testCase["public_id"];
         }

@@ -53,6 +53,7 @@ export type Counts = z.infer<typeof Counts>;
 export const Settings = z.object({
   name: z.string().min(1),
   description: z.string(),
+  projectPrefix: z.string(),
   targetDate: Day.nullable(),
   prefixes: z.object({
     requirement: z.literal('REQ'),
@@ -132,8 +133,17 @@ export const EnvironmentsInput = z
   .transform(({ environments }) => ({ environments: environments.map((item) => item.name) }));
 export type EnvironmentsInput = z.input<typeof EnvironmentsInput>;
 
+const ProjectPrefix = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine((value) => value === '' || /^[A-Z][A-Z0-9]{1,11}$/.test(value), {
+    message: 'Use 2–12 letters and numbers, starting with a letter.',
+  });
+
 export const DetailsInput = ProjectInput.pick({ name: true, description: true }).extend({
   targetDate: Day.nullable(),
+  projectPrefix: ProjectPrefix,
 });
 export type DetailsInput = z.infer<typeof DetailsInput>;
 

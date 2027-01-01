@@ -97,7 +97,10 @@ function invitationView(db: Db, invitation: Db['invitations'][number]): Invitati
 function myInvitation(db: Db, id: string) {
   const me = signedIn(db);
   const invitation = db.invitations.find(
-    (entry) => entry.id === id && entry.email.toLowerCase() === me.email.toLowerCase(),
+    (entry) =>
+      entry.id === id &&
+      entry.email.toLowerCase() === me.email.toLowerCase() &&
+      (entry.status ?? 'pending') === 'pending',
   );
   return { me, invitation: found(invitation, 'That invitation') };
 }
@@ -126,6 +129,7 @@ export const projectHandlers = [
       stage: 'getting-started',
       createdAt: new Date().toISOString(),
       settings: {
+        projectPrefix: '',
         targetDate: null,
         environments: ['Staging, Chrome 130'],
         rules: { bulkApproval: true, rejectReason: true, engineersReportDefects: true },
@@ -151,7 +155,10 @@ export const projectHandlers = [
       myWork: workCount(db, projectId, me.id),
       pendingReview: can(member, 'workspace')
         ? db.requirements.filter(
-            (entry) => entry.projectId === projectId && entry.status === 'pending-review',
+            (entry) =>
+              entry.projectId === projectId &&
+              entry.status === 'pending-review' &&
+              (can(member, 'manage') || entry.assigneeId === me.id),
           ).length
         : 0,
       openDefects: defects.length,
@@ -162,14 +169,18 @@ export const projectHandlers = [
     const me = signedIn(db);
     return {
       items: db.invitations
-        .filter((entry) => entry.email.toLowerCase() === me.email.toLowerCase())
+        .filter(
+          (entry) =>
+            entry.email.toLowerCase() === me.email.toLowerCase() &&
+            (entry.status ?? 'pending') === 'pending',
+        )
         .map((entry) => invitationView(db, entry)),
     };
   }),
 
   api.post('/invitations/:id/accept', ({ db, params }) => {
     const { me, invitation } = myInvitation(db, params.id ?? '');
-    db.invitations = db.invitations.filter((entry) => entry.id !== invitation.id);
+    invitation.status = 'accepted';
     db.memberships.push({
       projectId: invitation.projectId,
       personId: me.id,
@@ -191,7 +202,7 @@ export const projectHandlers = [
 
   api.post('/invitations/:id/decline', ({ db, params }) => {
     const { invitation } = myInvitation(db, params.id ?? '');
-    db.invitations = db.invitations.filter((entry) => entry.id !== invitation.id);
+    invitation.status = 'declined';
   }),
 
   api.get('/projects/:projectId/settings', (context) => {

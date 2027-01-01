@@ -31,6 +31,19 @@ try {
 
     $params = [$projectId];
 
+    if (isset($_GET["unassigned"])) {
+        if ($_GET["unassigned"] !== "true") {
+            api_error(
+                "validation",
+                "Invalid unassigned filter.",
+                422,
+                ["unassigned" => "Use true to list unassigned scenarios."]
+            );
+        }
+
+        $sql .= " AND s.assignee_id IS NULL";
+    }
+
     // Filter by review status.
 
     if (isset($_GET["status"])) {

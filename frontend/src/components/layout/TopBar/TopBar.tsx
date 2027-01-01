@@ -1,7 +1,7 @@
 import { useCan, useProject, useSession } from '@/hooks';
 import { homePath, paths, roleLabels } from '@/lib';
 
-import { AccountMenu, type Notice, NotificationsMenu } from '../Menus';
+import { AccountMenu, MessagesMenu,type Notice, NotificationsMenu } from '../Menus';
 import { Breadcrumb } from './Breadcrumb';
 import { SearchField } from './SearchField';
 import { ThemeButton } from './ThemeButton';
@@ -44,6 +44,7 @@ export function TopBar({ stage, crumb, notices, onOpen }: Props) {
           <SearchField label="Search your defects" short="Search defects" />
         )}
         <ThemeButton />
+        <MessagesMenu projectId={id} notices={notices} />
         <NotificationsMenu
           notices={notices}
           onOpen={onOpen}
@@ -51,6 +52,7 @@ export function TopBar({ stage, crumb, notices, onOpen }: Props) {
         />
         <AccountMenu
           user={user}
+          projectId={id}
           role={{ label: roleLabels[project.role], project: project.projectName }}
           settings={manage ? paths.settings(id) : undefined}
         />

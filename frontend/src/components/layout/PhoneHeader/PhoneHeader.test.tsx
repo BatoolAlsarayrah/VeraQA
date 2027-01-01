@@ -51,12 +51,13 @@ describe('PhoneHeader', () => {
     expect(within(sheet).getByRole('link', { name: 'All activity' })).toBeInTheDocument();
   });
 
-  it('keeps only the account button for a developer', async () => {
+  it('shows messages and notifications for a developer', async () => {
     const user = userEvent.setup();
     renderAt('/projects/payments-api/defects');
 
     expect(screen.queryByRole('link', { name: 'Search' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Notifications/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Notifications/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Messages/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Account, Batool Hani' }));
 
     const sheet = screen.getByRole('dialog', { name: 'Account' });

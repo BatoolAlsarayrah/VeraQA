@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/layout';
 import { membersQuery } from '@/features/members';
 
 import type { Filters } from '../api';
+import { ActivityExport } from '../components/ActivityExport';
 import { ActivityFeed } from '../components/ActivityFeed';
 
 const TYPES = [
@@ -29,6 +30,9 @@ export function ActivityPage() {
   const people = (members.data ?? [])
     .filter((member) => member.status !== 'invited')
     .map((member) => ({ value: member.id, label: member.name }));
+  const personName = filters.person === 'ai'
+    ? 'AI analysis'
+    : people.find((person) => person.value === filters.person)?.label ?? 'Person';
 
   function pick(name: string, value: string) {
     const next = { ...filters, [name]: value };
@@ -43,6 +47,7 @@ export function ActivityPage() {
         title="Activity log"
         lede="Every important change in this project, who made it, and when."
         focusKey={cleared ? String(cleared) : undefined}
+        actions={<ActivityExport projectId={projectId} filters={filters} personName={personName} />}
       />
       <ListFilters
         noun="change"

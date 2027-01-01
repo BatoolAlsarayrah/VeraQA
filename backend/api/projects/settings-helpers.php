@@ -85,6 +85,10 @@ function project_settings($pdo, $projectId)
         return null;
     }
 
+    $prefixStmt = $pdo->prepare("SELECT project_prefix FROM project_id_prefixes WHERE project_id = ?");
+    $prefixStmt->execute([$projectId]);
+    $projectPrefix = $prefixStmt->fetchColumn();
+
     // Find the current project manager by role.
     $stmt = $pdo->prepare("
         SELECT
@@ -157,6 +161,7 @@ foreach ($tables as $key => $table) {
     return [
         "name" => $project["name"],
         "description" => $project["description"] ?? "",
+        "projectPrefix" => is_string($projectPrefix) ? $projectPrefix : "",
         "targetDate" => $project["target_date"],
         "prefixes" => [
             "requirement" => "REQ",
@@ -180,4 +185,15 @@ foreach ($tables as $key => $table) {
             )
         ]
     ];
+}
+
+function project_prefixes_ensure_table($pdo)
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS project_id_prefixes (
+        project_id INT NOT NULL,
+        project_prefix VARCHAR(12) NOT NULL,
+        PRIMARY KEY (project_id),
+        CONSTRAINT project_id_prefixes_project_fk FOREIGN KEY (project_id)
+            REFERENCES projects(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
 }

@@ -10,6 +10,14 @@ import { workload } from './members';
 
 const DAY = 24 * 60 * 60 * 1000;
 
+function defectSeverityBreakdown(defects: Db['defects'], severity: Db['defects'][number]['severity']) {
+  const matching = defects.filter((defect) => defect.severity === severity && defect.status !== 'invalid');
+  const open = matching.filter((defect) => ['open', 'reopened', 'in-progress'].includes(defect.status)).length;
+  const retest = matching.filter((defect) => defect.status === 'fixed' || defect.status === 'retest').length;
+  const closed = matching.filter((defect) => defect.status === 'closed').length;
+  return { open, retest, closed, total: open + retest + closed };
+}
+
 function coverage(db: Db, projectId: string) {
   const approved = db.requirements.filter(
     (entry) => entry.projectId === projectId && entry.status === 'approved',
@@ -80,6 +88,8 @@ function report(db: Db, projectId: string, period: ReportPeriod): Report {
   const edited = (entry: (typeof aiItems)[number]) =>
     entry.history.some((event) => event.action === 'edited' || event.action === 'rewrite-accepted');
   const ran = runEntries.filter((entry) => entry.result !== 'not-run');
+  const confirmed = ran.filter((entry) => entry.result === 'passed' || entry.result === 'failed');
+  const defects = db.defects.filter((entry) => entry.projectId === projectId);
 
   return {
     period,
@@ -99,10 +109,33 @@ function report(db: Db, projectId: string, period: ReportPeriod): Report {
     passRate: {
       run: run?.number ?? null,
       passed: ran.filter((entry) => entry.result === 'passed').length,
-      ran: ran.length,
+      ran: confirmed.length,
+      blocked: ran.filter((entry) => entry.result === 'blocked').length,
+      notRun: runEntries.filter((entry) => entry.result === 'not-run').length,
       total: runEntries.length,
     },
-    openDefects: bySeverity(db.defects.filter((entry) => entry.projectId === projectId)),
+    openDefects: bySeverity(defects),
+    defectBreakdown: {
+      critical: defectSeverityBreakdown(defects, 'critical'),
+      high: defectSeverityBreakdown(defects, 'high'),
+      medium: defectSeverityBreakdown(defects, 'medium'),
+      low: defectSeverityBreakdown(defects, 'low'),
+    },
+    defectStatuses: {
+      open: defects.filter((entry) => entry.status === 'open' || entry.status === 'reopened').length,
+      inProgress: defects.filter((entry) => entry.status === 'in-progress').length,
+      readyForRetest: defects.filter((entry) => entry.status === 'fixed' || entry.status === 'retest').length,
+      closed: defects.filter((entry) => entry.status === 'closed').length,
+      invalid: defects.filter((entry) => entry.status === 'invalid').length,
+    },
+    topOpenDefects: defects
+      .filter(isOpen)
+      .sort((a, b) => {
+        const rank = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+        return rank[a.severity] - rank[b.severity] || b.id.localeCompare(a.id);
+      })
+      .slice(0, 5)
+      .map(({ id, title, severity, status }) => ({ id, title, severity, status })),
     runs,
     coverage: rows,
     ai: {

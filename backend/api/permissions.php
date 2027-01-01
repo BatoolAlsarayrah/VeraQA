@@ -8,18 +8,18 @@ function role_capabilities($role, $rules = [])
         "project-manager" => [
             "workspace", "upload", "approve", "edit",
             "test", "trace", "manage", "owner", "fix",
-            "report", "approve-all"
+            "report", "approve-all", "ai", "draft-defect"
         ],
 
         "qa-lead" => [
             "workspace", "upload", "approve", "edit",
             "test", "trace", "manage",
-            "report", "approve-all"
+            "report", "approve-all", "ai", "draft-defect"
         ],
 
         "qa-engineer" => [
-            "workspace", "edit", "test", "trace",
-            "report"
+            "workspace", "approve", "edit", "test", "trace",
+            "report", "draft-defect"
         ],
 
         "developer" => ["fix"],
@@ -90,5 +90,30 @@ function require_capability($member, $capability)
 {
     if (!in_array($capability, $member["capabilities"], true)) {
         api_error("forbidden", "You do not have permission to perform this action.", 403);
+    }
+}
+
+function require_assigned_to_current_user($pdo, $assigneeId, $kind, $member = null)
+{
+    if (
+        is_array($member) &&
+        in_array("manage", $member["capabilities"] ?? [], true)
+    ) {
+        return;
+    }
+
+    if (
+        $assigneeId === null ||
+        (string) $assigneeId !== (string) $_SESSION["user_id"]
+    ) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        api_error(
+            "forbidden",
+            "You can only review $kind assigned to you.",
+            403
+        );
     }
 }

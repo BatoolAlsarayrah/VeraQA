@@ -21,6 +21,13 @@ export async function saveSettings(projectId: string, input: SettingsInput) {
   return settings;
 }
 
+export async function saveProjectImage(projectId: string, file: File) {
+  const form = new FormData();
+  form.append('image', file);
+  await request(`/projects/${encodeURIComponent(projectId)}/image`, none, { method: 'POST', form });
+  window.dispatchEvent(new CustomEvent('veraqa:project-image-updated', { detail: { projectId } }));
+}
+
 export async function transfer(projectId: string, memberId: string) {
   await request(`/projects/${encodeURIComponent(projectId)}/transfer`, none, {
     method: 'POST',

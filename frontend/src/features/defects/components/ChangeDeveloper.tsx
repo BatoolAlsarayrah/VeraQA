@@ -46,7 +46,7 @@ export function ChangeDeveloper({ id, assignee, developers, onPick }: Props) {
                   current ? 'bg-sel' : 'hover:bg-subtle',
                 )}
               >
-                <Avatar name={person.name} size={32} />
+                <Avatar name={person.name} userId={person.id} size={32} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-body-sm font-semibold text-text">
                     {person.name}

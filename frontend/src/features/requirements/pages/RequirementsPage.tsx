@@ -34,7 +34,9 @@ function readyDetails(ready: number, others: number) {
 export function RequirementsPage() {
   const { projectId = '', requirementId } = useParams();
   const canUpload = useCan('upload');
+  const canUseAI = useCan('ai');
   const canDecide = useCan('approve');
+  const canManage = useCan('manage');
   const canApproveAll = useCan('approve-all');
   const { user } = useSession();
   const wide = useMediaQuery('(min-width: 901px)');
@@ -44,11 +46,12 @@ export function RequirementsPage() {
 
   const items = list.data?.items ?? [];
   const pending = items.filter((item) => item.status === 'pending-review');
-  const ready = pending.filter((item) => item.openFindings === 0).length;
+  const pendingForMe = pending.filter((item) => canManage || item.assignee?.id === user.id);
+  const ready = pendingForMe.filter((item) => item.openFindings === 0).length;
   const approvedIds = items.filter((item) => item.status === 'approved').map((item) => item.id);
   const approved = approvedIds.length;
   const done = list.isSuccess && items.length > 0 && pending.length === 0;
-  const openId = requirementId ?? (wide ? (pending[0]?.id ?? null) : null);
+  const openId = requirementId ?? (wide ? (pendingForMe[0]?.id ?? pending[0]?.id ?? null) : null);
   const review = useReview({
     items,
     openId,
@@ -67,12 +70,12 @@ export function RequirementsPage() {
           label="Approve all without findings"
           count={ready}
           noun="requirement"
-          details={readyDetails(ready, pending.length - ready)}
+          details={readyDetails(ready, pendingForMe.length - ready)}
           onConfirm={review.approveReady}
         />
       )}
       {canUpload && <LinkButton to={paths.addRequirements(projectId)}>Add requirements</LinkButton>}
-      {canDecide && <GenerateScenarios projectId={projectId} approved={approvedIds} />}
+      {canUseAI && <GenerateScenarios projectId={projectId} approved={approvedIds} />}
     </>
   );
 
@@ -82,6 +85,8 @@ export function RequirementsPage() {
       id={id}
       meId={user.id}
       canDecide={canDecide}
+      canManage={canManage}
+      canUseAI={canUseAI}
       next={review.next(id)}
       focus={review.focusId === id}
       onFocused={review.focused}
@@ -159,7 +164,7 @@ export function RequirementsPage() {
               total={items.length}
               approved={approvedIds}
               rejected={items.length - approved}
-              canGenerate={canDecide}
+              canGenerate={canUseAI}
             />
           )}
         </div>

@@ -5,7 +5,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { PriorityBadge, StatusBadge } from '@/components/domain';
 import { PageHeader } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
-import { useCan, useReview } from '@/hooks';
+import { useCan, useReview, useSession } from '@/hooks';
 import { HttpError, paths } from '@/lib';
 
 import { returnToReview, scenarioQuery, scenariosQuery } from '../api';
@@ -22,6 +22,8 @@ export function ScenarioPage() {
   const [params, setParams] = useSearchParams();
   const toast = useToast();
   const canDecide = useCan('approve');
+  const canManage = useCan('manage');
+  const { user } = useSession();
   const canEditDrafts = useCan('edit');
   const query = useQuery(scenarioQuery(projectId, scenarioId));
   const list = useQuery(scenariosQuery(projectId));
@@ -71,7 +73,8 @@ export function ScenarioPage() {
   }
 
   const { status, priority } = scenario;
-  const canEdit = canEditDrafts && (status !== 'approved' || canDecide);
+  const canReview = canDecide && (canManage || scenario.assignee?.id === user.id);
+  const canEdit = canEditDrafts && (status !== 'approved' || canManage);
   const edit = (on: boolean) => {
     const next = new URLSearchParams(params);
     if (on) next.set('edit', '');
@@ -99,7 +102,7 @@ export function ScenarioPage() {
             <ScenarioActions
               projectId={projectId}
               scenario={scenario}
-              canDecide={canDecide}
+              canDecide={canReview}
               canEdit={canEdit}
               onEdit={() => edit(true)}
               onDecided={review.decided}
@@ -113,7 +116,7 @@ export function ScenarioPage() {
             <ScenarioForm
               projectId={projectId}
               scenario={scenario}
-              canPrioritize={canDecide}
+              canPrioritize={canReview}
               toTestData={params.get('edit') === 'test-data'}
               onClose={() => edit(false)}
               onSaved={(saved) => {
@@ -124,7 +127,7 @@ export function ScenarioPage() {
           ) : (
             <>
               {status === 'rejected' && (
-                <RejectedNote projectId={projectId} scenario={scenario} canDecide={canDecide} />
+                <RejectedNote projectId={projectId} scenario={scenario} canDecide={canReview} />
               )}
               <ScenarioFacts projectId={projectId} scenario={scenario} />
             </>

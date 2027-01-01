@@ -10,10 +10,9 @@ import { ReportPeriod } from '@/types';
 import { reportQuery } from '../api';
 import { AiSuggestions } from '../components/AiSuggestions';
 import { CoverageTable } from '../components/CoverageTable';
-import { DownloadCsv } from '../components/DownloadCsv';
-import { DownloadPdf } from '../components/DownloadPdf';
+import { CreateReportDialog } from '../components/CreateReportDialog';
+import { DefectSummary } from '../components/DefectSummary';
 import { RunsChart } from '../components/RunsChart';
-import { SeverityList } from '../components/SeverityList';
 import { Summary } from '../components/Summary';
 import { Workload } from '../components/Workload';
 import { periods } from '../periods';
@@ -49,7 +48,7 @@ function Report({ projectId, period }: { projectId: string; period: ReportPeriod
           <CoverageTable projectId={projectId} rows={report.data.coverage} />
         </div>
         <div className="grid min-w-0 gap-6 tablet:max-desktop:grid-cols-2">
-          <SeverityList counts={report.data.openDefects} />
+          <DefectSummary report={report.data} projectId={projectId} />
           <AiSuggestions counts={report.data.ai} />
           <Workload rows={report.data.workload} className="tablet:max-desktop:col-span-2" />
         </div>
@@ -87,11 +86,12 @@ export function ReportsPage() {
                 setParams(value === '30d' ? {} : { period: value }, { replace: true });
               }}
             />
-            <DownloadCsv projectId={projectId} />
-            <DownloadPdf
+            <CreateReportDialog
+              key={`${projectId}:${period}`}
               projectId={projectId}
               project={project?.projectName ?? 'Project'}
               period={period}
+              periodLabel={label}
             />
           </>
         }
@@ -100,3 +100,6 @@ export function ReportsPage() {
     </>
   );
 }
+
+
+

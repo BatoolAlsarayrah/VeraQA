@@ -11,6 +11,8 @@ import { ActivityPage } from '@/features/activity';
 import { ForgotPasswordPage, RegisterPage, ResetPasswordPage, SignInPage } from '@/features/auth';
 import { DashboardPage } from '@/features/dashboard';
 import { MembersPage } from '@/features/members';
+import { DirectMessagesPage } from '@/features/messages';
+import { ProjectMessagesPage } from '@/features/messages';
 import { MyWorkPage } from '@/features/my-work';
 import { NotificationsPage } from '@/features/notifications';
 import { ProjectsPage } from '@/features/projects';
@@ -110,6 +112,12 @@ export const routes: RouteObject[] = [
             loader: requireSession,
             handle: title('Your projects'),
           },
+          {
+            path: 'account',
+            Component: AccountPage,
+            loader: requireSession,
+            handle: title('Account settings'),
+          },
           ...dev,
         ],
       },
@@ -117,11 +125,6 @@ export const routes: RouteObject[] = [
         Component: ShellRoute,
         loader: requireSession,
         children: [
-          {
-            path: 'account',
-            Component: AccountPage,
-            handle: title('Account settings', { narrow: true }),
-          },
           { path: 'search', Component: SearchPage, handle: title('Search') },
           {
             path: 'notifications',
@@ -141,7 +144,23 @@ export const routes: RouteObject[] = [
               {
                 path: 'my-work',
                 Component: MyWorkPage,
-                handle: title('My work', { can: 'workspace' }),
+                handle: title('My work', { can: ['workspace', 'fix'] }),
+              },
+              {
+                path: 'messages',
+                Component: ProjectMessagesPage,
+                handle: title('Project chat'),
+              },
+              {
+                path: 'direct-messages',
+                Component: DirectMessagesPage,
+                handle: title('Direct messages'),
+              },
+              {
+                path: 'direct-messages/:userId',
+                Component: DirectMessagesPage,
+                loader: itemId('userId', /^\d+$/),
+                handle: title('Direct message'),
               },
               {
                 path: 'requirements',
@@ -191,7 +210,7 @@ export const routes: RouteObject[] = [
                 path: 'scenarios/generate',
                 Component: GenerateScenariosPage,
                 handle: title('Generating test scenarios', {
-                  can: 'approve',
+                  can: 'ai',
                   job: 'scenario-generation',
                   stage: 'scenarios',
                   back: back('Requirements', paths.requirements),
@@ -228,7 +247,7 @@ export const routes: RouteObject[] = [
                 path: 'test-cases/generate',
                 Component: GenerateTestCasesPage,
                 handle: title('Generating test cases', {
-                  can: 'approve',
+                  can: 'ai',
                   job: 'test-case-generation',
                   stage: 'test-cases',
                   back: back('Test scenarios', paths.scenarios),
@@ -306,7 +325,7 @@ export const routes: RouteObject[] = [
               {
                 path: 'members',
                 Component: MembersPage,
-                handle: title('Members', { can: 'manage' }),
+                handle: title('Members'),
               },
               {
                 path: 'activity',

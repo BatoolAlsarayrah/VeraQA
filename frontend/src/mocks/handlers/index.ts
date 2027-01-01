@@ -1,10 +1,13 @@
 import { activityHandlers } from './activity';
 import { dashboardHandlers } from './dashboard';
 import { defectHandlers } from './defects';
+import { directMessageHandlers } from './directMessages';
 import { jobHandlers } from './jobs';
 import { memberHandlers } from './members';
+import { messageHandlers } from './messages';
 import { myWorkHandlers } from './myWork';
 import { notificationHandlers } from './notifications';
+import { presenceHandlers } from './presence';
 import { projectHandlers } from './projects';
 import { reportHandlers } from './reports';
 import { requirementHandlers } from './requirements';
@@ -19,6 +22,9 @@ export const handlers = [
   ...sessionHandlers,
   ...projectHandlers,
   ...memberHandlers,
+  ...messageHandlers,
+  ...directMessageHandlers,
+  ...presenceHandlers,
   ...notificationHandlers,
   ...requirementHandlers,
   ...scenarioHandlers,

@@ -13,7 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 try {
     $member = require_project_member($pdo, $projectId);
-    require_capability($member, "approve");
+    require_capability($member, "ai");
     $userId = $_SESSION["user_id"];
 
     $pdo->beginTransaction();
@@ -45,6 +45,7 @@ try {
             s.test_data AS scenario_test_data,
             r.public_id AS requirement_public_id,
             r.title AS requirement_title,
+            r.priority AS requirement_priority,
             COALESCE(NULLIF(r.original_text, ''), r.description) AS requirement_text
         FROM scenarios s
         JOIN specifications r
@@ -57,7 +58,7 @@ try {
               WHERE tc.project_id = s.project_id
                 AND tc.scenario_id = s.id
           )
-        ORDER BY s.public_id ASC
+        ORDER BY CASE r.priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END, s.public_id ASC
         FOR UPDATE");
     $stmt->execute([$projectId]);
     $scenarios = $stmt->fetchAll();

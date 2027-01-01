@@ -23,7 +23,7 @@ export function CardFace({ defect, title, menu }: Props) {
         <span className="text-id text-text-2">{testCase?.id}</span>
         <div className="flex items-center gap-1">
           {menu}
-          <Avatar name={assignee.name} size={24} alt={`Assigned to ${assignee.name}`} />
+          <Avatar name={assignee.name} userId={assignee.id} size={24} alt={`Assigned to ${assignee.name}`} />
         </div>
       </div>
     </>

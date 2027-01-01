@@ -16,6 +16,7 @@ export { IdTag } from './IdTag';
 export { type Filter, ListFilters } from './ListFilters';
 export { Logo } from './Logo';
 export { type Priority, PriorityBadge } from './PriorityBadge';
+export { ProjectAvatar } from './ProjectAvatar/ProjectAvatar';
 export { RejectDialog } from './RejectDialog';
 export { type MarkerState, RowMarker } from './RowMarker';
 export { stageLabels, StageLine } from './StageLine';

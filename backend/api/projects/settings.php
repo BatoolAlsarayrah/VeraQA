@@ -18,6 +18,7 @@ try {
     $member = require_project_member($pdo, $projectId);
 
     require_capability($member, "manage");
+    project_prefixes_ensure_table($pdo);
 
     $settings = project_settings(
         $pdo,

@@ -26,7 +26,7 @@ export function CaseHead({ testCase, meId, editing = false }: Props) {
         {assignee && (
           <span className="ml-auto flex items-center gap-2 text-body-sm text-text-2">
             Assigned to
-            <Avatar name={assignee.name} size={24} />
+            <Avatar name={assignee.name} userId={assignee.id} size={24} />
             <span className="text-text">{assignee.id === meId ? 'You' : assignee.name}</span>
           </span>
         )}

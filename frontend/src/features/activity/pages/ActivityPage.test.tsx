@@ -64,19 +64,26 @@ describe('Activity log', () => {
       'AI analysis',
     );
     await waitFor(() => expect(router.state.location.search).toBe('?person=ai'));
-    await waitFor(() =>
-      expect(entries().every((row) => row.textContent.includes('AI analysis'))).toBe(true),
-    );
-    const status = screen.getAllByRole('status').find((each) => each.matches('.sr-only'));
-    expect(status).toHaveTextContent(`${String(entries().length)} changes match`);
+    const status = () =>
+      within(screen.getByRole('main'))
+        .getAllByRole('status')
+        .find((each) => each.tagName === 'P');
+    await waitFor(() => {
+      const filteredEntries = entries();
+      expect(filteredEntries.length).toBeGreaterThan(0);
+      expect(filteredEntries.every((row) => row.textContent.includes('AI analysis'))).toBe(true);
+    });
+    await waitFor(() => expect(status()).toHaveTextContent(/\d+ changes? match/));
+    expect(entries().every((row) => row.textContent.includes('AI analysis'))).toBe(true);
+    expect(status()).toHaveTextContent(`${String(entries().length)} changes match`);
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'Blocked tests');
-    await waitFor(() => expect(status).toHaveTextContent('No changes match'));
+    await waitFor(() => expect(status()).toHaveTextContent('No changes match'));
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(screen.getByRole('heading', { name: 'Activity log', level: 1 })).toHaveFocus();
     expect(await screen.findByRole('region', { name: 'Today' })).toBeInTheDocument();
-    expect(status).toBeEmptyDOMElement();
+    expect(status()).toBeEmptyDOMElement();
   });
 
   it('loads older activity a page at a time', async () => {
