@@ -42,9 +42,9 @@ describe('capabilitiesFor', () => {
     );
   });
 
-  it('lets a QA engineer review assigned work and draft defects, but not use AI or manage', () => {
+  it('lets a QA engineer review assigned work, re-analyze requirements, and draft defects without broader AI or management access', () => {
     expect(capabilitiesFor('qa-engineer').sort()).toEqual(
-      ['approve', 'draft-defect', 'edit', 'report', 'test', 'trace', 'workspace'].sort(),
+      ['approve', 'draft-defect', 'edit', 'reanalyze', 'report', 'test', 'trace', 'workspace'].sort(),
     );
   });
 

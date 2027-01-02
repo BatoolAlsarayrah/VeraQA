@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router';
 import { PriorityBadge, StatusBadge } from '@/components/domain';
 import { PageHeader, usePhoneDetail } from '@/components/layout';
 import { EmptyState, Panel, Skeleton, useToast } from '@/components/ui';
-import { MessageThread } from '@/features/messages';
 import { useCan, useMediaQuery, useProject, useSession } from '@/hooks';
 import { cn, HttpError, listPath, paths } from '@/lib';
 import type { DefectSummary } from '@/types';
@@ -21,7 +20,7 @@ import { NextStep } from '../components/NextStep';
 import { NoteDialog } from '../components/NoteDialog';
 import { TraceLine } from '../components/TraceLine';
 import { useHeld } from '../held';
-import { allowed } from '../moves';
+import { allowed, type Move } from '../moves';
 import { reopenedCount } from '../next';
 import { useDevelopers } from '../useDevelopers';
 import { useMove } from '../useMove';
@@ -93,6 +92,12 @@ export function DefectPage() {
       onPick={(person) => move.assign(defect, person)}
     />
   );
+  const pickMove = (next: Move) => {
+    move.start(defect, next);
+    if (next.action === 'start-fixing') {
+      void navigate(`${paths.defects(projectId)}?status=in-progress`);
+    }
+  };
 
   return (
     <>
@@ -123,7 +128,7 @@ export function DefectPage() {
             fixer={fixer}
             moves={moves}
             error={move.error}
-            onPick={(next) => move.start(defect, next)}
+            onPick={pickMove}
             pinned={!wide}
           />
           <DefectDetails
@@ -141,19 +146,13 @@ export function DefectPage() {
         </div>
         {canTrace && <TraceLine projectId={projectId} defect={defect} />}
       </div>
-      <MessageThread
-        projectId={projectId}
-        context="defect"
-        itemId={defect.id}
-        title="Defect discussion"
-      />
       {!wide && (moves.length > 0 || move.error) && (
         <ActionBar error={move.error}>
           {moves.length > 0 && (
             <NextActions
               moves={moves}
               status={defect.status}
-              onPick={(next) => move.start(defect, next)}
+              onPick={pickMove}
               pinned
             />
           )}

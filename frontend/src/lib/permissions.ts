@@ -32,7 +32,7 @@ const table: Record<Role, Capability[]> = {
     'ai',
     'draft-defect',
   ],
-  'qa-engineer': ['workspace', 'approve', 'edit', 'test', 'trace', 'report', 'draft-defect'],
+  'qa-engineer': ['workspace', 'approve', 'edit', 'test', 'trace', 'report', 'reanalyze', 'draft-defect'],
   developer: ['fix'],
 };
 

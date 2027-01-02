@@ -21,12 +21,14 @@ try {
 
     $member = require_project_member($pdo, $projectId);
 
-    require_capability($member, "ai");
+    if (!in_array("ai", $member["capabilities"], true)) {
+        require_capability($member, "reanalyze");
+    }
 
     begin_analysis($pdo, $projectId);
 
     $stmt = $pdo->prepare(
-        "SELECT id, public_id, status
+        "SELECT id, public_id, status, assignee_id
          FROM specifications
          WHERE project_id = ?
          AND public_id = ?
@@ -49,6 +51,14 @@ try {
             "Requirement not found.",
             404
         );
+    }
+
+    $canReanalyzeAssigned =
+        in_array("reanalyze", $member["capabilities"], true) &&
+        !in_array("ai", $member["capabilities"], true);
+
+    if ($canReanalyzeAssigned) {
+        require_assigned_to_current_user($pdo, $requirement["assignee_id"], "requirements", $member);
     }
 
     if ($requirement["status"] === "approved") {

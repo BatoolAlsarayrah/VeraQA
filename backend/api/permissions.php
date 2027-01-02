@@ -19,7 +19,7 @@ function role_capabilities($role, $rules = [])
 
         "qa-engineer" => [
             "workspace", "approve", "edit", "test", "trace",
-            "report", "draft-defect"
+            "report", "reanalyze", "draft-defect"
         ],
 
         "developer" => ["fix"],

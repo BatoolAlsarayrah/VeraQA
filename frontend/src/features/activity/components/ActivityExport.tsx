@@ -76,7 +76,10 @@ export function ActivityExport({ projectId, filters, personName }: Props) {
         ]),
       ];
       const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
-      saveFile(new Blob([content], { type: 'text/csv;charset=utf-8' }), `${filePart(personName)}-activity-log.csv`);
+      const filename = filters.person
+        ? `${filePart(personName)}-activity-log.csv`
+        : 'all-employees-activity-log.csv';
+      saveFile(new Blob([content], { type: 'text/csv;charset=utf-8' }), filename);
       setDone(true);
     } catch (error) {
       toast(errorMessage(error));
@@ -88,8 +91,8 @@ export function ActivityExport({ projectId, filters, personName }: Props) {
   return (
     <>
       <span role="status" className="sr-only">{done ? 'Activity CSV downloaded' : ''}</span>
-      <Button variant="secondary" onClick={() => void save()} loading={busy} disabled={!filters.person}>
-        Download person CSV
+      <Button variant="secondary" onClick={() => void save()} loading={busy}>
+        {filters.person ? `Download ${personName} CSV` : 'Download all activity CSV'}
       </Button>
     </>
   );

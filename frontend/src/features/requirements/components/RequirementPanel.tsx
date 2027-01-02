@@ -29,6 +29,7 @@ type Props = {
   canDecide: boolean;
   canManage: boolean;
   canUseAI: boolean;
+  canReanalyze: boolean;
   next: string | null;
   focus: boolean;
   onFocused: () => void;
@@ -48,6 +49,7 @@ export function RequirementPanel({
   canDecide,
   canManage,
   canUseAI,
+  canReanalyze,
   focus,
   onFocused,
   ...decide
@@ -157,7 +159,7 @@ export function RequirementPanel({
         canDecide={canReview}
         canReturn={!requirement.scenarios.some((scenario) => scenario.status === 'approved')}
         actions={
-          canUseAI && canReview
+          (canUseAI || canReanalyze) && canReview
             ? [
                 {
                   label: 'Re-analyze',

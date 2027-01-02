@@ -35,6 +35,7 @@ export function RequirementsPage() {
   const { projectId = '', requirementId } = useParams();
   const canUpload = useCan('upload');
   const canUseAI = useCan('ai');
+  const canReanalyze = useCan('reanalyze');
   const canDecide = useCan('approve');
   const canManage = useCan('manage');
   const canApproveAll = useCan('approve-all');
@@ -87,6 +88,7 @@ export function RequirementsPage() {
       canDecide={canDecide}
       canManage={canManage}
       canUseAI={canUseAI}
+      canReanalyze={canReanalyze}
       next={review.next(id)}
       focus={review.focusId === id}
       onFocused={review.focused}
